@@ -74,6 +74,8 @@ namespace FantasySim.Simulation.Creatures
         public EntityId TargetId { get; internal set; }
         /// <summary>The name of the behaviour currently driving the creature.</summary>
         public string? CurrentBehaviour => Brain?.Current?.Name;
+        /// <summary>The utility scores from the creature's last decision: why it is doing what it does.</summary>
+        public IReadOnlyList<ActionScore> LastDecision => Brain?.LastScores ?? (IReadOnlyList<ActionScore>)Array.Empty<ActionScore>();
         /// <summary>Human-readable description of what the creature is doing right now.</summary>
         public string Activity { get; internal set; } = "idle";
         public bool IsSleeping { get; internal set; }

@@ -175,12 +175,12 @@ namespace FantasySim.Simulation.Behaviours
 
         public ExploreBehaviour()
         {
-            Consider("restless", c => 0.08f + c.Self.Personality.Curiosity * 0.12f + Searching(c), ResponseCurve.Linear);
+            Consider("restless", c => 0.05f + c.Self.Personality.Curiosity * 0.1f + Searching(c), ResponseCurve.Linear);
         }
 
         // Hungry or thirsty creatures who know of nothing nearby go looking.
         private static float Searching(CreatureContext c)
-            => Math.Max(c.Urgency(StandardNeeds.Hunger), c.Urgency(StandardNeeds.Thirst)) * 0.35f;
+            => Math.Max(c.Urgency(StandardNeeds.Hunger), c.Urgency(StandardNeeds.Thirst)) * 0.25f;
 
         protected override void Begin(CreatureContext c)
         {

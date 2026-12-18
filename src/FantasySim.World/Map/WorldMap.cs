@@ -23,6 +23,58 @@ namespace FantasySim.World.Map
                     _tiles[y * width + x] = new Tile(new GridPoint(x, y));
         }
 
+        private int[]? _region;
+        private int _largestRegion = -1;
+
+        /// <summary>
+        /// Id of the connected land mass a tile belongs to (-1 for impassable tiles). Computed lazily by flood fill;
+        /// call <see cref="InvalidateRegions"/> if terrain changes.
+        /// </summary>
+        public int RegionOf(GridPoint p)
+        {
+            if (_region == null) ComputeRegions();
+            return _region![p.Y * Width + p.X];
+        }
+
+        /// <summary>True when the tile is on the largest connected land mass (the "mainland").</summary>
+        public bool IsMainland(GridPoint p) => RegionOf(p) == _largestRegion && _largestRegion >= 0;
+
+        public void InvalidateRegions() { _region = null; _largestRegion = -1; }
+
+        private void ComputeRegions()
+        {
+            _region = new int[_tiles.Length];
+            for (int i = 0; i < _region.Length; i++) _region[i] = -1;
+            var sizes = new List<int>();
+            var stack = new Stack<int>();
+            for (int i = 0; i < _tiles.Length; i++)
+            {
+                if (_region[i] >= 0 || !_tiles[i].IsPassable || _tiles[i].IsWater && _tiles[i].Terrain != Terrain.ShallowWater) continue;
+                int id = sizes.Count, size = 0;
+                _region[i] = id;
+                stack.Push(i);
+                while (stack.Count > 0)
+                {
+                    int cur = stack.Pop();
+                    size++;
+                    var cp = _tiles[cur].Position;
+                    foreach (var d in GridPoint.Directions8)
+                    {
+                        var np = cp + d;
+                        if (!InBounds(np)) continue;
+                        int ni = np.Y * Width + np.X;
+                        if (_region[ni] >= 0 || !_tiles[ni].IsPassable) continue;
+                        _region[ni] = id;
+                        stack.Push(ni);
+                    }
+                }
+                sizes.Add(size);
+            }
+            int best = -1;
+            for (int i = 0; i < sizes.Count; i++) if (best < 0 || sizes[i] > sizes[best]) best = i;
+            _largestRegion = best;
+        }
+
         public bool InBounds(GridPoint p) => p.X >= 0 && p.Y >= 0 && p.X < Width && p.Y < Height;
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
@@ -87,7 +139,7 @@ namespace FantasySim.World.Map
             for (int i = 0; i < 2000; i++)
             {
                 var t = _tiles[rng.Next(_tiles.Length)];
-                if (t.IsPassable && !t.IsWater && (extra == null || extra(t))) return t;
+                if (t.IsPassable && !t.IsWater && IsMainland(t.Position) && (extra == null || extra(t))) return t;
             }
             return null;
         }

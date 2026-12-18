@@ -156,13 +156,13 @@ namespace FantasySim.World.Generation
             switch (t.Terrain)
             {
                 case Terrain.Grassland:
-                    if (r < 0.10f) return PlantKind.WildGrain;
-                    if (r < 0.16f) return PlantKind.Berries;
+                    if (r < 0.15f) return PlantKind.WildGrain;
+                    if (r < 0.24f) return PlantKind.Berries;
                     return PlantKind.Grass;
                 case Terrain.Forest:
-                    if (r < 0.12f) return PlantKind.Berries;
-                    if (r < 0.20f) return PlantKind.Mushrooms;
-                    if (r < 0.27f) return PlantKind.FruitTree;
+                    if (r < 0.15f) return PlantKind.Berries;
+                    if (r < 0.26f) return PlantKind.Mushrooms;
+                    if (r < 0.35f) return PlantKind.FruitTree;
                     if (r < 0.60f) return PlantKind.Grass;
                     return PlantKind.None;
                 case Terrain.Swamp:

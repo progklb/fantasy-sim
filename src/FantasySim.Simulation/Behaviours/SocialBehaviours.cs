@@ -90,6 +90,7 @@ namespace FantasySim.Simulation.Behaviours
             float deltaA = 2f + compat * 4f + b.Abilities.Modifier(Ability.Charisma) + racial * 3f;
             b.Relationships.Adjust(a.Id, deltaB, c.Now);
             a.Relationships.Adjust(b.Id, deltaA, c.Now);
+            c.Sim.Reproduction.ConsiderCourtship(a, b);
 
             // Gossip: share where food or water can be found.
             foreach (var m in a.Memory.All)
@@ -159,7 +160,7 @@ namespace FantasySim.Simulation.Behaviours
             if (!self.Species.IsSapient) return o.Species == self.Species;
             if (partnered) return true;
             if (!o.PartnerId.IsNone && o.PartnerId != self.Id && o.Personality.Altruism > 0.35f) return false;
-            float need = o.Species == self.Species ? 15f : 40f;
+            float need = o.Species == self.Species ? 10f : 35f;
             return o.Relationships.Opinion(self.Id) >= need && self.Relationships.Opinion(o.Id) >= need;
         }
 

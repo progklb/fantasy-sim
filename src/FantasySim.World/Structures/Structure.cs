@@ -16,7 +16,9 @@ namespace FantasySim.World.Structures
         /// <summary>Holy site raised by clerics and druids; heals and inspires.</summary>
         Shrine,
         /// <summary>Tilled field that grows grain faster.</summary>
-        Farm
+        Farm,
+        /// <summary>Gives fresh water inside a village.</summary>
+        Well
     }
 
     /// <summary>Static data for each structure kind.</summary>
@@ -47,11 +49,12 @@ namespace FantasySim.World.Structures
         private static readonly StructureSpec[] Specs =
         {
             new StructureSpec(StructureKind.Campfire, "campfire", 2, 2, 14f, 2, 6, 10, 0f, false, 0),
-            new StructureSpec(StructureKind.Hut, "hut", 8, 24, 12f, 0, 4, 100, 0.4f, true, 20),
+            new StructureSpec(StructureKind.Hut, "hut", 6, 20, 12f, 0, 4, 100, 0.4f, true, 20),
             new StructureSpec(StructureKind.Longhouse, "longhouse", 24, 80, 16f, 1, 12, 250, 0.3f, true, 60),
             new StructureSpec(StructureKind.WizardTower, "wizard tower", 16, 60, 8f, 0, 2, 300, 0.2f, true, 10),
             new StructureSpec(StructureKind.Shrine, "shrine", 6, 30, 0f, 0, 0, 200, 0.2f, false, 0),
             new StructureSpec(StructureKind.Farm, "farm", 1, 10, 0f, 0, 0, 60, 0.5f, false, 0),
+            new StructureSpec(StructureKind.Well, "well", 4, 30, 0f, 0, 0, 400, 0.1f, false, 0),
         };
 
         public static StructureSpec Of(StructureKind kind) => Specs[(int)kind];

@@ -121,7 +121,7 @@ namespace FantasySim.Simulation.Engine
                     return m;
                 }
                 if (d == StandardNeeds.Rest) return c.IsSleeping ? 0f : m;
-                if (d == StandardNeeds.Warmth) return felt >= comfortMin ? 0f : MathUtil.Clamp((comfortMin - felt) / 5f, 0.3f, 5f);
+                if (d == StandardNeeds.Warmth) return felt >= comfortMin ? 0f : MathUtil.Clamp((comfortMin - felt) / 8f, 0.3f, 4f);
                 if (d == StandardNeeds.Libido) return adult && c.Pregnancy == null ? m : 0f;
                 if (d == StandardNeeds.Safety) return 0f;
                 return m;
@@ -158,8 +158,10 @@ namespace FantasySim.Simulation.Engine
 
         private static string CauseFor(Creature c)
         {
-            var worst = c.Needs.MostUrgent();
-            if (worst == null) return "unknown causes";
+            Needs.Need? worst = null;
+            foreach (var n in c.Needs)
+                if (n.Definition.HarmPerHour > 0f && n.IsCritical && (worst == null || n.Satisfaction < worst.Satisfaction)) worst = n;
+            if (worst == null) return "wounds";
             var d = worst.Definition;
             if (d == StandardNeeds.Hunger) return "starvation";
             if (d == StandardNeeds.Thirst) return "thirst";

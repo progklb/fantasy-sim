@@ -63,7 +63,7 @@ namespace FantasySim.Simulation.Engine
                     {
                         _sim.Factory.ApplyCalling(c, _sim.Factory.ChooseCalling(c));
                         c.Inventory.AddFood(rng.Range(1f, 3f));
-                        c.Inventory.AddWood(rng.Range(0f, 4f));
+                        c.Inventory.AddWood(rng.Range(2f, 7f));
                     }
                     clan.Add(c);
                 }
@@ -131,7 +131,7 @@ namespace FantasySim.Simulation.Engine
             for (int i = 0; i < 20; i++)
             {
                 var q = map.Clamp(new GridPoint(p.X + _sim.Rng.Range(-radius, radius), p.Y + _sim.Rng.Range(-radius, radius)));
-                if (map[q].IsPassable && !map[q].IsWater) return q;
+                if (map[q].IsPassable && !map[q].IsWater && map.IsMainland(q)) return q;
             }
             return p;
         }
@@ -175,7 +175,7 @@ namespace FantasySim.Simulation.Engine
                     2 => new GridPoint(1, rng.Next(map.Height)),
                     _ => new GridPoint(map.Width - 2, rng.Next(map.Height)),
                 };
-                var probe = map.FindNearest(p, 10, t => t.IsPassable && !t.IsWater);
+                var probe = map.FindNearest(p, 10, t => t.IsPassable && !t.IsWater && map.IsMainland(t.Position));
                 if (probe != null) entry = probe;
             }
             entry ??= map.RandomWalkable(rng);

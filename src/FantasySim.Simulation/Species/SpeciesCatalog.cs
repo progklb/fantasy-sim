@@ -68,44 +68,44 @@ namespace FantasySim.Simulation.Species
 
             // ---------------- Sapient races ----------------
             c.Add(Sapient("human", "Human", "Humans", 'H', new AbilityScores(11, 11, 11, 11, 11, 11),
-                life: 70, maturity: 16, gestation: 20, fertility: 0.30f, comfort: 12f, magic: 0.10f,
+                life: 70, maturity: 16, gestation: 14, fertility: 0.30f, comfort: 5f, magic: 0.10f,
                 temperament: T(("aggression", 0.45f), ("sociability", 0.6f), ("curiosity", 0.55f), ("industry", 0.6f), ("altruism", 0.5f), ("bravery", 0.5f)),
                 terrain: new[] { Terrain.Grassland, Terrain.Forest }, initial: 20, minViable: 6));
 
             c.Add(Sapient("elf", "Elf", "Elves", 'E', new AbilityScores(10, 13, 9, 12, 11, 11),
-                life: 250, maturity: 25, gestation: 30, fertility: 0.14f, comfort: 10f, magic: 0.30f,
+                life: 250, maturity: 25, gestation: 22, fertility: 0.14f, comfort: 3f, magic: 0.30f,
                 temperament: T(("aggression", 0.3f), ("sociability", 0.5f), ("curiosity", 0.7f), ("industry", 0.45f), ("altruism", 0.55f), ("bravery", 0.55f)),
                 terrain: new[] { Terrain.Forest }, initial: 12, minViable: 4, traits: Trait.Darkvision));
 
             c.Add(Sapient("dwarf", "Dwarf", "Dwarves", 'D', new AbilityScores(12, 10, 13, 10, 11, 9),
-                life: 200, maturity: 25, gestation: 25, fertility: 0.18f, comfort: 4f, magic: 0.06f,
+                life: 200, maturity: 25, gestation: 18, fertility: 0.18f, comfort: -2f, magic: 0.06f,
                 temperament: T(("aggression", 0.5f), ("sociability", 0.55f), ("curiosity", 0.4f), ("industry", 0.8f), ("altruism", 0.45f), ("bravery", 0.75f)),
                 terrain: new[] { Terrain.Hills }, initial: 12, minViable: 4, traits: Trait.Darkvision | Trait.Hardy, speed: 2.5f));
 
             c.Add(Sapient("orc", "Orc", "Orcs", 'O', new AbilityScores(13, 10, 12, 8, 9, 9),
-                life: 50, maturity: 12, gestation: 18, fertility: 0.38f, comfort: 6f, magic: 0.05f,
+                life: 50, maturity: 12, gestation: 12, fertility: 0.38f, comfort: 0f, magic: 0.05f,
                 temperament: T(("aggression", 0.72f), ("sociability", 0.5f), ("curiosity", 0.35f), ("industry", 0.45f), ("altruism", 0.3f), ("bravery", 0.75f)),
                 terrain: new[] { Terrain.Hills, Terrain.Grassland, Terrain.Swamp }, initial: 14, minViable: 5, traits: Trait.Darkvision,
                 metabolism: 1.15f));
 
             c.Add(Sapient("halfling", "Halfling", "Halflings", 'h', new AbilityScores(8, 13, 11, 10, 11, 12),
-                life: 120, maturity: 20, gestation: 20, fertility: 0.28f, comfort: 13f, magic: 0.08f,
+                life: 120, maturity: 20, gestation: 14, fertility: 0.28f, comfort: 6f, magic: 0.08f,
                 temperament: T(("aggression", 0.2f), ("sociability", 0.8f), ("curiosity", 0.55f), ("industry", 0.6f), ("altruism", 0.7f), ("bravery", 0.4f)),
                 terrain: new[] { Terrain.Grassland }, initial: 10, minViable: 4, size: CreatureSize.Small, speed: 2.5f));
 
             c.Add(Sapient("goblin", "Goblin", "Goblins", 'g', new AbilityScores(8, 13, 11, 9, 9, 8),
-                life: 35, maturity: 8, gestation: 12, fertility: 0.45f, comfort: 9f, magic: 0.07f,
+                life: 35, maturity: 8, gestation: 9, fertility: 0.45f, comfort: 2f, magic: 0.07f,
                 temperament: T(("aggression", 0.62f), ("sociability", 0.6f), ("curiosity", 0.6f), ("industry", 0.35f), ("altruism", 0.25f), ("bravery", 0.3f)),
                 terrain: new[] { Terrain.Swamp, Terrain.Hills, Terrain.Forest }, initial: 14, minViable: 5, size: CreatureSize.Small,
                 traits: Trait.Darkvision | Trait.Nocturnal, litterMax: 2));
 
             c.Add(Sapient("halfelf", "Half-Elf", "Half-Elves", 'e', new AbilityScores(10, 12, 10, 11, 11, 13),
-                life: 150, maturity: 18, gestation: 22, fertility: 0.2f, comfort: 11f, magic: 0.2f,
+                life: 150, maturity: 18, gestation: 16, fertility: 0.2f, comfort: 4f, magic: 0.2f,
                 temperament: T(("aggression", 0.4f), ("sociability", 0.65f), ("curiosity", 0.65f), ("industry", 0.5f), ("altruism", 0.55f), ("bravery", 0.55f)),
                 terrain: new[] { Terrain.Forest, Terrain.Grassland }, initial: 0, minViable: 0, traits: Trait.Darkvision));
 
             c.Add(Sapient("halforc", "Half-Orc", "Half-Orcs", 'o', new AbilityScores(13, 10, 12, 9, 10, 10),
-                life: 60, maturity: 14, gestation: 19, fertility: 0.32f, comfort: 9f, magic: 0.06f,
+                life: 60, maturity: 14, gestation: 13, fertility: 0.32f, comfort: 2f, magic: 0.06f,
                 temperament: T(("aggression", 0.58f), ("sociability", 0.55f), ("curiosity", 0.45f), ("industry", 0.55f), ("altruism", 0.4f), ("bravery", 0.7f)),
                 terrain: new[] { Terrain.Grassland, Terrain.Hills }, initial: 0, minViable: 0, traits: Trait.Darkvision));
 
@@ -115,8 +115,8 @@ namespace FantasySim.Simulation.Species
                 Id = "rabbit", Name = "Rabbit", Plural = "Rabbits", Symbol = 'r', Diet = Diet.Grazer, Size = CreatureSize.Tiny,
                 Social = SocialStyle.Herd, Traits = Trait.Burrower, AbilityBase = new AbilityScores(2, 16, 8, 2, 12, 5),
                 BaseHitPoints = 2, HitDieSides = 4, Attack = new Dice(1, 2), AttackVerb = "nips", Speed = 4f,
-                LifespanYears = 4, MaturityYears = 0.4f, GestationDays = 3, LitterMin = 2, LitterMax = 5, Fertility = 0.5f,
-                BirthRecoveryDays = 4, ComfortMin = -2f, Metabolism = 1.2f, InitialPopulation = 50, MinViablePopulation = 10,
+                LifespanYears = 4, MaturityYears = 0.4f, GestationDays = 4, LitterMin = 1, LitterMax = 4, Fertility = 0.35f, PopulationCap = 700,
+                BirthRecoveryDays = 6, ComfortMin = -10f, Metabolism = 1.1f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 10,
                 PreferredTerrain = new[] { Terrain.Grassland, Terrain.Hills }
             }.WithTemperament(("aggression", 0.05f), ("bravery", 0.1f), ("sociability", 0.6f), ("curiosity", 0.4f)));
 
@@ -125,18 +125,18 @@ namespace FantasySim.Simulation.Species
                 Id = "deer", Name = "Deer", Plural = "Deer", Symbol = 'd', Diet = Diet.Grazer, Size = CreatureSize.Medium,
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(11, 15, 11, 2, 14, 5),
                 BaseHitPoints = 8, HitDieSides = 8, Attack = new Dice(1, 4), AttackVerb = "kicks", Speed = 4.5f,
-                LifespanYears = 12, MaturityYears = 1.5f, GestationDays = 8, LitterMin = 1, LitterMax = 2, Fertility = 0.4f,
-                BirthRecoveryDays = 12, ComfortMin = -6f, InitialPopulation = 35, MinViablePopulation = 8,
+                LifespanYears = 12, MaturityYears = 1f, GestationDays = 6, LitterMin = 1, LitterMax = 2, Fertility = 0.45f,
+                BirthRecoveryDays = 8, ComfortMin = -15f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 8,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Grassland }
             }.WithTemperament(("aggression", 0.1f), ("bravery", 0.2f), ("sociability", 0.6f)));
 
             c.Add(new SpeciesDefinition
             {
-                Id = "boar", Name = "Boar", Plural = "Boars", Symbol = 'b', Diet = Diet.Herbivore, Size = CreatureSize.Medium,
+                Id = "boar", Name = "Boar", Plural = "Boars", Symbol = 'b', Diet = Diet.Grazer, Size = CreatureSize.Medium,
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(13, 10, 13, 2, 9, 5), NaturalArmor = 1,
                 BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(1, 6), AttackVerb = "gores", Speed = 3.5f,
                 LifespanYears = 12, MaturityYears = 1.5f, GestationDays = 6, LitterMin = 2, LitterMax = 4, Fertility = 0.4f,
-                BirthRecoveryDays = 10, ComfortMin = -4f, InitialPopulation = 16, MinViablePopulation = 5,
+                BirthRecoveryDays = 8, ComfortMin = -12f, BreedingDrive = 2f, InitialPopulation = 16, MinViablePopulation = 5,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Swamp }
             }.WithTemperament(("aggression", 0.45f), ("bravery", 0.6f), ("sociability", 0.5f)));
 
@@ -146,7 +146,7 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Pack, Traits = Trait.Darkvision, AbilityBase = new AbilityScores(12, 15, 12, 3, 12, 6), NaturalArmor = 1,
                 BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(2, 4), AttackVerb = "bites", Speed = 5f,
                 LifespanYears = 12, MaturityYears = 2f, GestationDays = 6, LitterMin = 2, LitterMax = 4, Fertility = 0.3f,
-                BirthRecoveryDays = 20, ComfortMin = -18f, Metabolism = 0.9f, InitialPopulation = 12, MinViablePopulation = 4,
+                BirthRecoveryDays = 20, ComfortMin = -30f, Metabolism = 0.7f, InitialPopulation = 8, MinViablePopulation = 4,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Tundra, Terrain.Hills }
             }.WithTemperament(("aggression", 0.6f), ("bravery", 0.6f), ("sociability", 0.6f)));
 
@@ -156,38 +156,38 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Solitary, Traits = Trait.Hibernates, AbilityBase = new AbilityScores(19, 10, 16, 2, 13, 7), NaturalArmor = 2,
                 BaseHitPoints = 30, HitDieSides = 10, Attack = new Dice(2, 6), AttackVerb = "mauls", Speed = 3.5f,
                 LifespanYears = 25, MaturityYears = 4f, GestationDays = 10, LitterMin = 1, LitterMax = 2, Fertility = 0.3f,
-                BirthRecoveryDays = 40, ComfortMin = -22f, Metabolism = 0.8f, InitialPopulation = 5, MinViablePopulation = 2,
+                BirthRecoveryDays = 40, ComfortMin = -35f, Metabolism = 0.8f, InitialPopulation = 5, MinViablePopulation = 2,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Hills }
             }.WithTemperament(("aggression", 0.45f), ("bravery", 0.8f), ("sociability", 0.1f)));
 
             // ---------------- Monsters & magical creatures ----------------
             c.Add(new SpeciesDefinition
             {
-                Id = "troll", Name = "Troll", Plural = "Trolls", Symbol = 'T', Diet = Diet.Carnivore, Size = CreatureSize.Large,
+                Id = "troll", Name = "Troll", Maneater = true, Plural = "Trolls", Symbol = 'T', Diet = Diet.Carnivore, Size = CreatureSize.Large,
                 Social = SocialStyle.Solitary, Traits = Trait.Regeneration | Trait.Nocturnal | Trait.SunlightWeakness | Trait.Darkvision,
                 AbilityBase = new AbilityScores(18, 12, 18, 6, 8, 6), NaturalArmor = 3, BaseHitPoints = 50, HitDieSides = 10,
                 Attack = new Dice(2, 6), AttackVerb = "claws", Speed = 3f, LifespanYears = 150, MaturityYears = 20, GestationDays = 30,
-                Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -10f, Metabolism = 0.6f, InitialPopulation = 3,
-                MinViablePopulation = 1, PopulationCap = 8, PreferredTerrain = new[] { Terrain.Hills, Terrain.Swamp }
-            }.WithTemperament(("aggression", 0.8f), ("bravery", 0.8f), ("sociability", 0.1f)));
+                Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -15f, Metabolism = 0.25f, InitialPopulation = 2,
+                MinViablePopulation = 1, PopulationCap = 6, PreferredTerrain = new[] { Terrain.Hills, Terrain.Swamp }
+            }.WithTemperament(("aggression", 0.74f), ("bravery", 0.8f), ("sociability", 0.1f)));
 
             c.Add(new SpeciesDefinition
             {
                 Id = "unicorn", Name = "Unicorn", Plural = "Unicorns", Symbol = 'U', Diet = Diet.Grazer, Size = CreatureSize.Large,
                 Social = SocialStyle.Herd, Traits = Trait.HealingAura | Trait.Hardy, AbilityBase = new AbilityScores(16, 15, 15, 11, 17, 16),
                 NaturalArmor = 2, BaseHitPoints = 40, HitDieSides = 10, Attack = new Dice(1, 8, 2), AttackVerb = "impales", Speed = 5f,
-                LifespanYears = 300, MaturityYears = 10, GestationDays = 25, Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -10f,
+                LifespanYears = 300, MaturityYears = 10, GestationDays = 25, Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -20f,
                 MagicAffinity = 1f, InitialPopulation = 4, MinViablePopulation = 0, PopulationCap = 12,
                 PreferredTerrain = new[] { Terrain.Forest }
             }.WithTemperament(("aggression", 0.2f), ("bravery", 0.6f), ("sociability", 0.5f), ("altruism", 0.9f)));
 
             c.Add(new SpeciesDefinition
             {
-                Id = "dragon", Name = "Dragon", Plural = "Dragons", Symbol = 'X', Diet = Diet.Carnivore, Size = CreatureSize.Huge,
+                Id = "dragon", Name = "Dragon", Maneater = true, Plural = "Dragons", Symbol = 'X', Diet = Diet.Carnivore, Size = CreatureSize.Huge,
                 Social = SocialStyle.Solitary, Traits = Trait.Flying | Trait.FireBreath | Trait.Darkvision | Trait.Hoarder | Trait.Hardy,
                 AbilityBase = new AbilityScores(23, 10, 21, 16, 13, 19), NaturalArmor = 8, BaseHitPoints = 180, HitDieSides = 12,
                 Attack = new Dice(2, 10, 4), AttackVerb = "rends", Speed = 8f, LifespanYears = 1000, MaturityYears = 60,
-                GestationDays = 80, Fertility = 0.05f, ComfortMin = -15f, Metabolism = 0.25f, MagicAffinity = 0.5f,
+                GestationDays = 80, Fertility = 0.05f, ComfortMin = -30f, Metabolism = 0.07f, MagicAffinity = 0.5f,
                 InitialPopulation = 1, MinViablePopulation = 0, PopulationCap = 2,
                 PreferredTerrain = new[] { Terrain.Hills, Terrain.Mountain }
             }.WithTemperament(("aggression", 0.75f), ("bravery", 0.95f), ("sociability", 0.0f), ("curiosity", 0.3f)));
@@ -246,7 +246,7 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Community, Traits = traits, AbilityBase = abilities, AbilitySpread = 16,
                 BaseHitPoints = 8, HitDieSides = 8, Attack = new Dice(1, 4), AttackVerb = "hits", Speed = speed,
                 LifespanYears = life, MaturityYears = maturity, GestationDays = gestation, Fertility = fertility,
-                LitterMin = 1, LitterMax = litterMax, BirthRecoveryDays = gestation * 1.5f, ComfortMin = comfort,
+                LitterMin = 1, LitterMax = litterMax, BirthRecoveryDays = gestation * 0.8f, ComfortMin = comfort,
                 MagicAffinity = magic, PreferredTerrain = terrain, InitialPopulation = initial, MinViablePopulation = minViable,
                 Metabolism = metabolism
             };

@@ -100,6 +100,9 @@ namespace FantasySim.Simulation.Species
         public float ComfortMin { get; set; } = 12f;
         public float ComfortMax { get; set; } = 30f;
 
+        /// <summary>Multiplier on how quickly the urge to mate returns (rabbits breed like rabbits).</summary>
+        public float BreedingDrive { get; set; } = 1f;
+
         /// <summary>Hunger decay multiplier.</summary>
         public float Metabolism { get; set; } = 1f;
 
@@ -112,7 +115,7 @@ namespace FantasySim.Simulation.Species
         public Terrain[] PreferredTerrain { get; set; } = Array.Empty<Terrain>();
 
         /// <summary>Food (in meals) a carcass of this species provides.</summary>
-        public float MeatYield => SizeFactor * 4f;
+        public float MeatYield => SizeFactor * 6f;
 
         /// <summary>Target population the world tries to keep viable through migration (0 = never respawn).</summary>
         public int MinViablePopulation { get; set; }
@@ -136,6 +139,9 @@ namespace FantasySim.Simulation.Species
                 }
             }
         }
+
+        /// <summary>Will hunt sapient people for food (trolls, dragons).</summary>
+        public bool Maneater { get; set; }
 
         public bool Has(Trait t) => (Traits & t) == t;
 

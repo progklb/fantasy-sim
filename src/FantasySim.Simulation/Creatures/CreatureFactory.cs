@@ -109,14 +109,14 @@ namespace FantasySim.Simulation.Creatures
         {
             var s = c.Species;
             if (s.Has(Trait.Undead)) return;
-            c.Needs.Add(new Need(StandardNeeds.Hunger, 0.8f) { DecayMultiplier = s.Metabolism });
-            c.Needs.Add(new Need(StandardNeeds.Thirst, 0.8f));
+            c.Needs.Add(new Need(StandardNeeds.Hunger, 0.95f) { DecayMultiplier = s.Metabolism });
+            c.Needs.Add(new Need(StandardNeeds.Thirst, 0.95f));
             c.Needs.Add(new Need(StandardNeeds.Rest, 0.8f) { DecayMultiplier = s.Size == CreatureSize.Huge ? 0.6f : 1f });
             c.Needs.Add(new Need(StandardNeeds.Warmth, 1f));
             c.Needs.Add(new Need(StandardNeeds.Safety, 1f));
             if (s.Social != SocialStyle.Solitary)
                 c.Needs.Add(new Need(StandardNeeds.Social, 0.7f) { DecayMultiplier = 0.5f + c.Personality.Sociability });
-            c.Needs.Add(new Need(StandardNeeds.Libido, 1f) { DecayMultiplier = 0.4f + c.Personality.Libido * 1.2f });
+            c.Needs.Add(new Need(StandardNeeds.Libido, 1f) { DecayMultiplier = (0.4f + c.Personality.Libido * 1.2f) * s.BreedingDrive });
         }
 
         /// <summary>

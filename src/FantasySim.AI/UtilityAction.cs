@@ -48,10 +48,16 @@ namespace FantasySim.AI
         /// <summary>Cheap pre-check. Return false to skip scoring entirely.</summary>
         protected virtual bool IsAvailable(TContext context) => true;
 
+        /// <summary>
+        /// Final multiplier applied after considerations. Override for cross-cutting effects such as
+        /// a cooldown after failure, so agents do not retry an impossible action forever.
+        /// </summary>
+        protected virtual float Modifier(TContext context) => 1f;
+
         public float Score(TContext context)
         {
             if (!IsAvailable(context)) return 0f;
-            if (_considerations.Count == 0) return Weight;
+            if (_considerations.Count == 0) return Weight * Modifier(context);
 
             float score = 1f;
             foreach (var c in _considerations)
@@ -64,7 +70,7 @@ namespace FantasySim.AI
             float modFactor = 1f - 1f / _considerations.Count;
             float makeUp = (1f - score) * modFactor;
             score += makeUp * score;
-            return score * Weight;
+            return score * Weight * Modifier(context);
         }
 
         public virtual void OnEnter(TContext context) { }

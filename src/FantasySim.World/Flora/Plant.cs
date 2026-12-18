@@ -11,7 +11,9 @@ namespace FantasySim.World.Flora
         CactusFruit,
         Lichen,
         /// <summary>Rare luminous herb that restores mana and heals.</summary>
-        Moonpetal
+        Moonpetal,
+        /// <summary>Cultivated grain sown on farms.</summary>
+        Crops
     }
 
     /// <summary>Static description of a plant species.</summary>
@@ -41,13 +43,14 @@ namespace FantasySim.World.Flora
         {
             new PlantSpec(PlantKind.None, "nothing", 0, 0, 0),
             new PlantSpec(PlantKind.Grass, "grass", 0.12f, 12, 2.0f, grazersOnly: true, winterGrowth: 0.1f),
-            new PlantSpec(PlantKind.WildGrain, "wild grain", 0.22f, 10, 0.9f),
-            new PlantSpec(PlantKind.Berries, "berry bushes", 0.18f, 8, 0.8f),
-            new PlantSpec(PlantKind.Mushrooms, "mushrooms", 0.16f, 6, 0.9f, winterGrowth: 0.4f),
-            new PlantSpec(PlantKind.FruitTree, "fruit trees", 0.25f, 14, 0.7f, winterGrowth: 0f),
+            new PlantSpec(PlantKind.WildGrain, "wild grain", 0.22f, 10, 1.3f),
+            new PlantSpec(PlantKind.Berries, "berry bushes", 0.18f, 8, 1.2f),
+            new PlantSpec(PlantKind.Mushrooms, "mushrooms", 0.16f, 6, 1.2f, winterGrowth: 0.4f),
+            new PlantSpec(PlantKind.FruitTree, "fruit trees", 0.25f, 14, 1.0f, winterGrowth: 0f),
             new PlantSpec(PlantKind.CactusFruit, "cactus fruit", 0.15f, 5, 0.25f, winterGrowth: 0.3f),
             new PlantSpec(PlantKind.Lichen, "lichen", 0.08f, 6, 0.3f, winterGrowth: 0.3f),
             new PlantSpec(PlantKind.Moonpetal, "moonpetal", 0.1f, 3, 0.15f, isMagical: true, winterGrowth: 0.5f),
+            new PlantSpec(PlantKind.Crops, "crops", 0.25f, 20, 1.5f, winterGrowth: 0f),
         };
 
         public static PlantSpec Of(PlantKind kind) => Specs[(int)kind];

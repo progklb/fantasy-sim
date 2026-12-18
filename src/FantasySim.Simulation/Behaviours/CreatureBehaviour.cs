@@ -6,6 +6,10 @@ namespace FantasySim.Simulation.Behaviours
     public abstract class CreatureBehaviour : UtilityAction<CreatureContext>
     {
         protected int TicksRunning;
+        private long _failedAt = long.MinValue / 2;
+
+        /// <summary>Ticks after a failure during which this behaviour is heavily discounted.</summary>
+        protected virtual int FailureCooldown => 8;
 
         public override void OnEnter(CreatureContext ctx)
         {
@@ -16,8 +20,12 @@ namespace FantasySim.Simulation.Behaviours
         public override ActionStatus Execute(CreatureContext ctx)
         {
             TicksRunning++;
-            return Run(ctx);
+            var status = Run(ctx);
+            if (status == ActionStatus.Failed) _failedAt = ctx.Now;
+            return status;
         }
+
+        protected override float Modifier(CreatureContext ctx) => ctx.Now - _failedAt < FailureCooldown ? 0.2f : 1f;
 
         public override void OnExit(CreatureContext ctx)
         {

@@ -36,6 +36,9 @@ namespace FantasySim.Simulation.Behaviours
                     return StructureKind.Longhouse;
                 if ((self.Calling == Calling.Cleric || self.Calling == Calling.Druid) && !settlement.Has(c.World, StructureKind.Shrine))
                     return StructureKind.Shrine;
+                if (settlement.Population >= 4 && !settlement.Has(c.World, StructureKind.Well)
+                    && c.Map.FindNearest(settlement.Center, 4, t => TerrainInfo.IsDrinkable(t.Terrain)) == null)
+                    return StructureKind.Well;
             }
             if (self.Calling == Calling.Wizard && self.Level >= 3 &&
                 !c.World.Structures.All.Any(s => s.Kind == StructureKind.WizardTower && s.OwnerId == self.Id))
@@ -66,6 +69,7 @@ namespace FantasySim.Simulation.Behaviours
                         ?? map.FindNearest(anchor, 4, t => structures.CanBuildAt(t.Position))?.Position;
                 case StructureKind.Longhouse:
                 case StructureKind.Shrine:
+                case StructureKind.Well:
                     if (settlement != null) anchor = settlement.Center;
                     radius = 4;
                     break;
@@ -114,8 +118,10 @@ namespace FantasySim.Simulation.Behaviours
         private static float WoodNeed(CreatureContext c)
         {
             float target = WoodTarget(c);
-            if (target <= 0f) return 0f;
-            return MathUtil.Clamp01(1f - c.Self.Inventory.Wood / target);
+            if (target <= 0f || c.Self.Inventory.Wood >= target) return 0f;
+            // A roof over one's head is a priority; other projects can wait.
+            bool homeless = c.Home == null;
+            return homeless ? 0.9f : MathUtil.Clamp01(1f - c.Self.Inventory.Wood / target);
         }
 
         protected override bool IsAvailable(CreatureContext c)
@@ -206,7 +212,7 @@ namespace FantasySim.Simulation.Behaviours
             if (s.Kind == StructureKind.Farm)
             {
                 var tile = c.Map[s.Position];
-                tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.WildGrain), 2f));
+                tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.Crops), 2f));
             }
             if (s.Kind == StructureKind.Hut)
             {

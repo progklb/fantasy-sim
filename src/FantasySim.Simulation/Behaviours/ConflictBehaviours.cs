@@ -17,7 +17,7 @@ namespace FantasySim.Simulation.Behaviours
         public FleeBehaviour()
         {
             Consider("fear", c => Fear(c), ResponseCurve.Linear);
-            Weight = 1.3f;
+            Weight = 1.2f;
         }
 
         private static float Fear(CreatureContext c)
@@ -26,10 +26,18 @@ namespace FantasySim.Simulation.Behaviours
             float threat = c.Senses.ThreatLevel;
             float courage = self.Personality.Bravery * 0.6f + (self.Status.Has(StatusKind.Inspired) ? 0.2f : 0f);
             float wounded = 1f - self.HealthFraction;
-            return MathUtil.Clamp01(threat * (1f - courage) + wounded * threat);
+            float fear = threat * (1f - courage) * (1f + wounded);
+            // Desperation overrides fear: a starving creature takes risks.
+            float desperate = 0f;
+            foreach (var n in self.Needs)
+                if (n.Definition.HarmPerHour > 0f) desperate = Math.Max(desperate, n.Urgency);
+            fear *= 1f - desperate * 0.7f;
+            // Fear fades if the danger is not actually closing in.
+            if (c.Senses.Threat != null && c.Senses.Threat.TargetId != self.Id && c.Senses.Threat.Position.StepsTo(self.Position) > 3) fear *= 0.6f;
+            return MathUtil.Clamp01(fear);
         }
 
-        protected override bool IsAvailable(CreatureContext c) => !c.Self.IsUndead && c.Senses.Threat != null && c.Senses.ThreatLevel > 0.2f;
+        protected override bool IsAvailable(CreatureContext c) => !c.Self.IsUndead && c.Senses.Threat != null && c.Senses.ThreatLevel > 0.3f;
 
         protected override ActionStatus Run(CreatureContext c)
         {
@@ -90,7 +98,7 @@ namespace FantasySim.Simulation.Behaviours
                 if (h > _hostility) { _hostility = h; _enemy = o; }
             }
             _hostility *= 0.5f + self.Personality.Aggression * 0.5f;
-            return _enemy != null && _hostility > 0.1f;
+            return _enemy != null && _hostility > 0.12f;
         }
 
         protected override ActionStatus Run(CreatureContext c)

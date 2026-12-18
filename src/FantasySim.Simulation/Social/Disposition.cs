@@ -71,11 +71,15 @@ namespace FantasySim.Simulation.Social
             else if (other.IsUndead && !self.IsUndead)
                 baseThreat = 0.8f;
             else if (!other.Species.IsSapient && IsPrey(other, self))
-                baseThreat = 0.35f + other.Needs.Urgency(Needs.StandardNeeds.Hunger) * 0.65f;
+            {
+                // People are only really at risk from man-eaters; other predators are a minor worry.
+                float hunger = other.Needs.Urgency(Needs.StandardNeeds.Hunger);
+                baseThreat = self.Species.IsSapient && !other.Species.Maneater ? 0.1f + hunger * 0.2f : 0.35f + hunger * 0.65f;
+            }
             else if (other.Species.IsSapient && self.Species.IsSapient)
             {
                 float regard = Regard(sim, self, other);
-                if (regard < -0.25f) baseThreat = -regard * other.Personality.Aggression * 1.2f;
+                if (regard < -0.45f) baseThreat = -regard * other.Personality.Aggression * 0.8f;
             }
             else if (!other.Species.IsSapient && other.Personality.Aggression > 0.6f && other.Species.SizeFactor > self.Species.SizeFactor)
                 baseThreat = 0.2f;
@@ -116,8 +120,12 @@ namespace FantasySim.Simulation.Social
             if (self.Species.IsSapient && other.Species.IsSapient)
             {
                 float regard = Regard(sim, self, other);
-                if (regard < -0.3f) return (-regard - 0.3f) * self.Personality.Aggression * 2f;
-                return 0f;
+                if (regard >= -0.6f) return 0f;
+                float h = (-regard - 0.6f) * self.Personality.Aggression;
+                // Far more hostile to intruders near home.
+                var home = sim.World.Structures.Get(self.HomeId);
+                if (home != null && home.Position.StepsTo(other.Position) <= 8) h *= 2f;
+                return h;
             }
 
             // Guardians: warriors and rangers drive predators away from their people.
@@ -126,7 +134,10 @@ namespace FantasySim.Simulation.Social
                 return 0.6f;
 
             // Territorial beasts.
-            if (!self.Species.IsSapient && self.Species.Social == SocialStyle.Solitary && self.Personality.Aggression > 0.6f && other.Species.IsSapient)
+            if (!self.Species.IsSapient && self.Species.Social == SocialStyle.Solitary && self.Species.Size < CreatureSize.Huge
+                && self.Species.Diet == Diet.Omnivore
+                && self.Personality.Aggression > 0.6f && other.Species.IsSapient && !self.IsSleeping
+                && self.Position.StepsTo(other.Position) <= 2)
                 return 0.25f * self.Personality.Aggression;
 
             return 0f;

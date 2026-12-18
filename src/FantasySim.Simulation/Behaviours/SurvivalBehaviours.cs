@@ -66,7 +66,14 @@ namespace FantasySim.Simulation.Behaviours
         }
 
         protected override bool IsAvailable(CreatureContext c)
-            => c.Self.Species.CanEatPlants && c.Satisfaction(StandardNeeds.Hunger) < 0.8f && !(c.IsInfant && !c.Self.Species.IsSapient && c.Sim.Creatures.Get(c.Self.MotherId) != null);
+        {
+            if (!c.Self.Species.CanEatPlants || c.Satisfaction(StandardNeeds.Hunger) >= 0.8f) return false;
+            if (c.IsInfant && !c.Self.Species.IsSapient && c.Sim.Creatures.Get(c.Self.MotherId) != null) return false;
+            var self = c.Self;
+            if (_target == null || !Edible(self, c.Map[_target.Value]))
+                _target = c.Locate(MemoryKind.Food, t => Edible(self, t), c.Senses.Radius + 2);
+            return _target != null;
+        }
 
         private static bool Edible(Creature self, Tile t)
         {
@@ -75,8 +82,6 @@ namespace FantasySim.Simulation.Behaviours
             if (p.Spec.GrazersOnly && !self.Species.CanEatGrass) return false;
             return !t.IsBurning;
         }
-
-        protected override void Begin(CreatureContext c) => _target = null;
 
         protected override ActionStatus Run(CreatureContext c)
         {
@@ -95,6 +100,8 @@ namespace FantasySim.Simulation.Behaviours
             float bite = Math.Min(2f * self.Species.SizeFactor, plant.Biomass);
             float eaten = plant.Harvest(bite);
             self.Needs[StandardNeeds.Hunger].Satisfy(eaten * plant.Spec.Nutrition * skill / self.Species.SizeFactor);
+            // Grazers get most of their water from fresh greens.
+            if (plant.Spec.GrazersOnly && c.World.Ecology != null) self.Needs.TryGet(StandardNeeds.Thirst)?.Satisfy(0.06f);
 
             if (plant.Spec.IsMagical)
             {
@@ -133,7 +140,7 @@ namespace FantasySim.Simulation.Behaviours
         {
             Consider("industry", c => c.Self.Personality.Industry, ResponseCurve.Linear);
             Consider("larder", c => LarderNeed(c), ResponseCurve.Linear);
-            Weight = 0.45f;
+            Weight = 0.6f;
         }
 
         private static float LarderNeed(CreatureContext c)
@@ -181,7 +188,7 @@ namespace FantasySim.Simulation.Behaviours
         public ScavengeBehaviour()
         {
             Consider("hunger", c => c.Urgency(StandardNeeds.Hunger), ResponseCurve.Linear);
-            Weight = 1.1f;
+            Weight = 1.3f;
         }
 
         protected override bool IsAvailable(CreatureContext c)
@@ -217,6 +224,9 @@ namespace FantasySim.Simulation.Behaviours
         {
             Consider("hunger", c => c.Urgency(StandardNeeds.Hunger), ResponseCurve.Linear);
             Consider("odds", c => Odds(c), ResponseCurve.Linear);
+            // People would rather gather than hunt unless they are skilled hunters.
+            Consider("inclination", c => c.Self.Species.IsSapient ? (c.Self.Calling == Calling.Ranger ? 0.9f : 0.5f)
+                                         : c.Self.Species.Diet == Diet.Omnivore ? 0.5f : 1f, ResponseCurve.Linear);
         }
 
         private float Odds(CreatureContext c)
@@ -231,8 +241,13 @@ namespace FantasySim.Simulation.Behaviours
             var self = c.Self;
             if (!self.Species.CanEatMeat || c.IsInfant || self.IsUndead) return false;
             float hunger = c.Satisfaction(StandardNeeds.Hunger);
-            if (hunger > (self.Species.IsSapient ? 0.6f : 0.7f)) return false;
+            float threshold = self.Species.IsSapient ? (self.Calling == Calling.Ranger ? 0.6f : 0.45f)
+                            : self.Species.Size >= CreatureSize.Huge ? 0.35f : 0.55f;
+            if (hunger > threshold) return false;
             if (self.HealthFraction < 0.4f) return false;
+            // Eat what is already dead before killing again.
+            var carcass = c.Sim.NearestCarcass(self.Position, c.Senses.Radius);
+            if (carcass != null && !(self.Species.IsSapient && carcass.WasSapient)) return false;
             _prey = ChoosePrey(c);
             return _prey != null;
         }
@@ -255,6 +270,16 @@ namespace FantasySim.Simulation.Behaviours
             foreach (var o in c.Senses.Nearby)
             {
                 if (!Disposition.IsPrey(self, o) || Disposition.AreAllied(self, o)) continue;
+                // Only true monsters (or the starving) hunt people.
+                if (o.Species.IsSapient)
+                {
+                    bool desperate = c.Satisfaction(StandardNeeds.Hunger) < 0.08f && self.Personality.Aggression > 0.6f;
+                    if (!self.Species.Maneater && !desperate) continue;
+                    // Even monsters prefer a lone victim to a crowd.
+                    int guards = 0;
+                    foreach (var g in c.Senses.Nearby) if (g != o && g.Species.IsSapient && g.Position.StepsTo(o.Position) <= 3) guards++;
+                    if (guards >= 2 && self.Species.Size < CreatureSize.Huge) continue;
+                }
                 float ratio = self.CombatPower / Math.Max(1f, o.CombatPower);
                 if (ratio < 0.35f && self.Species.Social != SocialStyle.Pack) continue;
                 float d = self.Position.StepsTo(o.Position);
@@ -272,16 +297,14 @@ namespace FantasySim.Simulation.Behaviours
             if (TicksRunning > 18 || _prey.Position.StepsTo(self.Position) > c.Senses.Radius + 4) return ActionStatus.Failed;
             self.TargetId = _prey.Id;
             c.SetActivity("hunting " + _prey.Label);
+            // Burrowers can dive into a hole and vanish.
+            if (_prey.Species.Has(Trait.Burrower) && _prey.CurrentBehaviour == "Flee" && c.Rng.Chance(0.2f)) return ActionStatus.Failed;
             var r = c.MoveTowards(_prey.Position, 1);
             if (r == MoveResult.Blocked) return ActionStatus.Failed;
             if (r == MoveResult.Arrived || self.Position.StepsTo(_prey.Position) <= 1)
             {
                 c.Sim.Combat.Attack(self, _prey);
                 if (self.Species.IsSapient) self.Skills.Practice(Skill.Hunting, 2f, self.Abilities);
-            }
-            else if (self.Species.Has(Trait.FireBreath) && self.Position.StepsTo(_prey.Position) <= 3)
-            {
-                c.Sim.Combat.BreatheFire(self, _prey.Position);
             }
             return _prey.IsAlive ? ActionStatus.Running : ActionStatus.Succeeded;
         }
@@ -308,7 +331,11 @@ namespace FantasySim.Simulation.Behaviours
         {
             if (_water == null)
             {
+                var well = c.Self.Species.IsSapient
+                    ? c.World.Structures.Nearest(c.Self.Position, 20, s => s.Kind == StructureKind.Well && s.IsComplete) : null;
                 _water = c.Locate(MemoryKind.Water, t => TerrainInfo.IsDrinkable(t.Terrain), Math.Max(c.Senses.Radius * 2, 14));
+                if (well != null && (_water == null || well.Position.StepsTo(c.Self.Position) < _water.Value.StepsTo(c.Self.Position)))
+                    _water = well.Position;
                 if (_water == null)
                 {
                     // Rain can be drunk anywhere.
@@ -334,7 +361,8 @@ namespace FantasySim.Simulation.Behaviours
 
         public SleepBehaviour()
         {
-            Consider("tired", c => c.Urgency(StandardNeeds.Rest) + TimeBonus(c), ResponseCurve.Linear);
+            Consider("tired", c => c.Urgency(StandardNeeds.Rest) + TimeBonus(c) + (c.Satisfaction(StandardNeeds.Rest) < 0.1f ? 0.5f : 0f), ResponseCurve.Linear);
+            Weight = 1.25f;
         }
 
         private static float TimeBonus(CreatureContext c)
@@ -402,9 +430,13 @@ namespace FantasySim.Simulation.Behaviours
         }
 
         protected override bool IsAvailable(CreatureContext c)
-            => c.Self.Needs.Has(StandardNeeds.Warmth) && c.Satisfaction(StandardNeeds.Warmth) < 0.7f;
+        {
+            if (!c.Self.Needs.Has(StandardNeeds.Warmth) || c.Satisfaction(StandardNeeds.Warmth) >= 0.7f) return false;
+            Plan(c);
+            return _spot != null || _buildFire;
+        }
 
-        protected override void Begin(CreatureContext c)
+        private void Plan(CreatureContext c)
         {
             _spot = null; _buildFire = false;
             var self = c.Self;
@@ -417,6 +449,13 @@ namespace FantasySim.Simulation.Behaviours
                 _buildFire = true; return;
             }
             _spot = c.Locate(MemoryKind.Shelter, t => t.IsCave || TerrainInfo.Shelter(t.Terrain) > 0.3f, c.Senses.Radius + 2);
+            if (_spot == null)
+            {
+                // Huddle with a friend or kin for body warmth.
+                foreach (var o in c.Senses.Nearby)
+                    if (o.Species == self.Species && Social.Disposition.AreAllied(self, o)) { _spot = o.Position; break; }
+            }
+            if (_spot == self.Position && c.World.FeltTemperature(self.Position, c.Clock) < self.Species.ComfortMin - 2f && !self.Species.IsSapient) _spot = null;
         }
 
         protected override ActionStatus Run(CreatureContext c)

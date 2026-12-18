@@ -102,11 +102,11 @@ namespace FantasySim.Simulation.Social
 
         internal void DailyUpdate()
         {
+            TendFarms();
             foreach (var s in _settlements.Values.Where(x => !x.IsAbandoned).ToList())
             {
                 s.StructureIds.RemoveAll(id => _sim.World.Structures.Get(id) == null);
                 Recount(s);
-                TendFarms(s);
                 if (s.StructureIds.Count == 0 || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
                 {
                     s.IsAbandoned = true;
@@ -161,17 +161,19 @@ namespace FantasySim.Simulation.Social
             _sim.Events.Publish(new LeaderChangedEvent(_sim.Clock.Tick, s, best));
         }
 
-        private void TendFarms(Settlement s)
+        /// <summary>Fields owned by a living farmer are tended: replanted, watered and weeded.</summary>
+        private void TendFarms()
         {
             if (_sim.Clock.Season == Season.Winter) return;
-            foreach (var id in s.StructureIds)
+            foreach (var st in _sim.World.Structures.All)
             {
-                var st = _sim.World.Structures.Get(id);
-                if (st == null || st.Kind != StructureKind.Farm || !st.IsComplete) continue;
+                if (st.Kind != StructureKind.Farm || !st.IsComplete) continue;
+                var owner = _sim.Creatures.Get(st.OwnerId);
+                if (owner == null && st.SettlementId == 0) continue; // abandoned fields go wild
                 var tile = _sim.World.Map[st.Position];
-                if (tile.Plant == null || tile.Plant.Kind != PlantKind.WildGrain)
-                    tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.WildGrain), 1f));
-                tile.Plant.Grow(2.5f * (tile.Scorched > 0 ? 0f : 1f));
+                if (tile.Plant == null || tile.Plant.Kind != PlantKind.Crops)
+                    tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.Crops), 1f));
+                tile.Plant.Grow(4f * (tile.Scorched > 0 ? 0f : 1f));
                 st.Repair(0.5f);
             }
         }

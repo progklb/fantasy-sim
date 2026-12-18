@@ -98,7 +98,7 @@ namespace FantasySim.World
                     s.Damage(15f * tile.Fire);
                 }
                 if (s.IsComplete) s.Weather(days, severity);
-                if (s.Kind == StructureKind.Hut || s.Kind == StructureKind.Longhouse) s.Spoil(0.002f);
+                if (s.Kind == StructureKind.Hut || s.Kind == StructureKind.Longhouse) s.Spoil(0.0008f);
                 // Abandoned construction sites eventually rot away.
                 if (!s.IsComplete && clock.Tick - s.BuiltTick > clock.TicksPerDay * 30) toRemove.Add((s, "abandoned"));
                 else if (s.IsRuined) toRemove.Add((s, tile.IsBurning ? "fire" : "decay"));
