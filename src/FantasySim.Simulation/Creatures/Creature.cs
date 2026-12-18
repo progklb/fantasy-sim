@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using FantasySim.AI;
+using FantasySim.Core;
+using FantasySim.Genetics;
+using FantasySim.Magic;
+using FantasySim.Needs;
+using FantasySim.Simulation.Behaviours;
+using FantasySim.Simulation.Social;
+using FantasySim.Simulation.Species;
+using FantasySim.Stats;
+
+namespace FantasySim.Simulation.Creatures
+{
+    public enum Sex { Female, Male, None }
+
+    /// <summary>An unborn child (or litter) carried by a mother.</summary>
+    public sealed class Pregnancy
+    {
+        public EntityId FatherId { get; }
+        public Genome FatherGenome { get; }
+        public SpeciesDefinition FatherSpecies { get; }
+        public long ConceivedTick { get; }
+        public long DueTick { get; }
+
+        public Pregnancy(EntityId fatherId, Genome fatherGenome, SpeciesDefinition fatherSpecies, long conceived, long due)
+        {
+            FatherId = fatherId; FatherGenome = fatherGenome; FatherSpecies = fatherSpecies; ConceivedTick = conceived; DueTick = due;
+        }
+    }
+
+    /// <summary>
+    /// A living (or unliving) being: the aggregate of its species, genes, abilities, needs, mind and history.
+    /// State is publicly readable so UIs can inspect anything; mutation happens through simulation systems.
+    /// </summary>
+    public sealed class Creature
+    {
+        // ---------- Identity ----------
+        public EntityId Id { get; }
+        public string Name { get; internal set; }
+        public string? FamilyName { get; internal set; }
+        /// <summary>A title earned through deeds, e.g. "the Wolfslayer".</summary>
+        public string? Epithet { get; internal set; }
+        public SpeciesDefinition Species { get; internal set; }
+        public Sex Sex { get; }
+        public Genome Genome { get; }
+        public int Generation { get; }
+
+        // ---------- Abilities ----------
+        public AbilityScores Abilities { get; internal set; }
+        public Personality Personality { get; }
+        public Calling Calling { get; internal set; }
+        public int Level { get; private set; } = 1;
+        public float Experience { get; private set; }
+        public SkillSet Skills { get; } = new SkillSet();
+        /// <summary>True if born with the magical gift.</summary>
+        public bool IsGifted { get; internal set; }
+
+        // ---------- Body ----------
+        public float HitPoints { get; internal set; }
+        public int MaxHitPoints { get; private set; }
+        public NeedSet Needs { get; }
+        public ManaPool Mana { get; }
+        public Spellbook Spells { get; } = new Spellbook();
+        public StatusEffects Status { get; } = new StatusEffects();
+        public Inventory Inventory { get; } = new Inventory();
+
+        // ---------- Mind ----------
+        public Memory Memory { get; } = new Memory();
+        public Relationships Relationships { get; } = new Relationships();
+        internal UtilityBrain<CreatureContext>? Brain { get; set; }
+        internal Perception Senses { get; } = new Perception();
+        /// <summary>The creature this one is currently hunting, fighting, courting or helping.</summary>
+        public EntityId TargetId { get; internal set; }
+        /// <summary>The name of the behaviour currently driving the creature.</summary>
+        public string? CurrentBehaviour => Brain?.Current?.Name;
+        /// <summary>Human-readable description of what the creature is doing right now.</summary>
+        public string Activity { get; internal set; } = "idle";
+        public bool IsSleeping { get; internal set; }
+        /// <summary>0..1 belief in the gods, raised by witnessing miracles.</summary>
+        public float Faith { get; internal set; }
+        /// <summary>Fame earned through deeds; used for leadership and chronicles.</summary>
+        public float Renown { get; internal set; }
+
+        // ---------- Place ----------
+        public GridPoint Position { get; internal set; }
+        internal float MovePoints { get; set; }
+        internal List<GridPoint> Path { get; } = new List<GridPoint>();
+        internal GridPoint? PathGoal { get; set; }
+        public EntityId HomeId { get; internal set; }
+        public int SettlementId { get; internal set; }
+
+        // ---------- Family ----------
+        public EntityId MotherId { get; }
+        public EntityId FatherId { get; }
+        public EntityId PartnerId { get; internal set; }
+        /// <summary>The creature this one follows: a pack alpha, a mother, or a necromancer master.</summary>
+        public EntityId LeaderId { get; internal set; }
+        public List<EntityId> Children { get; } = new List<EntityId>();
+        public Pregnancy? Pregnancy { get; internal set; }
+        public long LastMatedTick { get; internal set; } = -100000;
+        public long LastAttackedTick { get; internal set; } = -100000;
+        public EntityId LastAttackerId { get; internal set; }
+
+        // ---------- Life ----------
+        public long BirthTick { get; }
+        public long LifespanTicks { get; internal set; }
+        public long? DeathTick { get; private set; }
+        public string? CauseOfDeath { get; private set; }
+        public EntityId KilledBy { get; private set; }
+        public int Kills { get; internal set; }
+        public bool IsAlive => DeathTick == null;
+
+        internal Creature(EntityId id, string name, SpeciesDefinition species, Sex sex, Genome genome, AbilityScores abilities,
+            GridPoint position, long birthTick, EntityId mother, EntityId father, int generation)
+        {
+            Id = id;
+            Name = name;
+            Species = species;
+            Sex = sex;
+            Genome = genome;
+            Abilities = abilities;
+            Personality = Personality.FromGenome(genome);
+            Position = position;
+            BirthTick = birthTick;
+            MotherId = mother;
+            FatherId = father;
+            Generation = generation;
+            Needs = new NeedSet();
+            Mana = new ManaPool(0f, 0f);
+            Calling = species.IsSapient ? Calling.None : Calling.None;
+            RecalculateHitPoints(fill: true);
+        }
+
+        // ---------- Derived values ----------
+
+        public string FullName
+        {
+            get
+            {
+                var n = FamilyName == null ? Name : Name + " " + FamilyName;
+                return Epithet == null ? n : n + " " + Epithet;
+            }
+        }
+
+        public bool IsNamed => Species.IsSapient || Species.PopulationCap > 0;
+
+        /// <summary>A short label suitable for logs: names for persons, "a wolf" for beasts.</summary>
+        public string Label => IsNamed ? FullName : "a " + Species.Name.ToLowerInvariant();
+
+        public float AgeYears(SimClock clock) => clock.TicksToYears(clock.Tick - BirthTick);
+        public bool IsAdult(SimClock clock) => AgeYears(clock) >= Species.MaturityYears;
+        /// <summary>Very young creatures depend on their mother.</summary>
+        public bool IsInfant(SimClock clock) => AgeYears(clock) < Species.MaturityYears * 0.25f;
+        public bool IsElder(SimClock clock) => clock.Tick - BirthTick > LifespanTicks * 0.8f;
+
+        public float HealthFraction => MaxHitPoints <= 0 ? 0 : HitPoints / MaxHitPoints;
+
+        public bool IsUndead => Species.Has(Trait.Undead);
+
+        public int ArmorClass
+        {
+            get
+            {
+                int ac = 10 + Abilities.Modifier(Ability.Dexterity) + Species.NaturalArmor + CallingInfo.ArmorBonus(Calling);
+                if (Status.Has(StatusKind.Warded)) ac += 3;
+                if (IsSleeping) ac -= 4;
+                return ac;
+            }
+        }
+
+        public int RollBonus
+        {
+            get
+            {
+                int b = 0;
+                if (Status.Has(StatusKind.Blessed)) b += 2;
+                if (Status.Has(StatusKind.Cursed)) b -= 2;
+                if (Status.Has(StatusKind.Inspired)) b += 1;
+                return b;
+            }
+        }
+
+        public int AttackBonus
+        {
+            get
+            {
+                int str = Abilities.Modifier(Ability.Strength), dex = Abilities.Modifier(Ability.Dexterity);
+                int ab = Math.Max(str, Calling == Calling.Ranger || Calling == Calling.Rogue ? dex : str);
+                return ab + ProficiencyBonus + Skills.Rank(Skill.Melee) / 2 + RollBonus;
+            }
+        }
+
+        public int ProficiencyBonus => 2 + (Level - 1) / 4;
+
+        public int DamageBonus => Math.Max(0, Abilities.Modifier(Ability.Strength)) + (Calling == Calling.Warrior ? 2 : 0);
+
+        /// <summary>Rough fighting strength, used for threat assessment.</summary>
+        public float CombatPower => Math.Max(1f, HitPoints) * (Species.Attack.Average + DamageBonus + 1f) * (1f + (ArmorClass - 10) * 0.08f);
+
+        public int CastingBonus
+        {
+            get
+            {
+                var ab = CallingInfo.PrimaryAbility(Calling);
+                if (!CallingInfo.IsCaster(Calling)) ab = Ability.Wisdom;
+                return Abilities.Modifier(ab) + ProficiencyBonus + Skills.Rank(Skill.Arcana) / 2 + RollBonus;
+            }
+        }
+
+        public int PerceptionRadius
+        {
+            get
+            {
+                int r = 6 + Abilities.Modifier(Ability.Wisdom);
+                if (Calling == Calling.Ranger) r += 3;
+                if (Species.Has(Trait.Flying)) r += 4;
+                return Math.Max(3, r);
+            }
+        }
+
+        // ---------- State changes ----------
+
+        internal void RecalculateHitPoints(bool fill = false)
+        {
+            int con = Abilities.Modifier(Ability.Constitution);
+            int perLevel = Math.Max(1, Species.HitDieSides / 2 + 1 + con + CallingInfo.HitDieBonus(Calling));
+            int max = Math.Max(1, Species.BaseHitPoints + con + perLevel * (Level - 1));
+            float fraction = MaxHitPoints > 0 ? HitPoints / MaxHitPoints : 1f;
+            MaxHitPoints = max;
+            HitPoints = fill ? max : Math.Min(max, Math.Max(HitPoints, fraction * max));
+        }
+
+        public static int LevelForExperience(float xp) => Math.Min(20, 1 + (int)Math.Sqrt(Math.Max(0f, xp) / 40f));
+
+        /// <summary>Adds experience; returns the number of levels gained.</summary>
+        internal int GainExperience(float xp)
+        {
+            Experience += Math.Max(0f, xp);
+            int newLevel = LevelForExperience(Experience);
+            int gained = newLevel - Level;
+            if (gained > 0)
+            {
+                Level = newLevel;
+                RecalculateHitPoints();
+                if (Mana.HasMagic) Mana.SetMax(Mana.Max + 4f * gained);
+            }
+            return gained;
+        }
+
+        internal void Heal(float amount) => HitPoints = Math.Min(MaxHitPoints, HitPoints + Math.Max(0f, amount));
+
+        internal void Damage(float amount) => HitPoints -= Math.Max(0f, amount);
+
+        internal void Die(long tick, string cause, EntityId killer)
+        {
+            if (!IsAlive) return;
+            DeathTick = tick;
+            CauseOfDeath = cause;
+            KilledBy = killer;
+            IsSleeping = false;
+            Activity = "dead";
+            Path.Clear();
+        }
+
+        public override string ToString() => $"{Label} ({Species.Name} {Id})";
+    }
+}

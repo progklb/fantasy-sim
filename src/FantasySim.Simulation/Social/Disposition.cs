@@ -1,0 +1,135 @@
+using System;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Species;
+
+namespace FantasySim.Simulation.Social
+{
+    /// <summary>
+    /// How creatures regard one another: who is prey, who is a threat, who is worth fighting.
+    /// Centralising these judgements keeps behaviours simple and makes the ecology easy to tune.
+    /// </summary>
+    public static class Disposition
+    {
+        public static bool IsKin(Creature a, Creature b)
+        {
+            if (a.MotherId == b.Id || a.FatherId == b.Id || b.MotherId == a.Id || b.FatherId == a.Id) return true;
+            if (!a.MotherId.IsNone && a.MotherId == b.MotherId) return true;
+            if (!a.FatherId.IsNone && a.FatherId == b.FatherId) return true;
+            return a.PartnerId == b.Id;
+        }
+
+        /// <summary>Close blood relatives who must not mate.</summary>
+        public static bool IsCloseBlood(Creature a, Creature b)
+        {
+            if (a.MotherId == b.Id || a.FatherId == b.Id || b.MotherId == a.Id || b.FatherId == a.Id) return true;
+            if (!a.MotherId.IsNone && a.MotherId == b.MotherId) return true;
+            if (!a.FatherId.IsNone && a.FatherId == b.FatherId) return true;
+            return false;
+        }
+
+        public static bool AreAllied(Creature a, Creature b)
+        {
+            if (a.IsUndead || b.IsUndead) return a.LeaderId == b.Id || b.LeaderId == a.Id || (a.IsUndead && b.IsUndead) ||
+                                              (!a.LeaderId.IsNone && a.LeaderId == b.LeaderId);
+            if (IsKin(a, b)) return true;
+            if (a.SettlementId != 0 && a.SettlementId == b.SettlementId) return true;
+            if (a.Species == b.Species && a.Species.Social == SocialStyle.Pack) return true;
+            return a.Relationships.Opinion(b.Id) >= 40f;
+        }
+
+        /// <summary>Can <paramref name="hunter"/> kill and eat <paramref name="prey"/>?</summary>
+        public static bool IsPrey(Creature hunter, Creature prey)
+        {
+            var h = hunter.Species; var p = prey.Species;
+            if (!h.CanEatMeat || prey.IsUndead || h == p) return false;
+            if (p.IsSapient && h.IsSapient) return false;          // no cannibalism among the civilised
+            if (h.IsSapient && p.Id == "unicorn") return false;    // a sacred taboo
+            if (h.IsSapient && (p.IsPredator || p.PopulationCap > 0)) return false; // people hunt game, not monsters
+            float reach = h.Social == SocialStyle.Pack ? 2.5f : 1.6f;
+            if (h.Id == "dragon") reach = 10f;
+            return p.SizeFactor <= h.SizeFactor * reach;
+        }
+
+        /// <summary>Attitude of a's race towards b's race, adjusted by personal opinion (-1..1).</summary>
+        public static float Regard(Simulation sim, Creature a, Creature b)
+        {
+            float racial = sim.Species.Relation(a.Species, b.Species);
+            float personal = a.Relationships.Opinion(b.Id) / 100f;
+            return Math.Max(-1f, Math.Min(1f, racial + personal));
+        }
+
+        /// <summary>
+        /// How dangerous <paramref name="other"/> is to <paramref name="self"/> right now (0 = harmless, 1+ = deadly).
+        /// </summary>
+        public static float ThreatFrom(Simulation sim, Creature self, Creature other)
+        {
+            if (!other.IsAlive || AreAllied(self, other)) return 0f;
+            float baseThreat = 0f;
+
+            if (other.TargetId == self.Id && (other.CurrentBehaviour == "Hunt" || other.CurrentBehaviour == "Attack"))
+                baseThreat = 1f;
+            else if (other.IsUndead && !self.IsUndead)
+                baseThreat = 0.8f;
+            else if (!other.Species.IsSapient && IsPrey(other, self))
+                baseThreat = 0.35f + other.Needs.Urgency(Needs.StandardNeeds.Hunger) * 0.65f;
+            else if (other.Species.IsSapient && self.Species.IsSapient)
+            {
+                float regard = Regard(sim, self, other);
+                if (regard < -0.25f) baseThreat = -regard * other.Personality.Aggression * 1.2f;
+            }
+            else if (!other.Species.IsSapient && other.Personality.Aggression > 0.6f && other.Species.SizeFactor > self.Species.SizeFactor)
+                baseThreat = 0.2f;
+
+            if (baseThreat <= 0f) return 0f;
+            if (other.IsSleeping) baseThreat *= 0.2f;
+            float ratio = other.CombatPower / Math.Max(1f, self.CombatPower);
+            return baseThreat * Math.Max(0.15f, Math.Min(3f, ratio));
+        }
+
+        /// <summary>
+        /// How much <paramref name="self"/> wants to start (or continue) a fight with <paramref name="other"/>, excluding hunting for food.
+        /// </summary>
+        public static float Hostility(Simulation sim, Creature self, Creature other)
+        {
+            if (!other.IsAlive || other == self) return 0f;
+
+            // Undead thralls attack every living thing their master does not like.
+            if (self.IsUndead)
+            {
+                if (other.IsUndead || other.Id == self.LeaderId) return 0f;
+                var master = sim.Creatures.Get(self.LeaderId);
+                if (master != null && AreAllied(master, other)) return 0f;
+                return 0.9f;
+            }
+
+            // Retaliation: they attacked me (or my kin) recently.
+            if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12) return 1f;
+            if (other.TargetId != Core.EntityId.None && other.CurrentBehaviour is "Attack" or "Hunt")
+            {
+                var victim = sim.Creatures.Get(other.TargetId);
+                if (victim != null && victim != self && AreAllied(self, victim) && self.Species.IsSapient) return 0.8f;
+            }
+
+            if (AreAllied(self, other)) return 0f;
+            if (other.IsUndead && !self.IsUndead) return 0.6f * self.Personality.Bravery;
+
+            if (self.Species.IsSapient && other.Species.IsSapient)
+            {
+                float regard = Regard(sim, self, other);
+                if (regard < -0.3f) return (-regard - 0.3f) * self.Personality.Aggression * 2f;
+                return 0f;
+            }
+
+            // Guardians: warriors and rangers drive predators away from their people.
+            if (self.Species.IsSapient && other.Species.IsPredator && (self.Calling == Calling.Warrior || self.Calling == Calling.Ranger)
+                && self.SettlementId != 0 && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 10)
+                return 0.6f;
+
+            // Territorial beasts.
+            if (!self.Species.IsSapient && self.Species.Social == SocialStyle.Solitary && self.Personality.Aggression > 0.6f && other.Species.IsSapient)
+                return 0.25f * self.Personality.Aggression;
+
+            return 0f;
+        }
+    }
+}

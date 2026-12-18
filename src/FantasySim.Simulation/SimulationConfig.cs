@@ -1,0 +1,32 @@
+using FantasySim.Simulation.Species;
+using FantasySim.World.Generation;
+
+namespace FantasySim.Simulation
+{
+    /// <summary>Everything needed to create a world. The same config and seed always produce the same history.</summary>
+    public sealed class SimulationConfig
+    {
+        public int Seed { get; set; } = 12345;
+        public WorldGenSettings World { get; set; } = new WorldGenSettings();
+
+        /// <summary>Days in each season; four seasons make a year. Short years let generations turn over quickly.</summary>
+        public int DaysPerSeason { get; set; } = 7;
+
+        /// <summary>The bestiary. Defaults to the classic fantasy catalog.</summary>
+        public SpeciesCatalog? Species { get; set; }
+
+        /// <summary>Multiplies each species' initial population.</summary>
+        public float PopulationScale { get; set; } = 1f;
+
+        /// <summary>When a species dwindles below its minimum viable population, migrants may arrive from beyond the map.</summary>
+        public bool EnableMigration { get; set; } = true;
+
+        /// <summary>Chance per day that a plague breaks out somewhere crowded.</summary>
+        public float PlagueChancePerDay { get; set; } = 0.004f;
+
+        /// <summary>Number of chronicle entries kept in memory (older ones are dropped).</summary>
+        public int ChronicleCapacity { get; set; } = 5000;
+
+        public static SimulationConfig Default(int seed = 12345) => new SimulationConfig { Seed = seed };
+    }
+}

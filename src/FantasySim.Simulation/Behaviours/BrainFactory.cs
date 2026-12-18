@@ -1,0 +1,52 @@
+using FantasySim.AI;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Species;
+
+namespace FantasySim.Simulation.Behaviours
+{
+    /// <summary>Assembles the set of behaviours appropriate to a creature's species.</summary>
+    public static class BrainFactory
+    {
+        public static UtilityBrain<CreatureContext> Create(Creature c)
+        {
+            var s = c.Species;
+            var brain = new UtilityBrain<CreatureContext> { Momentum = 1.3f, RethinkInterval = 3 };
+
+            if (c.IsUndead)
+            {
+                brain.Add(new AttackBehaviour());
+                brain.Add(new FollowBehaviour());
+                brain.Add(new ExploreBehaviour());
+                brain.Add(new IdleBehaviour());
+                return brain;
+            }
+
+            brain.Add(new DrinkBehaviour());
+            brain.Add(new SleepBehaviour());
+            brain.Add(new SeekWarmthBehaviour());
+            brain.Add(new FleeBehaviour());
+            brain.Add(new AttackBehaviour());
+            brain.Add(new CourtBehaviour());
+            brain.Add(new FollowBehaviour());
+            brain.Add(new ExploreBehaviour());
+            brain.Add(new IdleBehaviour());
+            if (s.CanEatPlants) brain.Add(new ForageBehaviour());
+            if (s.CanEatMeat) { brain.Add(new HuntBehaviour()); brain.Add(new ScavengeBehaviour()); }
+            if (s.Social != SocialStyle.Solitary) brain.Add(new SocializeBehaviour());
+
+            if (s.IsSapient)
+            {
+                brain.Add(new EatBehaviour());
+                brain.Add(new GatherFoodBehaviour());
+                brain.Add(new GatherWoodBehaviour());
+                brain.Add(new BuildBehaviour());
+                brain.Add(new StoreFoodBehaviour());
+                brain.Add(new ShareFoodBehaviour());
+                brain.Add(new StealBehaviour());
+                brain.Add(new HealBehaviour());
+                brain.Add(new ArcaneBehaviour());
+            }
+            return brain;
+        }
+    }
+}

@@ -1,0 +1,37 @@
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.World;
+using FantasySim.World.Structures;
+
+namespace FantasySim.Simulation.Social
+{
+    /// <summary>An emergent village: a cluster of homes whose residents share an identity and a leader.</summary>
+    public sealed class Settlement
+    {
+        public int Id { get; }
+        public string Name { get; }
+        public long FoundedTick { get; }
+        public string SpeciesId { get; internal set; }
+        public GridPoint Center { get; internal set; }
+        public EntityId LeaderId { get; internal set; }
+        public EntityId FounderId { get; }
+        public int Population { get; internal set; }
+        public int PeakPopulation { get; internal set; }
+        public float StoredFood { get; internal set; }
+        public bool IsAbandoned { get; internal set; }
+        internal List<EntityId> StructureIds { get; } = new List<EntityId>();
+
+        public IReadOnlyList<EntityId> Structures => StructureIds;
+
+        public Settlement(int id, string name, long tick, string speciesId, GridPoint center, EntityId founder)
+        {
+            Id = id; Name = name; FoundedTick = tick; SpeciesId = speciesId; Center = center; FounderId = founder;
+        }
+
+        public bool Has(GameWorld world, StructureKind kind)
+            => StructureIds.Any(id => world.Structures.Get(id)?.Kind == kind);
+
+        public override string ToString() => Name;
+    }
+}

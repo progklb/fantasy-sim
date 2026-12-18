@@ -47,6 +47,12 @@ namespace FantasySim.World.Map
 
         public float Fertility => TerrainInfo.Fertility(Terrain) * (0.5f + 0.5f * Moisture) * (Scorched > 0 ? 0f : 1f);
 
+        /// <summary>Changes ley energy (meteors, rituals, divine acts).</summary>
+        public void SetLeyEnergy(float value) => LeyEnergy = value < 0f ? 0f : value;
+
+        /// <summary>Replaces (or clears) the plant growing here. Used by farming and gods.</summary>
+        public void SetPlant(Flora.PlantPatch? plant) => Plant = plant;
+
         public float HarvestTimber(float amount)
         {
             float taken = amount < Timber ? amount : Timber;

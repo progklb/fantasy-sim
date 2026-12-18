@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Species;
+using FantasySim.Stats;
+using FantasySim.World.Flora;
+using FantasySim.World.Structures;
+
+namespace FantasySim.Simulation.Social
+{
+    /// <summary>
+    /// Detects villages forming as homes cluster together, tracks residents, elects leaders, tends farms,
+    /// passes homes to heirs, and records abandonment.
+    /// </summary>
+    public sealed class SettlementSystem
+    {
+        private const int Radius = 8;
+        private readonly Simulation _sim;
+        private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
+        private int _nextId = 1;
+
+        internal SettlementSystem(Simulation sim) { _sim = sim; }
+
+        public IEnumerable<Settlement> All => _settlements.Values.Where(s => !s.IsAbandoned);
+        public IEnumerable<Settlement> History => _settlements.Values;
+
+        public Settlement? Get(int id) => id != 0 && _settlements.TryGetValue(id, out var s) && !s.IsAbandoned ? s : null;
+
+        public Settlement? NearestOfSpecies(GridPoint p, SpeciesDefinition species, int radius)
+            => All.Where(s => s.SpeciesId == species.Id && s.Center.StepsTo(p) <= radius)
+                  .OrderBy(s => s.Center.StepsTo(p)).FirstOrDefault();
+
+        internal void OnStructureBuilt(Structure s, Creature builder)
+        {
+            var near = All.Where(x => x.Center.StepsTo(s.Position) <= Radius).OrderBy(x => x.Center.StepsTo(s.Position)).FirstOrDefault();
+            if (near != null)
+            {
+                Attach(near, s);
+                if (s.Kind == StructureKind.Hut && builder.HomeId == s.Id) builder.SettlementId = near.Id;
+                return;
+            }
+            if (s.Kind != StructureKind.Hut) return;
+
+            // A second household nearby turns homesteads into a hamlet.
+            var neighbours = _sim.World.Structures.Near(s.Position, Radius)
+                .Where(o => o != s && o.Kind == StructureKind.Hut && o.IsComplete && o.SettlementId == 0 && o.OwnerId != s.OwnerId)
+                .ToList();
+            if (neighbours.Count == 0) return;
+
+            var all = neighbours.Append(s).ToList();
+            var center = new GridPoint((int)all.Average(x => x.Position.X), (int)all.Average(x => x.Position.Y));
+            var settlement = new Settlement(_nextId++, _sim.Factory.Names.PlaceName(_sim.Rng), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
+            _settlements[settlement.Id] = settlement;
+            foreach (var x in all) Attach(settlement, x);
+            Recount(settlement);
+            ElectLeader(settlement);
+            _sim.Events.Publish(new SettlementFoundedEvent(_sim.Clock.Tick, settlement, builder));
+        }
+
+        private void Attach(Settlement settlement, Structure s)
+        {
+            s.SettlementId = settlement.Id;
+            if (!settlement.StructureIds.Contains(s.Id)) settlement.StructureIds.Add(s.Id);
+        }
+
+        internal void OnDeath(Creature c)
+        {
+            // Widowhood
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            if (partner != null && partner.PartnerId == c.Id) partner.PartnerId = EntityId.None;
+
+            // Inheritance of the home
+            var home = _sim.World.Structures.Get(c.HomeId);
+            if (home != null && home.OwnerId == c.Id)
+            {
+                Creature? heir = partner;
+                if (heir == null || !heir.IsAlive)
+                    heir = c.Children.Select(id => _sim.Creatures.Get(id)).FirstOrDefault(ch => ch != null && ch.IsAlive);
+                home.OwnerId = heir?.Id ?? EntityId.None;
+            }
+            // Thralls collapse when their master dies.
+            if (c.Calling == Calling.Necromancer)
+                foreach (var t in _sim.Creatures.All.Where(x => x.IsUndead && x.LeaderId == c.Id).ToList())
+                    _sim.Kill(t, "unbound when its master died");
+        }
+
+        /// <summary>Gives a homeless adult an empty house in their settlement or nearby, if one exists.</summary>
+        internal Structure? ClaimVacantHome(Creature c)
+        {
+            var vacant = _sim.World.Structures.Nearest(c.Position, 20, s => s.Kind == StructureKind.Hut && s.IsComplete
+                && (s.OwnerId.IsNone || _sim.Creatures.Get(s.OwnerId) == null)
+                && (s.SettlementId == 0 || Get(s.SettlementId)?.SpeciesId == c.Species.Id || s.SettlementId == c.SettlementId));
+            if (vacant == null) return null;
+            vacant.OwnerId = c.Id;
+            c.HomeId = vacant.Id;
+            if (vacant.SettlementId != 0) c.SettlementId = vacant.SettlementId;
+            return vacant;
+        }
+
+        internal void DailyUpdate()
+        {
+            foreach (var s in _settlements.Values.Where(x => !x.IsAbandoned).ToList())
+            {
+                s.StructureIds.RemoveAll(id => _sim.World.Structures.Get(id) == null);
+                Recount(s);
+                TendFarms(s);
+                if (s.StructureIds.Count == 0 || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
+                {
+                    s.IsAbandoned = true;
+                    _sim.Events.Publish(new SettlementAbandonedEvent(_sim.Clock.Tick, s));
+                    foreach (var id in s.StructureIds) { var st = _sim.World.Structures.Get(id); if (st != null) st.SettlementId = 0; }
+                    continue;
+                }
+                var leader = _sim.Creatures.Get(s.LeaderId);
+                if (leader == null || leader.SettlementId != s.Id || _sim.Clock.DayOfSeason == 1 && _sim.Clock.Hour == 0)
+                    ElectLeader(s);
+            }
+        }
+
+        private void Recount(Settlement s)
+        {
+            var homes = new HashSet<EntityId>(s.StructureIds);
+            int pop = 0;
+            var species = new Dictionary<string, int>();
+            float food = 0f;
+            foreach (var id in s.StructureIds) food += _sim.World.Structures.Get(id)?.StoredFood ?? 0f;
+            foreach (var c in _sim.Creatures.All)
+            {
+                if (!c.IsAlive || !c.Species.IsSapient) continue;
+                bool resident = homes.Contains(c.HomeId);
+                if (resident) c.SettlementId = s.Id;
+                else if (c.SettlementId == s.Id && !c.HomeId.IsNone) c.SettlementId = 0;
+                if (c.SettlementId != s.Id) continue;
+                pop++;
+                species[c.Species.Id] = species.TryGetValue(c.Species.Id, out var n) ? n + 1 : 1;
+            }
+            s.Population = pop;
+            s.PeakPopulation = Math.Max(s.PeakPopulation, pop);
+            s.StoredFood = food;
+            if (species.Count > 0) s.SpeciesId = species.OrderByDescending(kv => kv.Value).First().Key;
+            var structs = s.StructureIds.Select(id => _sim.World.Structures.Get(id)).Where(x => x != null).ToList();
+            if (structs.Count > 0)
+                s.Center = new GridPoint((int)structs.Average(x => x!.Position.X), (int)structs.Average(x => x!.Position.Y));
+        }
+
+        private void ElectLeader(Settlement s)
+        {
+            Creature? best = null; float bestScore = float.MinValue;
+            foreach (var c in _sim.Creatures.All)
+            {
+                if (c.SettlementId != s.Id || !c.IsAdult(_sim.Clock)) continue;
+                float score = c.Renown + c.Level * 2f + c.Abilities.Modifier(Ability.Charisma) * 3f + c.AgeYears(_sim.Clock) * 0.05f;
+                if (score > bestScore) { bestScore = score; best = c; }
+            }
+            if (best == null || best.Id == s.LeaderId) return;
+            s.LeaderId = best.Id;
+            best.Renown += 1f;
+            _sim.Events.Publish(new LeaderChangedEvent(_sim.Clock.Tick, s, best));
+        }
+
+        private void TendFarms(Settlement s)
+        {
+            if (_sim.Clock.Season == Season.Winter) return;
+            foreach (var id in s.StructureIds)
+            {
+                var st = _sim.World.Structures.Get(id);
+                if (st == null || st.Kind != StructureKind.Farm || !st.IsComplete) continue;
+                var tile = _sim.World.Map[st.Position];
+                if (tile.Plant == null || tile.Plant.Kind != PlantKind.WildGrain)
+                    tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.WildGrain), 1f));
+                tile.Plant.Grow(2.5f * (tile.Scorched > 0 ? 0f : 1f));
+                st.Repair(0.5f);
+            }
+        }
+    }
+}

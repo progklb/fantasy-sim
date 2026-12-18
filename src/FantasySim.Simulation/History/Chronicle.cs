@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.World;
+using FantasySim.World.Flora;
+using FantasySim.World.Structures;
+
+namespace FantasySim.Simulation.History
+{
+    /// <summary>One line of history.</summary>
+    public sealed class ChronicleEntry
+    {
+        public long Tick { get; }
+        public string Date { get; }
+        public string Text { get; }
+        /// <summary>1 = minor, 2 = notable, 3 = legendary.</summary>
+        public int Importance { get; }
+        public GridPoint? Location { get; }
+
+        public ChronicleEntry(long tick, string date, string text, int importance, GridPoint? location)
+        {
+            Tick = tick; Date = date; Text = text; Importance = importance; Location = location;
+        }
+
+        public override string ToString() => $"[{Date}] {Text}";
+    }
+
+    /// <summary>
+    /// Turns raw simulation events into a readable history of the world: births of heroes, deaths, feuds,
+    /// the founding of villages, dragons, plagues and the acts of gods.
+    /// </summary>
+    public sealed class Chronicle
+    {
+        private readonly Simulation _sim;
+        private readonly LinkedList<ChronicleEntry> _entries = new LinkedList<ChronicleEntry>();
+        private readonly int _capacity;
+
+        public event Action<ChronicleEntry>? EntryAdded;
+
+        public IEnumerable<ChronicleEntry> Entries => _entries;
+        public int Count => _entries.Count;
+
+        internal Chronicle(Simulation sim, int capacity)
+        {
+            _sim = sim;
+            _capacity = capacity;
+            var bus = sim.Events;
+            bus.Subscribe<CreatureBornEvent>(OnBorn);
+            bus.Subscribe<CreatureDiedEvent>(OnDied);
+            bus.Subscribe<PartnershipEvent>(e => Note(e.Tick, $"{e.A.Label} and {e.B.Label} became partners.", 1, e.A.Position));
+            bus.Subscribe<CallingEvent>(OnCalling);
+            bus.Subscribe<LevelUpEvent>(OnLevel);
+            bus.Subscribe<EpithetEvent>(e => Note(e.Tick, $"{e.Creature.Name} {e.Creature.FamilyName} {e.Reason} and is now known as {e.Creature.FullName}.", 3, e.Creature.Position));
+            bus.Subscribe<SettlementFoundedEvent>(e => Note(e.Tick,
+                $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}." : "."), 3, e.Settlement.Center));
+            bus.Subscribe<SettlementAbandonedEvent>(e => Note(e.Tick, $"{e.Settlement.Name} was abandoned. At its height it was home to {e.Settlement.PeakPopulation}.", 3, e.Settlement.Center));
+            bus.Subscribe<LeaderChangedEvent>(e => Note(e.Tick, $"{e.Leader.Label} became the leader of {e.Settlement.Name}.", 2, e.Settlement.Center));
+            bus.Subscribe<ExtinctionEvent>(e => Note(e.Tick, $"The last of the {e.Species.Plural.ToLowerInvariant()} has perished. They are gone from the land.", 3, null));
+            bus.Subscribe<CreatureArrivedEvent>(e => Note(e.Tick, Capitalise(e.How) + ".", 2, e.Creature.Position));
+            bus.Subscribe<OutbreakEvent>(e => Note(e.Tick, $"Plague broke out! {e.PatientZero.Label} of {SettlementName(e.PatientZero)} fell ill first.", 3, e.PatientZero.Position));
+            bus.Subscribe<DivineActEvent>(e => Note(e.Tick, e.Description, 3, e.Location));
+            bus.Subscribe<StructureBuiltEvent>(OnBuilt);
+            bus.Subscribe<StructureCollapsedEvent>(e => { if (e.Structure.Kind != StructureKind.Farm) Note(e.Tick, $"A {e.Structure.Spec.Name} collapsed ({e.Cause}).", 1, e.Structure.Position); });
+            bus.Subscribe<FireStartedEvent>(e => Note(e.Tick, $"A wildfire started near {Describe(e.Position)} ({e.Cause}).", 2, e.Position));
+            bus.Subscribe<FireBurnedOutEvent>(e => { if (e.TilesBurned > 10) Note(e.Tick, $"The wildfire burned out after consuming {e.TilesBurned} acres.", 2, null); });
+            bus.Subscribe<SpellCastEvent>(OnSpell);
+            bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
+        }
+
+        /// <summary>Adds a free-form entry (systems and divine commands use this).</summary>
+        public void Note(long tick, string text, int importance, GridPoint? location)
+        {
+            var entry = new ChronicleEntry(tick, DateOf(tick), text, importance, location);
+            _entries.AddLast(entry);
+            while (_entries.Count > _capacity) _entries.RemoveFirst();
+            EntryAdded?.Invoke(entry);
+        }
+
+        public IEnumerable<ChronicleEntry> Recent(int count, int minImportance = 1)
+            => _entries.Where(e => e.Importance >= minImportance).Reverse().Take(count).Reverse();
+
+        private string DateOf(long tick)
+        {
+            var c = new SimClock(_sim.Clock.DaysPerSeason, tick);
+            return $"Y{c.Year} {c.Season} {c.DayOfSeason}";
+        }
+
+        private void OnBorn(CreatureBornEvent e)
+        {
+            var child = e.Child;
+            if (child.Species.IsSapient)
+            {
+                string parents = e.Father != null ? $"{e.Mother.Name} and {e.Father.Name}" : e.Mother.Name;
+                string kind = child.Species != e.Mother.Species ? $" a {child.Species.Name.ToLowerInvariant()}," : "";
+                string gift = child.IsGifted ? " The child bears the gift of magic." : "";
+                Note(e.Tick, $"{child.FullName},{kind} was born to {parents}{InPlace(e.Mother)}.{gift}", child.IsGifted ? 2 : 1, child.Position);
+            }
+            else if (child.Species.PopulationCap > 0)
+                Note(e.Tick, $"A {child.Species.Name.ToLowerInvariant()} named {child.Name} was born to {e.Mother.Name}.", 3, child.Position);
+        }
+
+        private void OnDied(CreatureDiedEvent e)
+        {
+            var c = e.Creature;
+            if (!c.IsNamed) return;
+            float age = c.AgeYears(_sim.Clock);
+            string who = c.Species.IsSapient
+                ? $"{c.FullName}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())}"
+                : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}";
+            int importance = c.Species.PopulationCap > 0 || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
+            string cause = e.Cause.StartsWith("slain") || e.Cause.StartsWith("burned") || e.Cause.StartsWith("drained") ? "was " + e.Cause : "died of " + e.Cause;
+            if (e.Cause == "turned to stone by the sun") cause = "was turned to stone by the sun";
+            if (e.Cause == "crumbled to dust" || e.Cause.StartsWith("unbound")) cause = e.Cause;
+            Note(e.Tick, $"{who}, {cause} aged {age:0}{InPlace(c)}.", importance, c.Position);
+        }
+
+        private void OnCalling(CallingEvent e)
+        {
+            int imp = CallingInfo.IsCaster(e.Calling) ? 2 : 1;
+            string article = "aeiou".IndexOf(char.ToLowerInvariant(e.Calling.ToString()[0])) >= 0 ? "an" : "a";
+            Note(e.Tick, $"{e.Creature.Label} came of age and became {article} {e.Calling.ToString().ToLowerInvariant()}.", imp, e.Creature.Position);
+        }
+
+        private void OnLevel(LevelUpEvent e)
+        {
+            if (!e.Creature.IsNamed || e.Level % 5 != 0) return;
+            string title = CallingInfo.Title(e.Creature.Calling, e.Level);
+            Note(e.Tick, $"{e.Creature.Label} reached level {e.Level}" + (title != e.Creature.Calling.ToString() ? $" and is hailed as {title}." : "."), 2, e.Creature.Position);
+        }
+
+        private void OnBuilt(StructureBuiltEvent e)
+        {
+            var k = e.Structure.Kind;
+            if (k == StructureKind.Hut || k == StructureKind.Farm || k == StructureKind.Campfire) return;
+            Note(e.Tick, $"{e.Builder.Label} completed a {e.Structure.Spec.Name}{InPlace(e.Builder)}.", 2, e.Structure.Position);
+        }
+
+        private readonly Dictionary<EntityId, HashSet<string>> _firstSpells = new Dictionary<EntityId, HashSet<string>>();
+
+        private void OnSpell(SpellCastEvent e)
+        {
+            if (e.Outcome != Magic.CastOutcome.Success) return;
+            if (!_firstSpells.TryGetValue(e.Caster.Id, out var set)) { set = new HashSet<string>(); _firstSpells[e.Caster.Id] = set; }
+            if (!set.Add(e.Spell.Id)) return;
+            Note(e.Tick, $"{e.Caster.Label} cast {e.Spell.Name} for the first time.", 1, e.Location);
+        }
+
+        private string InPlace(Creature c)
+        {
+            var s = _sim.Settlements.Get(c.SettlementId);
+            return s != null ? " in " + s.Name : "";
+        }
+
+        private string SettlementName(Creature c) => _sim.Settlements.Get(c.SettlementId)?.Name ?? "the wilds";
+
+        private string Describe(GridPoint p)
+        {
+            var s = _sim.Settlements.All.OrderBy(x => x.Center.StepsTo(p)).FirstOrDefault();
+            if (s != null && s.Center.StepsTo(p) < 15) return s.Name;
+            return $"the {_sim.World.Map[p].Terrain.ToString().ToLowerInvariant()} at {p}";
+        }
+
+        private string SpeciesAdj(string id) => _sim.Species.TryGet(id)?.Name.ToLowerInvariant() ?? id;
+
+        private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+    }
+}

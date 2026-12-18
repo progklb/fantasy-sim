@@ -1,0 +1,132 @@
+using System;
+using FantasySim.AI;
+using FantasySim.Core;
+using FantasySim.Needs;
+using FantasySim.Simulation.Arcana;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Social;
+using FantasySim.Simulation.Species;
+
+namespace FantasySim.Simulation.Behaviours
+{
+    /// <summary>Run from danger, toward home or allies if possible.</summary>
+    public sealed class FleeBehaviour : CreatureBehaviour
+    {
+        public override string Name => "Flee";
+
+        public FleeBehaviour()
+        {
+            Consider("fear", c => Fear(c), ResponseCurve.Linear);
+            Weight = 1.3f;
+        }
+
+        private static float Fear(CreatureContext c)
+        {
+            var self = c.Self;
+            float threat = c.Senses.ThreatLevel;
+            float courage = self.Personality.Bravery * 0.6f + (self.Status.Has(StatusKind.Inspired) ? 0.2f : 0f);
+            float wounded = 1f - self.HealthFraction;
+            return MathUtil.Clamp01(threat * (1f - courage) + wounded * threat);
+        }
+
+        protected override bool IsAvailable(CreatureContext c) => !c.Self.IsUndead && c.Senses.Threat != null && c.Senses.ThreatLevel > 0.2f;
+
+        protected override ActionStatus Run(CreatureContext c)
+        {
+            var threat = c.Senses.Threat;
+            if (threat == null || !threat.IsAlive || threat.Position.StepsTo(c.Self.Position) > c.Senses.Radius)
+                return ActionStatus.Succeeded;
+            c.Self.IsSleeping = false;
+            c.SetActivity("fleeing from " + threat.Label);
+            var home = c.Home;
+            if (home != null && home.Position.StepsTo(threat.Position) > home.Position.StepsTo(c.Self.Position))
+            {
+                var r = c.MoveTowards(home.Position);
+                if (r != MoveResult.Blocked) return TicksRunning > 12 ? ActionStatus.Succeeded : ActionStatus.Running;
+            }
+            c.MoveAwayFrom(threat.Position);
+            return TicksRunning > 12 ? ActionStatus.Succeeded : ActionStatus.Running;
+        }
+    }
+
+    /// <summary>Fight an enemy: defend kin, settle grudges, drive off predators, or (for the undead) kill the living.</summary>
+    public sealed class AttackBehaviour : CreatureBehaviour
+    {
+        private Creature? _enemy;
+        private float _hostility;
+        public override string Name => "Attack";
+
+        public AttackBehaviour()
+        {
+            Consider("hostility", c => _hostility, ResponseCurve.Linear);
+            Consider("confidence", c => Confidence(c), ResponseCurve.Linear);
+            Weight = 1.2f;
+        }
+
+        private float Confidence(CreatureContext c)
+        {
+            if (_enemy == null) return 0f;
+            var self = c.Self;
+            if (self.IsUndead) return 1f;
+            float ratio = self.CombatPower / Math.Max(1f, _enemy.CombatPower);
+            // Allies nearby embolden.
+            int allies = 0;
+            foreach (var o in c.Senses.Nearby) if (Disposition.AreAllied(self, o) && o.Position.StepsTo(_enemy.Position) < 5) allies++;
+            ratio *= 1f + allies * 0.4f;
+            float bravery = self.Personality.Bravery + (self.Status.Has(StatusKind.Inspired) ? 0.3f : 0f);
+            return MathUtil.Clamp01(ratio * 0.5f + bravery * 0.4f) * self.HealthFraction;
+        }
+
+        protected override bool IsAvailable(CreatureContext c)
+        {
+            var self = c.Self;
+            if (c.IsInfant) return false;
+            _enemy = null; _hostility = 0f;
+            foreach (var o in c.Senses.Nearby)
+            {
+                float h = Disposition.Hostility(c.Sim, self, o);
+                if (h <= 0f) continue;
+                h *= 1f - self.Position.StepsTo(o.Position) / (c.Senses.Radius + 4f);
+                if (h > _hostility) { _hostility = h; _enemy = o; }
+            }
+            _hostility *= 0.5f + self.Personality.Aggression * 0.5f;
+            return _enemy != null && _hostility > 0.1f;
+        }
+
+        protected override ActionStatus Run(CreatureContext c)
+        {
+            var self = c.Self;
+            if (_enemy == null || !_enemy.IsAlive) return ActionStatus.Succeeded;
+            if (TicksRunning > 20 || _enemy.Position.StepsTo(self.Position) > c.Senses.Radius + 3) return ActionStatus.Failed;
+            self.TargetId = _enemy.Id;
+            self.IsSleeping = false;
+            c.SetActivity("fighting " + _enemy.Label);
+
+            int dist = self.Position.StepsTo(_enemy.Position);
+            // Casters prefer spells at range.
+            if (dist > 1)
+            {
+                if (TryOffensiveSpell(c, dist)) return ActionStatus.Running;
+                if (self.Species.Has(Trait.FireBreath) && dist <= 3 && c.Sim.Combat.BreatheFire(self, _enemy.Position)) return ActionStatus.Running;
+            }
+            var r = c.MoveTowards(_enemy.Position, 1);
+            if (r == MoveResult.Blocked) return ActionStatus.Failed;
+            if (self.Position.StepsTo(_enemy.Position) <= 1)
+            {
+                if (!TryOffensiveSpell(c, 1)) c.Sim.Combat.Attack(self, _enemy);
+            }
+            return _enemy.IsAlive ? ActionStatus.Running : ActionStatus.Succeeded;
+        }
+
+        private bool TryOffensiveSpell(CreatureContext c, int dist)
+        {
+            var self = c.Self;
+            foreach (var spell in new[] { SpellCatalog.Firebolt, SpellCatalog.DrainLife })
+            {
+                if (!self.Spells.Knows(spell.Id) || dist > spell.Range) continue;
+                if (c.Sim.Spells.TryCast(self, spell, _enemy, _enemy!.Position)) return true;
+            }
+            return false;
+        }
+    }
+}

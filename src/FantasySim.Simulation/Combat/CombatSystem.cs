@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using FantasySim.Core;
+using FantasySim.Needs;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+using FantasySim.Simulation.Species;
+using FantasySim.Stats;
+
+namespace FantasySim.Simulation.Combat
+{
+    /// <summary>
+    /// d20 combat: attack roll + bonuses against armour class, damage dice, critical hits, morale,
+    /// dragon fire, experience, epithets and grudges.
+    /// </summary>
+    public sealed class CombatSystem
+    {
+        private readonly Simulation _sim;
+        private readonly Dictionary<EntityId, long> _lastBreath = new Dictionary<EntityId, long>();
+        private readonly List<Creature> _scratch = new List<Creature>();
+
+        internal CombatSystem(Simulation sim) { _sim = sim; }
+
+        /// <summary>Resolves one melee attack. Returns true if it hit.</summary>
+        public bool Attack(Creature attacker, Creature defender)
+        {
+            if (!attacker.IsAlive || !defender.IsAlive) return false;
+            var rng = _sim.Rng;
+            long now = _sim.Clock.Tick;
+
+            int roll = Dice.D20.Roll(rng);
+            bool crit = roll == 20;
+            bool hit = crit || (roll != 1 && roll + attacker.AttackBonus >= defender.ArmorClass);
+            int damage = 0;
+            if (hit)
+            {
+                damage = attacker.Species.Attack.Roll(rng) + attacker.DamageBonus;
+                if (crit) damage += attacker.Species.Attack.Roll(rng);
+                damage = Math.Max(1, damage);
+                defender.Damage(damage);
+            }
+            if (attacker.Species.IsSapient) attacker.Skills.Practice(Skill.Melee, 1f, attacker.Abilities);
+
+            _sim.Events.Publish(new AttackEvent(now, attacker, defender, hit, damage, attacker.Species.AttackVerb));
+            Provoke(attacker, defender);
+
+            if (defender.HitPoints <= 0f) Slay(attacker, defender, "slain by " + attacker.Label);
+            return hit;
+        }
+
+        /// <summary>Dragon fire: a cone of flame that burns creatures and sets the land ablaze. Recharges over six hours.</summary>
+        public bool BreatheFire(Creature dragon, GridPoint target)
+        {
+            long now = _sim.Clock.Tick;
+            if (_lastBreath.TryGetValue(dragon.Id, out var last) && now - last < 6) return false;
+            _lastBreath[dragon.Id] = now;
+            var rng = _sim.Rng;
+            dragon.Activity = "breathing fire";
+            _sim.Creatures.Near(target, 1, _scratch);
+            foreach (var victim in _scratch.ToArray())
+            {
+                if (victim == dragon) continue;
+                int dmg = new Dice(6, 6).Roll(rng);
+                // Dexterity save for half.
+                if (Checks.Roll(rng, victim.Abilities.Modifier(Ability.Dexterity), 15).Success) dmg /= 2;
+                victim.Damage(dmg);
+                _sim.Events.Publish(new AttackEvent(now, dragon, victim, true, dmg, "breathes fire on"));
+                Provoke(dragon, victim);
+                if (victim.HitPoints <= 0f) Slay(dragon, victim, "burned by " + dragon.Label);
+            }
+            foreach (var t in _sim.World.Map.TilesInRadius(target, 1))
+                if (rng.Chance(0.5f)) _sim.World.Ecology.Ignite(t.Position, now, _sim.Events, "dragonfire");
+            foreach (var s in _sim.World.Structures.Near(target, 1)) s.Damage(40f);
+            return true;
+        }
+
+        /// <summary>Deals non-melee damage (spells, divine wrath) with proper death handling.</summary>
+        public void DealDamage(Creature? source, Creature victim, float amount, string cause)
+        {
+            if (!victim.IsAlive) return;
+            victim.Damage(amount);
+            if (source != null) Provoke(source, victim);
+            if (victim.HitPoints <= 0f)
+            {
+                if (source != null) Slay(source, victim, cause);
+                else _sim.Kill(victim, cause);
+            }
+        }
+
+        private void Provoke(Creature attacker, Creature defender)
+        {
+            long now = _sim.Clock.Tick;
+            defender.LastAttackedTick = now;
+            defender.LastAttackerId = attacker.Id;
+            if (defender.IsSleeping) { defender.IsSleeping = false; }
+            defender.Brain?.Interrupt();
+            defender.Needs.TryGet(StandardNeeds.Safety)?.Set(0.1f);
+            if (defender.Species.IsSapient) defender.Relationships.Adjust(attacker.Id, -15f, now);
+            defender.Memory.Remember(MemoryKind.Danger, attacker.Position, now);
+        }
+
+        private void Slay(Creature killer, Creature victim, string cause)
+        {
+            long now = _sim.Clock.Tick;
+            _sim.Kill(victim, cause, killer);
+            killer.Kills++;
+            float xp = 10f + victim.Level * 15f + victim.Species.SizeFactor * 10f;
+            int levels = killer.GainExperience(xp);
+            if (levels > 0)
+            {
+                if (killer.Species.IsSapient) _sim.Factory.LearnSpells(killer);
+                _sim.Events.Publish(new LevelUpEvent(now, killer, killer.Level));
+            }
+            killer.Renown += victim.IsNamed ? 2f + victim.Level : 0.2f * victim.Species.SizeFactor;
+
+            // The kin and friends of a slain person hold a grudge.
+            if (victim.Species.IsSapient)
+            {
+                _sim.Creatures.Near(victim.Position, 15, _scratch);
+                foreach (var o in _scratch)
+                {
+                    if (!o.Species.IsSapient || o == killer) continue;
+                    if (Disposition.IsKin(o, victim)) o.Relationships.Adjust(killer.Id, -60f, now);
+                    else if (o.Relationships.Opinion(victim.Id) > 30f) o.Relationships.Adjust(killer.Id, -30f, now);
+                }
+            }
+
+            AwardEpithet(killer, victim);
+        }
+
+        private void AwardEpithet(Creature killer, Creature victim)
+        {
+            if (!killer.IsNamed || killer.Epithet != null) return;
+            string? epithet = null, reason = null;
+            switch (victim.Species.Id)
+            {
+                case "dragon": epithet = "the Dragonslayer"; reason = "slew the dragon " + victim.Name; break;
+                case "troll": epithet = "the Trollbane"; reason = "felled the troll " + victim.Name; break;
+                case "bear": if (killer.Species.IsSapient) { epithet = "Bearsbane"; reason = "killed a great bear"; } break;
+                case "unicorn": epithet = "the Accursed"; reason = "slew a unicorn"; break;
+            }
+            if (epithet == null && killer.Species.IsSapient && victim.Species.Id == "wolf" && killer.Kills >= 5)
+            { epithet = "the Wolfslayer"; reason = "has slain many wolves"; }
+            if (epithet == null && killer.Kills >= 10 && killer.Species.IsSapient)
+            { epithet = killer.Personality.Altruism < 0.35f ? "the Butcher" : "the Valiant"; reason = "has slain ten foes"; }
+            if (epithet == null && killer.Species.Id == "dragon" && victim.Species.IsSapient && killer.Kills >= 5)
+            { epithet = "the Terror"; reason = "has devoured many people"; }
+            if (epithet == null) return;
+            killer.Epithet = epithet;
+            killer.Renown += 5f;
+            _sim.Events.Publish(new EpithetEvent(_sim.Clock.Tick, killer, epithet, reason!));
+        }
+    }
+}
