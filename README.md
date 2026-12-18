@@ -1,0 +1,129 @@
+# FantasySim
+
+A self-contained C# simulation of a living fantasy world. Autonomous creatures with needs, D&D-style stats,
+genes, personalities and magic try to survive, raise families, build villages, hunt, feud and pray, while
+the world around them grows, burns, rains and freezes. Nothing is scripted: history comes out of the rules.
+
+The engine is a plain library with no UI dependency, in the same spirit as Dwarf Fortress. A terminal runner
+ships with it; a Unity (or any other) front end reads the same public snapshot API and sends god commands.
+
+```
+dotnet run --project src/FantasySim.Cli -c Release              # live map
+dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --seed 7
+dotnet test
+```
+
+Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
+`g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
+`m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `?` help, `q` quit.
+
+## Architecture
+
+Every library targets **netstandard2.1 / C# 9** so it drops straight into Unity. Each lower layer stands alone
+and knows nothing about the layers above it, so you can lift any of them into another game.
+
+```
+FantasySim.Core       RNG (xoshiro128**, forkable), GridPoint, SimClock (hours/days/seasons), EventBus, ids
+FantasySim.Stats      Six ability scores, 4d6-drop-lowest, dice notation, d20 checks, skills with XP
+FantasySim.Needs      Need definitions, decay, urgency curves, harm when critical
+FantasySim.AI         Generic utility AI: considerations, response curves, compensation, momentum
+FantasySim.Genetics   Diploid genes with dominance modes, crossover, mutation, genetic distance
+FantasySim.Magic      Mana pools, spell definitions, spellbooks with cooldowns, casting rolls
+FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
+FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
+FantasySim.Cli        Terminal front end (reads only the public snapshot API)
+```
+
+`Core`, `Stats`, `Needs` and `AI` have no dependencies at all. `AI` is generic over a context type, so the same
+brain drives a goblin here or a shopkeeper in another game.
+
+## How the world works
+
+**Time.** One `Step()` is one hour. Seasons are 7 days by default (configurable) and drive temperature,
+plant growth and weather odds.
+
+**Creatures** are built from a species template plus individual variation:
+- Ability scores (STR DEX CON INT WIS CHA) rolled 4d6-drop-lowest on top of racial bases.
+- A genome (size, speed, vigour, fertility, longevity, magic gift…) inherited from both parents with mutation.
+- A personality (aggression, bravery, sociability, curiosity, industry, piety, greed), partly genetic.
+- A calling chosen from their stats on coming of age: commoner, warrior, ranger, rogue, wizard, cleric, druid,
+  bard or necromancer. Callings change behaviour weights, unlock spells and level up with experience.
+
+**Needs**: hunger, thirst, rest, warmth, social, libido and safety. They decay at different speeds and hurt
+when critical. Warmth depends on felt temperature (weather, season, shelter, campfires, huddling).
+
+**Decisions** use utility AI. Each behaviour scores itself from considerations (how hungry, how dark, how
+brave, is food known…) and the brain picks the best, with momentum to stop dithering and a cooldown after
+failure so nobody tries the impossible forever. Behaviours include forage, hunt, scavenge, drink, sleep,
+seek warmth, gather wood, build, store food, steal, socialise, court, share food, follow, flee, attack,
+heal, explore and cast spells.
+
+**Society.** Creatures remember each other. Opinions rise through talk, gifts and shared danger and fall
+through theft and violence. Couples bond and set up home; homeless people build huts; huts cluster into
+villages with leaders, longhouses, farms, wells, shrines and wizard towers. Racial attitudes (elves and orcs,
+dwarves and goblins…) colour every meeting, and mixed couples can have half-elf and half-orc children.
+
+**Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
+chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.
+Trolls turn to stone in sunlight, so they hunt at night; villagers band together to drive them off. The
+dragon sleeps in the mountains until it is hungry.
+
+**History.** The `Chronicle` records notable events in plain English (births of gifted children, feats that
+earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The
+`Census` keeps yearly population, births and causes of death.
+
+**Self-balancing.** Density-dependent fertility, carrying capacity through food, predator pressure, disease,
+migration when a species falls below a viable population, and caps on apex creatures keep the world running
+for decades without hand-holding. Different seeds still play out very differently.
+
+## Using it from code (and Unity)
+
+```csharp
+var sim = Simulation.Create(SimulationConfig.Default(seed: 42));
+
+sim.Chronicle.EntryAdded += e => Debug.Log(e);       // stream history
+sim.Events.Subscribe<CreatureDiedEvent>(e => ...);   // or react to raw events
+
+void Update()                                          // e.g. a MonoBehaviour
+{
+    sim.Run(hoursThisFrame);
+    var snap = sim.TakeSnapshot(includeTiles: first);  // plain data: creatures, structures, villages, tiles
+    view.Render(snap);
+}
+
+// Play god: commands are queued and applied at the start of the next step, so they are safe from any thread.
+sim.Divine.Bless(id);  sim.Divine.Smite(id);  sim.Divine.Meteor(point);  sim.Divine.SendRain(48);
+sim.Divine.Bounty(7);  sim.Divine.Famine(14); sim.Divine.Spawn("unicorn", point, 2);
+sim.Divine.Custom(s => /* anything */);
+```
+
+Unity notes:
+- Copy the DLLs (or the source folders) into `Assets/Plugins`; nothing references `System.Console` outside the CLI.
+- Snapshots are immutable data, so you can capture on a worker thread and render on the main thread.
+- The simulation is deterministic for a given seed and command sequence, which makes replays and save files easy.
+- Use `SimClock.Daylight`, `Snapshot.Weather` and tile temperatures to drive lighting and particles.
+
+## Extending
+
+Add a species by registering a `SpeciesDefinition` in a `SpeciesCatalog` and passing it in the config:
+
+```csharp
+var catalog = SpeciesCatalog.CreateDefault();
+catalog.Add(new SpeciesDefinition {
+    Id = "griffin", Name = "Griffin", Plural = "Griffins", Symbol = 'G',
+    Diet = Diet.Carnivore, Size = CreatureSize.Large, Traits = Trait.Flying,
+    AbilityBase = new AbilityScores(16, 15, 14, 3, 13, 8), Attack = new Dice(2, 6),
+    InitialPopulation = 3, PopulationCap = 8, PreferredTerrain = new[] { Terrain.Mountain },
+});
+catalog.SetRelation("griffin", "human", -0.3f);
+var sim = Simulation.Create(new SimulationConfig { Seed = 1, Species = catalog });
+```
+
+Add a behaviour by subclassing `CreatureBehaviour` (considerations in the constructor, `IsAvailable` and `Run`)
+and registering it in `BrainFactory`. Add a spell in `SpellCatalog` with an effect in `SpellEffects`.
+
+## Tuning notes
+
+Probe runs during development showed the main levers: need decay rates in `StandardNeeds`, species
+fertility, litter size, recovery and caps in `SpeciesCatalog`, behaviour weights, and the hostility thresholds
+in `Disposition`. A 96×48 world runs about a year per 2–3 seconds headless on a laptop core.

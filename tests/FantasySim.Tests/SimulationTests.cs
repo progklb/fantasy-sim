@@ -84,4 +84,23 @@ public class SimulationTests
         var distinct = people.Select(p => string.Join(",", Enumerable.Range(0, 6).Select(i => p.Abilities[(FantasySim.Stats.Ability)i]))).Distinct().Count();
         Assert.True(distinct > people.Count * 0.8);
     }
+
+    [Fact]
+    public void CustomSpecies_CanBeAdded()
+    {
+        var catalog = FantasySim.Simulation.Species.SpeciesCatalog.CreateDefault();
+        catalog.Add(new FantasySim.Simulation.Species.SpeciesDefinition
+        {
+            Id = "griffin", Name = "Griffin", Plural = "Griffins", Symbol = 'G',
+            Diet = FantasySim.Simulation.Species.Diet.Carnivore, Size = FantasySim.Simulation.Species.CreatureSize.Large,
+            Traits = FantasySim.Simulation.Species.Trait.Flying,
+            AbilityBase = new FantasySim.Stats.AbilityScores(16, 15, 14, 3, 13, 8), Attack = new FantasySim.Stats.Dice(2, 6),
+            InitialPopulation = 3, PopulationCap = 8, PreferredTerrain = new[] { FantasySim.World.Map.Terrain.Mountain, FantasySim.World.Map.Terrain.Hills },
+        });
+        catalog.SetRelation("griffin", "human", -0.3f);
+        var cfg = SmallWorld(6); cfg.Species = catalog;
+        var sim = Sim.Create(cfg);
+        Assert.Equal(3, sim.Census.Count("griffin"));
+        sim.RunDays(3);
+    }
 }
