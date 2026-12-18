@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- netstandard2.1 keeps the library loadable inside Unity. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>FantasySim.Magic</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FantasySim.Core/FantasySim.Core.csproj" />
+    <ProjectReference Include="../FantasySim.Stats/FantasySim.Stats.csproj" />
+  </ItemGroup>
+</Project>

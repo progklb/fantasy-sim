@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- netstandard2.1 keeps the library loadable inside Unity. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>FantasySim.Simulation</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FantasySim.Core/FantasySim.Core.csproj" />
+    <ProjectReference Include="../FantasySim.Stats/FantasySim.Stats.csproj" />
+    <ProjectReference Include="../FantasySim.Needs/FantasySim.Needs.csproj" />
+    <ProjectReference Include="../FantasySim.AI/FantasySim.AI.csproj" />
+    <ProjectReference Include="../FantasySim.Genetics/FantasySim.Genetics.csproj" />
+    <ProjectReference Include="../FantasySim.World/FantasySim.World.csproj" />
+    <ProjectReference Include="../FantasySim.Magic/FantasySim.Magic.csproj" />
+  </ItemGroup>
+</Project>
