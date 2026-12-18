@@ -18,6 +18,17 @@ namespace FantasySim.Simulation.Social
     public sealed class SettlementSystem
     {
         private const int Radius = 8;
+        private readonly HashSet<string> _usedNames = new HashSet<string>();
+
+        private string UniqueName()
+        {
+            string name = _sim.Factory.Names.PlaceName(_sim.Rng);
+            for (int i = 0; i < 20 && _usedNames.Contains(name); i++) name = _sim.Factory.Names.PlaceName(_sim.Rng);
+            if (_usedNames.Contains(name)) name = "New " + name;
+            _usedNames.Add(name);
+            return name;
+        }
+
         private readonly Simulation _sim;
         private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
         private int _nextId = 1;
@@ -52,7 +63,7 @@ namespace FantasySim.Simulation.Social
 
             var all = neighbours.Append(s).ToList();
             var center = new GridPoint((int)all.Average(x => x.Position.X), (int)all.Average(x => x.Position.Y));
-            var settlement = new Settlement(_nextId++, _sim.Factory.Names.PlaceName(_sim.Rng), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
+            var settlement = new Settlement(_nextId++, UniqueName(), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
             _settlements[settlement.Id] = settlement;
             foreach (var x in all) Attach(settlement, x);
             Recount(settlement);
@@ -173,7 +184,7 @@ namespace FantasySim.Simulation.Social
                 var tile = _sim.World.Map[st.Position];
                 if (tile.Plant == null || tile.Plant.Kind != PlantKind.Crops)
                     tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.Crops), 1f));
-                tile.Plant.Grow(4f * (tile.Scorched > 0 ? 0f : 1f));
+                tile.Plant!.Grow(4f * (tile.Scorched > 0 ? 0f : 1f));
                 st.Repair(0.5f);
             }
         }

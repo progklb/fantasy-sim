@@ -92,6 +92,13 @@ namespace FantasySim.Simulation.Behaviours
             var c = Self;
             if (c.PathGoal != target) { c.Path.Clear(); c.PathGoal = target; }
 
+            // Different land masses: no walking route exists, so don't burn an A* search proving it.
+            if (!CanFly)
+            {
+                int from = Map.RegionOf(c.Position), to = Map.RegionOf(target);
+                if (from >= 0 && to >= 0 && from != to) return null;
+            }
+
             if (c.Path.Count > 0)
             {
                 var p = c.Path[0];

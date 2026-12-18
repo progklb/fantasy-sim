@@ -4,6 +4,7 @@ using System.Linq;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Species;
 using FantasySim.World;
 using FantasySim.World.Flora;
 using FantasySim.World.Structures;
@@ -98,9 +99,11 @@ namespace FantasySim.Simulation.History
                 string gift = child.IsGifted ? " The child bears the gift of magic." : "";
                 Note(e.Tick, $"{child.FullName},{kind} was born to {parents}{InPlace(e.Mother)}.{gift}", child.IsGifted ? 2 : 1, child.Position);
             }
-            else if (child.Species.PopulationCap > 0)
+            else if (IsRare(child.Species))
                 Note(e.Tick, $"A {child.Species.Name.ToLowerInvariant()} named {child.Name} was born to {e.Mother.Name}.", 3, child.Position);
         }
+
+        private static bool IsRare(SpeciesDefinition s) => s.PopulationCap > 0 && s.PopulationCap <= 12;
 
         private void OnDied(CreatureDiedEvent e)
         {
@@ -110,7 +113,7 @@ namespace FantasySim.Simulation.History
             string who = c.Species.IsSapient
                 ? $"{c.FullName}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())}"
                 : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}";
-            int importance = c.Species.PopulationCap > 0 || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
+            int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
             string cause = e.Cause.StartsWith("slain") || e.Cause.StartsWith("burned") || e.Cause.StartsWith("drained") ? "was " + e.Cause : "died of " + e.Cause;
             if (e.Cause == "turned to stone by the sun") cause = "was turned to stone by the sun";
             if (e.Cause == "crumbled to dust" || e.Cause.StartsWith("unbound")) cause = e.Cause;

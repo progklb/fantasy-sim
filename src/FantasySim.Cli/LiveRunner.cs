@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using FantasySim.Core;
+using FantasySim.Simulation.Api;
+
+namespace FantasySim.Cli
+{
+    /// <summary>
+    /// Interactive terminal view. Steps the simulation at an adjustable speed, draws the map with a side panel,
+    /// and lets you play god through the <see cref="Simulation.Divine.DivineInterventions"/> API.
+    /// </summary>
+    internal sealed class LiveRunner
+    {
+        private static readonly int[] HoursPerFrame = { 1, 2, 4, 8, 24, 72, 168 };
+        private readonly Simulation.Simulation _sim;
+        private readonly MapRenderer _renderer = new MapRenderer();
+        private readonly Queue<string> _log = new Queue<string>();
+        private readonly Random _random = new Random();
+        private int _speed = 1;
+        private bool _paused;
+        private int _followed;
+        private string _status = "Press f to follow someone. Press ? for help.";
+        private bool _help;
+
+        public LiveRunner(Simulation.Simulation sim)
+        {
+            _sim = sim;
+            _sim.Chronicle.EntryAdded += e =>
+            {
+                if (e.Importance < 2) return;
+                _log.Enqueue(e.ToString());
+                while (_log.Count > 200) _log.Dequeue();
+            };
+        }
+
+        public void Run()
+        {
+            Console.Write("\u001b[?1049h\u001b[?25l"); // alternate screen, hide cursor
+            Console.OutputEncoding = Encoding.UTF8;
+            try
+            {
+                var frame = Stopwatch.StartNew();
+                while (true)
+                {
+                    if (!HandleInput()) break;
+                    if (!_paused) _sim.Run(HoursPerFrame[_speed]);
+                    Draw();
+                    int wait = 80 - (int)frame.ElapsedMilliseconds;
+                    if (wait > 0) Thread.Sleep(wait);
+                    frame.Restart();
+                }
+            }
+            finally
+            {
+                Console.Write("\u001b[0m\u001b[?25h\u001b[?1049l");
+            }
+            Console.WriteLine($"Left the world in {_sim.Clock}. {_sim.Census.Summary()}");
+        }
+
+        private bool HandleInput()
+        {
+            while (Console.KeyAvailable)
+            {
+                var key = Console.ReadKey(true);
+                var divine = _sim.Divine;
+                var target = _sim.FindCreature(new EntityId(_followed));
+                switch (char.ToLowerInvariant(key.KeyChar))
+                {
+                    case 'q': return false;
+                    case ' ': _paused = !_paused; break;
+                    case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
+                    case '-': _speed = Math.Max(0, _speed - 1); break;
+                    case '?': _help = !_help; break;
+                    case 'f': FollowNext(c => c.Species.IsSapient); break;
+                    case 'g': FollowNext(c => !c.Species.IsSapient && c.Species.Id != "rabbit"); break;
+                    case 'b': if (target != null) { divine.Bless(target.Id); _status = $"You bless {target.FullName}."; } break;
+                    case 's': if (target != null) { divine.Smite(target.Id); _status = $"Lightning strikes {target.FullName}!"; } break;
+                    case 'c': if (target != null) { divine.Curse(target.Id); _status = $"You curse {target.FullName}."; } break;
+                    case 'p': if (target != null) { divine.Plague(target.Id); _status = $"A sickness takes root in {target.FullName}."; } break;
+                    case 'r': divine.SendRain(48); _status = "The heavens open."; break;
+                    case 'o': divine.Bounty(7); _status = "The land blooms with plenty."; break;
+                    case 'm': divine.Famine(14); _status = "Blight withers the fields."; break;
+                    case 'w': divine.Wildfire(RandomLand()); _status = "Fire falls from the sky."; break;
+                    case 'x':
+                        var village = _sim.Settlements.All.OrderByDescending(s => s.Population).FirstOrDefault();
+                        if (village != null) { divine.Meteor(village.Center); _status = $"A meteor streaks toward {village.Name}!"; }
+                        break;
+                    case 'u': divine.Spawn("unicorn", RandomLand(), 2); _status = "Unicorns step out of the mist."; break;
+                    case 'd': divine.Spawn("skeleton", RandomLand(), 4); _status = "The dead claw their way up."; break;
+                }
+            }
+            return true;
+        }
+
+        private void FollowNext(Func<Simulation.Creatures.Creature, bool> filter)
+        {
+            var candidates = _sim.Creatures.All.Where(filter).OrderBy(c => c.Id.Value).ToList();
+            if (candidates.Count == 0) { _status = "No one to follow."; return; }
+            var next = candidates.FirstOrDefault(c => c.Id.Value > _followed) ?? candidates[0];
+            _followed = next.Id.Value;
+            _status = $"Following {next.FullName}.";
+        }
+
+        private GridPoint RandomLand()
+        {
+            var map = _sim.World.Map;
+            for (int i = 0; i < 500; i++)
+            {
+                var p = new GridPoint(_random.Next(map.Width), _random.Next(map.Height));
+                if (map.IsWalkable(p) && !map[p].IsWater) return p;
+            }
+            return new GridPoint(map.Width / 2, map.Height / 2);
+        }
+
+        private void Draw()
+        {
+            var snap = _sim.TakeSnapshot(includeTiles: true);
+            var map = _renderer.Render(snap, _followed);
+            var panel = BuildPanel(snap);
+            int panelWidth = Math.Max(20, Console.WindowWidth - snap.Width - 2);
+            int rows = Math.Min(Console.WindowHeight - 1, Math.Max(snap.Height, 1) + 8);
+
+            var sb = new StringBuilder();
+            sb.Append("\u001b[H");
+            for (int y = 0; y < rows; y++)
+            {
+                if (y < map.Length) sb.Append(map[y]); else sb.Append(' ', snap.Width);
+                sb.Append(' ');
+                string text = y < panel.Count ? panel[y] : "";
+                if (text.Length > panelWidth) text = text.Substring(0, panelWidth);
+                sb.Append(text.PadRight(panelWidth));
+                sb.Append("\u001b[K\n");
+            }
+            Console.Write(sb.ToString());
+        }
+
+        private List<string> BuildPanel(SimulationSnapshot snap)
+        {
+            var p = new List<string>();
+            p.Add($"{snap.Date}  {snap.Weather}");
+            p.Add($"Speed {HoursPerFrame[_speed]}h/frame{(_paused ? "  [PAUSED]" : "")}");
+            p.Add(new string('─', 36));
+            var people = snap.Population.Where(k => snap.Creatures.Any(c => c.Species == k.Key && c.IsSapient)).OrderByDescending(k => k.Value);
+            var beasts = snap.Population.Where(k => !people.Any(pp => pp.Key == k.Key)).OrderByDescending(k => k.Value);
+            p.Add("Peoples: " + string.Join(" ", people.Select(k => $"{k.Key} {k.Value}")));
+            p.Add("Beasts:  " + string.Join(" ", beasts.Select(k => $"{k.Key} {k.Value}")));
+            p.Add($"Villages ({snap.Settlements.Count}):");
+            foreach (var s in snap.Settlements.OrderByDescending(s => s.Population).Take(6))
+                p.Add($"  {s.Name} ({s.Species}) pop {s.Population}, food {s.StoredFood:0}");
+            p.Add(new string('─', 36));
+
+            if (_help)
+            {
+                p.AddRange(Options.Usage.Split('\n').SkipWhile(l => !l.StartsWith("Live")).Select(l => l.TrimEnd()));
+            }
+            else
+            {
+                var c = snap.Creatures.FirstOrDefault(x => x.Id == _followed);
+                if (c != null) AddCreature(p, c, snap);
+                else p.Add(_followed == 0 ? "No one followed." : "The one you followed is gone.");
+            }
+
+            p.Add(new string('─', 36));
+            p.Add(_status);
+            p.Add("Chronicle:");
+            foreach (var line in _log.Reverse().Take(Math.Max(3, snap.Height - p.Count)))
+                p.Add(" " + line);
+            return p;
+        }
+
+        private static void AddCreature(List<string> p, CreatureSnapshot c, SimulationSnapshot snap)
+        {
+            p.Add($"{c.Name}");
+            p.Add($"  {c.Sex} {c.Species}, age {c.Age:0.0}, {c.Calling} lvl {c.Level}, gen {c.Generation}");
+            p.Add($"  {c.Temperament}");
+            p.Add($"  HP {c.HitPoints:0}/{c.MaxHitPoints}  mana {c.Mana:0}");
+            string[] abil = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+            p.Add("  " + string.Join(" ", c.Abilities.Select((v, i) => $"{abil[i]} {v}")));
+            p.Add($"  Doing: {c.Activity}{(c.Behaviour != null ? $" ({c.Behaviour})" : "")}");
+            var needs = c.Needs.Select(n => $"{n.Key,-7}{Bar(n.Value)}").ToList();
+            for (int i = 0; i < needs.Count; i += 3)
+                p.Add((i == 0 ? "  Needs: " : "         ") + string.Join("  ", needs.Skip(i).Take(3)));
+            if (c.Status.Count > 0) p.Add("  Status: " + string.Join(", ", c.Status));
+            var village = snap.Settlements.FirstOrDefault(s => s.Id == c.SettlementId);
+            if (village != null) p.Add($"  Lives in {village.Name}");
+            var partner = snap.Creatures.FirstOrDefault(x => x.Id == c.PartnerId && c.PartnerId != 0);
+            if (partner != null) p.Add($"  Partner: {partner.Name}");
+        }
+
+        private static string Bar(float v)
+        {
+            int n = (int)Math.Round(Math.Clamp(v, 0f, 1f) * 5);
+            return new string('█', n) + new string('·', 5 - n);
+        }
+    }
+}

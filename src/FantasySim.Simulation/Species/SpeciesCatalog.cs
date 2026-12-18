@@ -126,7 +126,7 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(11, 15, 11, 2, 14, 5),
                 BaseHitPoints = 8, HitDieSides = 8, Attack = new Dice(1, 4), AttackVerb = "kicks", Speed = 4.5f,
                 LifespanYears = 12, MaturityYears = 1f, GestationDays = 6, LitterMin = 1, LitterMax = 2, Fertility = 0.45f,
-                BirthRecoveryDays = 8, ComfortMin = -15f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 8,
+                BirthRecoveryDays = 8, ComfortMin = -15f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 8, PopulationCap = 150,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Grassland }
             }.WithTemperament(("aggression", 0.1f), ("bravery", 0.2f), ("sociability", 0.6f)));
 
@@ -136,7 +136,7 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(13, 10, 13, 2, 9, 5), NaturalArmor = 1,
                 BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(1, 6), AttackVerb = "gores", Speed = 3.5f,
                 LifespanYears = 12, MaturityYears = 1.5f, GestationDays = 6, LitterMin = 2, LitterMax = 4, Fertility = 0.4f,
-                BirthRecoveryDays = 8, ComfortMin = -12f, BreedingDrive = 2f, InitialPopulation = 16, MinViablePopulation = 5,
+                BirthRecoveryDays = 20, ComfortMin = -12f, BreedingDrive = 1f, InitialPopulation = 16, MinViablePopulation = 5, PopulationCap = 80,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Swamp }
             }.WithTemperament(("aggression", 0.45f), ("bravery", 0.6f), ("sociability", 0.5f)));
 
@@ -145,8 +145,8 @@ namespace FantasySim.Simulation.Species
                 Id = "wolf", Name = "Wolf", Plural = "Wolves", Symbol = 'w', Diet = Diet.Carnivore, Size = CreatureSize.Medium,
                 Social = SocialStyle.Pack, Traits = Trait.Darkvision, AbilityBase = new AbilityScores(12, 15, 12, 3, 12, 6), NaturalArmor = 1,
                 BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(2, 4), AttackVerb = "bites", Speed = 5f,
-                LifespanYears = 12, MaturityYears = 2f, GestationDays = 6, LitterMin = 2, LitterMax = 4, Fertility = 0.3f,
-                BirthRecoveryDays = 20, ComfortMin = -30f, Metabolism = 0.7f, InitialPopulation = 8, MinViablePopulation = 4,
+                LifespanYears = 12, MaturityYears = 2f, GestationDays = 6, LitterMin = 1, LitterMax = 3, Fertility = 0.25f,
+                BirthRecoveryDays = 28, ComfortMin = -30f, Metabolism = 0.7f, InitialPopulation = 8, MinViablePopulation = 4, PopulationCap = 20,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Tundra, Terrain.Hills }
             }.WithTemperament(("aggression", 0.6f), ("bravery", 0.6f), ("sociability", 0.6f)));
 
@@ -156,7 +156,7 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Solitary, Traits = Trait.Hibernates, AbilityBase = new AbilityScores(19, 10, 16, 2, 13, 7), NaturalArmor = 2,
                 BaseHitPoints = 30, HitDieSides = 10, Attack = new Dice(2, 6), AttackVerb = "mauls", Speed = 3.5f,
                 LifespanYears = 25, MaturityYears = 4f, GestationDays = 10, LitterMin = 1, LitterMax = 2, Fertility = 0.3f,
-                BirthRecoveryDays = 40, ComfortMin = -35f, Metabolism = 0.8f, InitialPopulation = 5, MinViablePopulation = 2,
+                BirthRecoveryDays = 40, ComfortMin = -35f, Metabolism = 0.8f, InitialPopulation = 5, MinViablePopulation = 2, PopulationCap = 12,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Hills }
             }.WithTemperament(("aggression", 0.45f), ("bravery", 0.8f), ("sociability", 0.1f)));
 
@@ -167,8 +167,8 @@ namespace FantasySim.Simulation.Species
                 Social = SocialStyle.Solitary, Traits = Trait.Regeneration | Trait.Nocturnal | Trait.SunlightWeakness | Trait.Darkvision,
                 AbilityBase = new AbilityScores(18, 12, 18, 6, 8, 6), NaturalArmor = 3, BaseHitPoints = 50, HitDieSides = 10,
                 Attack = new Dice(2, 6), AttackVerb = "claws", Speed = 3f, LifespanYears = 150, MaturityYears = 20, GestationDays = 30,
-                Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -15f, Metabolism = 0.25f, InitialPopulation = 2,
-                MinViablePopulation = 1, PopulationCap = 6, PreferredTerrain = new[] { Terrain.Hills, Terrain.Swamp }
+                Fertility = 0.08f, BirthRecoveryDays = 90, ComfortMin = -15f, Metabolism = 0.25f, InitialPopulation = 2,
+                MinViablePopulation = 1, PopulationCap = 4, PreferredTerrain = new[] { Terrain.Hills, Terrain.Swamp }
             }.WithTemperament(("aggression", 0.74f), ("bravery", 0.8f), ("sociability", 0.1f)));
 
             c.Add(new SpeciesDefinition

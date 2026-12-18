@@ -93,6 +93,7 @@ namespace FantasySim.Simulation.Behaviours
             }
             c.SetActivity(self.Species.CanEatGrass ? "grazing" : "foraging");
             var r = c.MoveTowards(_target.Value);
+            if (r == MoveResult.Blocked) { self.Memory.Forget(MemoryKind.Food, _target.Value); _target = null; return ActionStatus.Failed; }
             if (r != MoveResult.Arrived) return Moving(r);
 
             var plant = c.Map[_target.Value].Plant!;

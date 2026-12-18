@@ -133,12 +133,23 @@ namespace FantasySim.Simulation.Social
                 && self.SettlementId != 0 && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 10)
                 return 0.6f;
 
+            // Monster hunts: man-eaters near a village rouse a mob once enough neighbours stand together.
+            if (self.Species.IsSapient && other.Species.Maneater && other.Species.Size < CreatureSize.Huge
+                && self.HealthFraction > 0.6f && self.SettlementId != 0
+                && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 12)
+            {
+                int allies = 0;
+                foreach (var n in sim.Creatures.Near(self.Position, 5, self))
+                    if (n.Species.IsSapient && n.HealthFraction > 0.5f && AreAllied(self, n) && ++allies >= 2) break;
+                if (allies >= 2) return 0.5f + 0.3f * self.Personality.Bravery;
+            }
+
             // Territorial beasts.
             if (!self.Species.IsSapient && self.Species.Social == SocialStyle.Solitary && self.Species.Size < CreatureSize.Huge
                 && self.Species.Diet == Diet.Omnivore
                 && self.Personality.Aggression > 0.6f && other.Species.IsSapient && !self.IsSleeping
-                && self.Position.StepsTo(other.Position) <= 2)
-                return 0.25f * self.Personality.Aggression;
+                && self.Position.StepsTo(other.Position) <= 1)
+                return 0.15f * self.Personality.Aggression;
 
             return 0f;
         }
