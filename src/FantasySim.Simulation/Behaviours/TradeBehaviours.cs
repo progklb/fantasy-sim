@@ -1,6 +1,5 @@
 using System;
 using FantasySim.AI;
-using FantasySim.Core;
 using FantasySim.Economy;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
@@ -8,6 +7,7 @@ using FantasySim.Simulation.Trade;
 using FantasySim.Stats;
 using FantasySim.World.Flora;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

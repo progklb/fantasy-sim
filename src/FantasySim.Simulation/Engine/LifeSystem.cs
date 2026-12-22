@@ -6,6 +6,7 @@ using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Engine
 {

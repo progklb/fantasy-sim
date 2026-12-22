@@ -8,6 +8,7 @@ using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

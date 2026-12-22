@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 
 namespace FantasySim.Magic
 {
@@ -88,7 +89,7 @@ namespace FantasySim.Magic
     public static class Casting
     {
         public static CastOutcome TryCast(SpellDefinition spell, Spellbook book, ManaPool mana, int castingBonus,
-            long tick, Core.Rng rng)
+            long tick, Rng rng)
         {
             if (!book.Knows(spell.Id)) return CastOutcome.Unknown;
             if (!book.IsReady(spell, tick)) return CastOutcome.OnCooldown;

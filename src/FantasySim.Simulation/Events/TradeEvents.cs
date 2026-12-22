@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using FantasySim.Core;
 using FantasySim.Economy;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Trade;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Events
 {

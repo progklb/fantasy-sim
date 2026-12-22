@@ -1,5 +1,5 @@
 using System;
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Legends
 {

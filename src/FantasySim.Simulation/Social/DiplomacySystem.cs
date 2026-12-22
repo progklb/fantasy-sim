@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Beliefs;
-using FantasySim.Core;
 using FantasySim.Diplomacy;
 using FantasySim.Economy;
 using FantasySim.Simulation.Creatures;
@@ -11,6 +10,7 @@ using FantasySim.Simulation.Species;
 using FantasySim.Simulation.Trade;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Social
 {

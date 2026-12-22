@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FantasySim.Core;
 using FantasySim.Stats;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Species
 {

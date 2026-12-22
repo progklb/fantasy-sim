@@ -8,6 +8,7 @@ using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Trade
 {

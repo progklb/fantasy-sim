@@ -7,6 +7,7 @@ using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Creatures
 {

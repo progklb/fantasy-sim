@@ -8,6 +8,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

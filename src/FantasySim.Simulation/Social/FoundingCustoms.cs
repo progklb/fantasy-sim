@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using FantasySim.Beliefs;
-using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Social
 {

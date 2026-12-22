@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FantasySim.Core;
 using FantasySim.Diplomacy;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Lore
 {

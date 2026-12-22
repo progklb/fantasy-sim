@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Engine
 {

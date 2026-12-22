@@ -14,7 +14,8 @@ using FantasySim.Magic;
 using FantasySim.Needs;
 using FantasySim.Stats;
 using FantasySim.World;
-using Keepsake;
+using Groundwork.Foundation;
+using Groundwork.Saves;
 
 namespace FantasySim.Simulation.Saving
 {
@@ -32,9 +33,15 @@ namespace FantasySim.Simulation.Saving
         /// <summary>When a type or field that is part of a world gets a new name, add it here with Renamed(before, now).</summary>
         private static readonly Lazy<GraphSettings> Settings = new Lazy<GraphSettings>(() => new GraphSettings(new[]
         {
-            typeof(Simulation), typeof(Rng), typeof(Dice), typeof(NeedSet), typeof(UtilityBrain<>), typeof(Genome), typeof(SpellDefinition), typeof(FolkCulture),
+            typeof(Simulation), typeof(SimClock), typeof(Rng), typeof(Dice), typeof(NeedSet), typeof(UtilityBrain<>), typeof(Genome), typeof(SpellDefinition), typeof(FolkCulture),
             typeof(GameWorld), typeof(DiplomaticLedger), typeof(Tale), typeof(Market), typeof(FamilyTree)
-        }.Select(t => t.Assembly).ToArray()));
+        }.Select(t => t.Assembly).ToArray())
+            // These moved to Groundwork in 0.7.1.
+            .Renamed("FantasySim.Core.Rng", "Groundwork.Foundation.Rng")
+            .Renamed("FantasySim.Core.GridPoint", "Groundwork.Foundation.GridPoint")
+            .Renamed("FantasySim.Core.GridPoint.Directions8", "Groundwork.Foundation.GridPoint.Directions8")
+            .Renamed("FantasySim.Core.OrderedMap`2", "Groundwork.Foundation.OrderedMap`2")
+            .Renamed("FantasySim.Core.OrderedMap`2+Entry", "Groundwork.Foundation.OrderedMap`2+Entry"));
 
         /// <summary>The usual save folder on this computer.</summary>
         public static SaveStore DefaultStore() => SaveStore.ForGame(Game);

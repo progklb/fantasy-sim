@@ -1,7 +1,7 @@
 using FantasySim.AI;
-using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

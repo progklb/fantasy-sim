@@ -11,6 +11,7 @@ using FantasySim.Stats;
 using FantasySim.World.Flora;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

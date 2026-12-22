@@ -8,6 +8,7 @@ using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Engine
 {

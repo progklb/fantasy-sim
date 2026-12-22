@@ -2,6 +2,7 @@ using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Events;
+using Groundwork.Foundation;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 

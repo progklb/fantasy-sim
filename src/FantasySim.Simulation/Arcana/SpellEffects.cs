@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.Core;
 using FantasySim.Magic;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
@@ -8,6 +7,7 @@ using FantasySim.Simulation.Social;
 using FantasySim.Stats;
 using FantasySim.World.Climate;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Arcana
 {

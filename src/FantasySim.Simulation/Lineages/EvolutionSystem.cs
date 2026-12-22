@@ -9,6 +9,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Lineages
 {

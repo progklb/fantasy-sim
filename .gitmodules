@@ -1,0 +1,3 @@
+[submodule "shared/groundwork"]
+	path = shared/groundwork
+	url = ../groundwork.git

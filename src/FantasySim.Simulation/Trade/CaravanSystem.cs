@@ -9,6 +9,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Trade
 {

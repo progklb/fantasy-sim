@@ -1,27 +1,12 @@
 using FantasySim.Core;
 using FantasySim.Stats;
+using Groundwork.Foundation;
 using Xunit;
 
 namespace FantasySim.Tests;
 
 public class CoreTests
 {
-    [Fact]
-    public void Rng_SameSeed_SameSequence()
-    {
-        var a = new Rng(42); var b = new Rng(42);
-        for (int i = 0; i < 100; i++) Assert.Equal(a.NextUInt(), b.NextUInt());
-    }
-
-    [Fact]
-    public void Rng_RangeIsInclusive()
-    {
-        var rng = new Rng(1);
-        var seen = new HashSet<int>();
-        for (int i = 0; i < 1000; i++) seen.Add(rng.Range(1, 6));
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6 }, seen.OrderBy(x => x));
-    }
-
     [Fact]
     public void EventBus_DeliversToTypedAndGlobalSubscribers_AndUnsubscribes()
     {

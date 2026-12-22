@@ -9,6 +9,7 @@ using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.World.Climate;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Divine
 {

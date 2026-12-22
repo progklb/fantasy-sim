@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.Core;
 using FantasySim.Evolution;
 using FantasySim.World;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Lineages
 {

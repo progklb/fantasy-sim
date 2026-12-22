@@ -1,10 +1,10 @@
-using FantasySim.Core;
 using FantasySim.Economy;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Trade;
 using FantasySim.World.Map;
 using FantasySim.World.Navigation;
+using Groundwork.Foundation;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 

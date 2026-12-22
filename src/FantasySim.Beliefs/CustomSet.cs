@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Beliefs
 {

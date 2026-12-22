@@ -16,7 +16,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <None Include="Saves/*.save" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/FantasySim.Simulation/FantasySim.Simulation.csproj" />
-    <ProjectReference Include="../../src/Keepsake/Keepsake.csproj" />
   </ItemGroup>
 </Project>

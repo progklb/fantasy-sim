@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.World.Structures
 {

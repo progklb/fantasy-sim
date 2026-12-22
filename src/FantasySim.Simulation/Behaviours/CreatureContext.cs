@@ -5,6 +5,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.World;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

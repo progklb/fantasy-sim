@@ -6,6 +6,7 @@ using FantasySim.World.Generation;
 using FantasySim.World.Map;
 using FantasySim.World.Navigation;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.World
 {

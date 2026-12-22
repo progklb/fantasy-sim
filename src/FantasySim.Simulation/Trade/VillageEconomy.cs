@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using FantasySim.Core;
 using FantasySim.Economy;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Trade
 {

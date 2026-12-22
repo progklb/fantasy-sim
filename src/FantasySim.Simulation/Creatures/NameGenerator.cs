@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Creatures
 {

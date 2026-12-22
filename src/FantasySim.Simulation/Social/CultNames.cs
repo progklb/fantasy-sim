@@ -1,6 +1,6 @@
 using System;
 using FantasySim.Beliefs;
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Social
 {

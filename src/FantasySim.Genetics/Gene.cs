@@ -1,4 +1,4 @@
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Genetics
 {

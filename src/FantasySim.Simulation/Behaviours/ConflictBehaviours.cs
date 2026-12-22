@@ -1,11 +1,11 @@
 using System;
 using FantasySim.AI;
-using FantasySim.Core;
 using FantasySim.Needs;
 using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Behaviours
 {

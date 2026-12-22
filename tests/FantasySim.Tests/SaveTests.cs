@@ -1,7 +1,7 @@
 using FantasySim.Core;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Saving;
-using Keepsake;
+using Groundwork.Saves;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 
@@ -66,6 +66,22 @@ public class SaveTests
         var loaded = Load(Save(saved));
         loaded.Step();
         Assert.Equal(unicorns + 2, loaded.Creatures.All.Count(c => c.Species.Id == "unicorn"));
+    }
+
+    /// <summary>Made by 0.7.0, before the random numbers, grid and ordered map moved to Groundwork: seed 42, 40 by 24, one year.</summary>
+    [Fact]
+    public void ASave_FromBeforeGroundwork_StillLoads()
+    {
+        using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Saves", "0.7.0.save"));
+        var loaded = WorldSave.Read(file);
+
+        Assert.Equal(42, loaded.Config.Seed);
+        Assert.Equal(2, loaded.Clock.Year);
+        // Anything whose type is no longer known is left out without a word, so look at one of each kind that moved.
+        Assert.True(loaded.Creatures.All.Select(c => c.Position).Distinct().Count() > 20, "The creatures lost their positions.");
+        Assert.Equal(491312644u, loaded.Rng.NextUInt()); // the next number when it was saved
+        Assert.NotEmpty(loaded.Diplomacy.Ledger.Relations);
+        loaded.RunDays(5);
     }
 
     [Fact]

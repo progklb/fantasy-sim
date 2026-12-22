@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using FantasySim.Core;
+using Groundwork.Foundation;
 
 namespace FantasySim.Stats
 {

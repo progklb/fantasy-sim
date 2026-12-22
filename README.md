@@ -26,7 +26,7 @@ Every library targets **netstandard2.1 / C# 9** so it drops straight into Unity.
 and knows nothing about the layers above it, so you can lift any of them into another game.
 
 ```
-FantasySim.Core       RNG (xoshiro128**, forkable), GridPoint, SimClock (hours/days/seasons), EventBus, ids
+FantasySim.Core       SimClock (hours/days/seasons), EventBus, ids
 FantasySim.Stats      Six ability scores, 4d6-drop-lowest, dice notation, d20 checks, skills with XP
 FantasySim.Needs      Need definitions, decay, urgency curves, harm when critical
 FantasySim.AI         Generic utility AI: considerations, response curves, compensation, momentum
@@ -40,10 +40,17 @@ FantasySim.Legends    Named artifacts, tales that grow in the telling, history d
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
 FantasySim.Cli        Terminal front end (reads only the public snapshot API)
-Keepsake              Save files for any game: whole object graphs, named saves, backups, upgrades of old saves
 ```
 
-`Core`, `Stats`, `Needs` and `AI` have no dependencies at all. `AI` is generic over a context type, so the same
+Two more come from [Groundwork](https://github.com/progklb/groundwork), a library shared with other games. It is a submodule in
+`shared/groundwork`, so run `git submodule update --init` after cloning.
+
+```
+Groundwork.Foundation Seeded random numbers (xoshiro128**, forkable), GridPoint, OrderedMap, value noise
+Groundwork.Saves      Save files for any game: whole object graphs, named saves, backups, upgrades of old saves
+```
+
+`Core`, `Stats` and `Needs` use only `Groundwork.Foundation`, and `AI` has no dependencies at all. `AI` is generic over a context type, so the same
 brain drives a goblin here or a shopkeeper in another game.
 
 ## How the world works

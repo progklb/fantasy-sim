@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.Core;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.World.Navigation
 {

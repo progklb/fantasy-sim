@@ -1,5 +1,4 @@
 using System.Linq;
-using FantasySim.Core;
 using FantasySim.Evolution;
 using FantasySim.Genetics;
 using FantasySim.Simulation;
@@ -7,6 +6,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Lineages;
 using FantasySim.Simulation.Species;
+using Groundwork.Foundation;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 

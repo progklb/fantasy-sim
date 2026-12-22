@@ -10,6 +10,7 @@ using FantasySim.Simulation.Species;
 using FantasySim.World;
 using FantasySim.World.Flora;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.History
 {

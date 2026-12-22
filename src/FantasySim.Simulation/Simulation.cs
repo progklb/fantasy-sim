@@ -17,6 +17,7 @@ using FantasySim.Simulation.Species;
 using FantasySim.Simulation.Trade;
 using FantasySim.World;
 using FantasySim.World.Map;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation
 {

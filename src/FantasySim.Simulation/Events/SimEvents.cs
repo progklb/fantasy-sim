@@ -2,6 +2,7 @@ using FantasySim.Core;
 using FantasySim.Magic;
 using FantasySim.Simulation.Creatures;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Events
 {

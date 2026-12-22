@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 (2026-12-22)
+
+Nothing changes in the game. Saves from 0.7.0 still load, and the same seeds give the same worlds.
+
+- `Keepsake` is now `Groundwork.Saves`, in the shared [Groundwork](https://github.com/progklb/groundwork) library. The random
+  numbers, `GridPoint`, `OrderedMap`, `MathUtil` and `ValueNoise` moved there too, as `Groundwork.Foundation`.
+- Groundwork is a git submodule. Run `git submodule update --init` after pulling.
+
 ## 0.7.0 (2026-12-22)
 
 Worlds can be saved and loaded.

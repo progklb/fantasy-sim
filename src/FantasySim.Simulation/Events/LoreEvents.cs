@@ -1,6 +1,6 @@
-using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Events
 {

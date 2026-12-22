@@ -4,6 +4,7 @@ using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.World;
 using FantasySim.World.Structures;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Social
 {
