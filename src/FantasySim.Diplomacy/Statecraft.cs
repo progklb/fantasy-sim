@@ -24,6 +24,8 @@ namespace FantasySim.Diplomacy
         public bool CommonEnemy;
         /// <summary>True if we are already fighting someone else.</summary>
         public bool BusyFighting;
+        /// <summary>True if we could not put a warband in the field at all.</summary>
+        public bool TooFewToFight;
         /// <summary>True if we pay tribute to them.</summary>
         public bool WePayTribute;
         /// <summary>How warlike our customs are, roughly -1..1.</summary>
@@ -47,7 +49,7 @@ namespace FantasySim.Diplomacy
         public static Policy Consider(Ruler ruler, Situation s)
         {
             if (s.Pact == Pact.War || s.Pact == Pact.Truce) return Policy.Nothing;
-            bool strongEnough = !s.BusyFighting && s.StrengthRatio >= OddsWanted(ruler);
+            bool strongEnough = !s.BusyFighting && !s.TooFewToFight && s.StrengthRatio >= OddsWanted(ruler);
 
             if (s.Pact == Pact.Tribute)
                 {
@@ -58,8 +60,9 @@ namespace FantasySim.Diplomacy
 
             if (s.Pact == Pact.Alliance)
             {
-                bool treacherous = ruler.Honour < 0.35f && ruler.Aggression > 0.5f;
-                return treacherous && strongEnough && s.StrengthRatio > 1.5f && s.WealthRatio > 1.5f ? Policy.Betray : Policy.Nothing;
+                bool treacherous = ruler.Honour < 0.4f && ruler.Aggression > 0.45f;
+                bool tempted = s.WealthRatio > 1.3f || s.OurGrudge > 40f;
+                return treacherous && tempted && strongEnough && s.StrengthRatio > 1.3f ? Policy.Betray : Policy.Nothing;
             }
 
             if (strongEnough && s.Trust < 10f && s.OurGrudge >= WarThreshold(ruler, s.MartialCulture)) return Policy.DeclareWar;

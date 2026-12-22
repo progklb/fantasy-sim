@@ -137,7 +137,7 @@ namespace FantasySim.Simulation.Combat
             {
                 case "dragon": epithet = "the Dragonslayer"; reason = "slew the dragon " + victim.Name; break;
                 case "troll": epithet = "the Trollbane"; reason = "felled the troll " + victim.Name; break;
-                case "bear": if (killer.Species.IsSapient) { epithet = "Bearsbane"; reason = "killed a great bear"; } break;
+                case "bear": if (killer.Species.IsSapient && killer.Kills >= 5) { epithet = "Bearsbane"; reason = "killed a great bear"; } break;
                 case "unicorn": epithet = "the Accursed"; reason = "slew a unicorn"; break;
             }
             if (epithet == null && killer.Species.IsSapient && victim.Species.Id == "wolf" && killer.Kills >= 5)

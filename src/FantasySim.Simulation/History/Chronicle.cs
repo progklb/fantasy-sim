@@ -80,6 +80,14 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<PrayerEvent>(OnPrayer);
             bus.Subscribe<SchismEvent>(e => Note(e.Tick,
                 $"{e.People} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
+            bus.Subscribe<PactEvent>(OnPact);
+            bus.Subscribe<WarDeclaredEvent>(e => Note(e.Tick, e.War.WasBetrayal
+                ? $"{e.Leader.Label} of {e.Attacker.Name} betrayed {e.Defender.Name}, a sworn ally, over {e.War.Cause}. It is war."
+                : $"{e.Leader.Label} led {e.Attacker.Name} to war against {e.Defender.Name} over {e.War.Cause}.", 3, e.Attacker.Center));
+            bus.Subscribe<WarJoinedEvent>(e => Note(e.Tick, $"{e.Helper.Name} joined the war against {e.Enemy.Name} out of friendship with {e.Friend.Name}.", 3, e.Helper.Center));
+            bus.Subscribe<WarbandMarchedEvent>(e => Note(e.Tick, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} at the head of {e.Band.StartingSize - 1} fighters.", 2, e.From.Center));
+            bus.Subscribe<BattleEvent>(OnBattle);
+            bus.Subscribe<PeaceEvent>(OnPeace);
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 
@@ -159,6 +167,40 @@ namespace FantasySim.Simulation.History
             string story = t.Origin == null ? "" : ", " + t.Origin;
             if (e.Adopted) Note(e.Tick, $"The people of {e.Settlement.Name} now {t.Custom.Describe()}{story}.", 2, e.Settlement.Center);
             else Note(e.Tick, $"In {e.Settlement.Name} the old ways are fading: people no longer {t.Custom.Describe().Replace("will not eat", "refuse to eat")}.", 2, e.Settlement.Center);
+        }
+
+        private void OnPact(PactEvent e)
+        {
+            string a = e.Actor.Name, b = e.Other.Name;
+            string text = e.Change switch
+            {
+                PactChange.Allied => $"{a} and {b} swore an alliance.",
+                PactChange.AllyForsaken => $"{e.Leader.Label} of {a} ignored a call for help. The alliance with {b} is over.",
+                PactChange.TributeAccepted => $"{e.Leader.Label} of {a} demanded tribute from {b}, and {b} agreed to pay.",
+                PactChange.TributeRefused => $"{e.Leader.Label} of {a} demanded tribute from {b}, and was refused.",
+                _ => $"Under {e.Leader.Label}, {a} stopped paying tribute to {b}.",
+            };
+            Note(e.Tick, text, e.Change == PactChange.TributeRefused ? 2 : 3, e.Actor.Center);
+        }
+
+        private void OnBattle(BattleEvent e)
+        {
+            string result = e.AttackersWon
+                ? e.Band.Resisted ? $"The warband of {e.Attacker.Name} fought its way into {e.Defender.Name} and sacked it"
+                    : $"The people of {e.Defender.Name} fled before the warband of {e.Attacker.Name}, which plundered their stores"
+                : $"{e.Defender.Name} drove off the warband of {e.Attacker.Name}";
+            int dead = e.Band.Losses + e.Band.EnemyLosses;
+            string cost = dead == 0 ? " without a death on either side" : $". {(dead == 1 ? "One" : dead.ToString())} died, {e.Band.Losses} of the attackers and {e.Band.EnemyLosses} of the defenders";
+            Note(e.Tick, result + cost + ".", 3, e.Defender.Center);
+        }
+
+        private void OnPeace(PeaceEvent e)
+        {
+            int dead = e.War.AttackerLosses + e.War.DefenderLosses;
+            string toll = dead == 0 ? "No one had died" : dead == 1 ? "One person had died" : $"{dead} people had died";
+            string terms = e.Winner == null ? "with nothing settled"
+                : $"with {e.Winner.Name} victorious{(e.WithTribute ? $" and {(e.Winner == e.Attacker ? e.Defender : e.Attacker).Name} paying tribute" : "")}";
+            Note(e.Tick, $"{e.Attacker.Name} and {e.Defender.Name} made peace, {terms}. {toll}.", 3, e.Defender.Center);
         }
 
         private void OnRite(RiteHeldEvent e)

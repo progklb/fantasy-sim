@@ -62,6 +62,7 @@ namespace FantasySim.Simulation.Behaviours
     {
         private Creature? _enemy;
         private float _hostility;
+        private bool _inBattle;
         public override string Name => "Attack";
 
         public AttackBehaviour()
@@ -82,7 +83,10 @@ namespace FantasySim.Simulation.Behaviours
             foreach (var o in c.Senses.Nearby) if (Disposition.AreAllied(self, o) && o.Position.StepsTo(_enemy.Position) < 5) allies++;
             ratio *= 1f + allies * 0.4f;
             float bravery = self.Personality.Bravery + (self.Status.Has(StatusKind.Inspired) ? 0.3f : 0f);
-            return MathUtil.Clamp01(ratio * 0.5f + bravery * 0.4f) * self.HealthFraction;
+            float confidence = MathUtil.Clamp01(ratio * 0.5f + bravery * 0.4f);
+            // In battle people hold the line beside their neighbours until they are badly hurt.
+            if (_inBattle) return self.HealthFraction < 0.25f + 0.25f * (1f - self.Personality.Bravery) ? 0.1f : Math.Max(0.75f, confidence);
+            return confidence * self.HealthFraction;
         }
 
         protected override bool IsAvailable(CreatureContext c)
@@ -97,7 +101,8 @@ namespace FantasySim.Simulation.Behaviours
                 h *= 1f - self.Position.StepsTo(o.Position) / (c.Senses.Radius + 4f);
                 if (h > _hostility) { _hostility = h; _enemy = o; }
             }
-            _hostility *= 0.5f + self.Personality.Aggression * 0.5f;
+            _inBattle = _enemy != null && self.SettlementId != 0 && c.Sim.War.BattleHostility(self, _enemy) > 0f;
+            _hostility = _inBattle ? Math.Max(0.7f, _hostility) : _hostility * (0.5f + self.Personality.Aggression * 0.5f);
             return _enemy != null && _hostility > 0.12f;
         }
 
@@ -108,6 +113,10 @@ namespace FantasySim.Simulation.Behaviours
             if (TicksRunning > 20 || _enemy.Position.StepsTo(self.Position) > c.Senses.Radius + 3) return ActionStatus.Failed;
             // Beasts defend themselves; once an enemy breaks and runs, honour is satisfied.
             if (!self.Species.IsSapient && !self.IsUndead && (_enemy.CurrentBehaviour == "Flee" || _enemy.Position.StepsTo(self.Position) > 3))
+                return ActionStatus.Succeeded;
+            // In war it is enough to drive the enemy off.
+            if (self.Species.IsSapient && _enemy.CurrentBehaviour == "Flee" && _enemy.Position.StepsTo(self.Position) > 1
+                && c.Sim.Diplomacy.Ledger.AtWar(self.SettlementId, _enemy.SettlementId))
                 return ActionStatus.Succeeded;
             self.TargetId = _enemy.Id;
             self.IsSleeping = false;

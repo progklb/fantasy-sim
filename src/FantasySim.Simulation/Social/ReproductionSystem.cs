@@ -98,6 +98,7 @@ namespace FantasySim.Simulation.Social
             b.PartnerId = a.Id;
             a.Relationships.GetOrCreate(b.Id).Bond = Bond.Partner;
             b.Relationships.GetOrCreate(a.Id).Bond = Bond.Partner;
+            _sim.Diplomacy.OnMarriage(a.SettlementId, b.SettlementId);
             // Move in together: into a home one of them owns, otherwise with either's family until they build their own.
             var homeA = _sim.World.Structures.Get(a.HomeId);
             var homeB = _sim.World.Structures.Get(b.HomeId);

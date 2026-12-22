@@ -1,4 +1,5 @@
 using System;
+using FantasySim.Diplomacy;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Species;
 
@@ -66,7 +67,9 @@ namespace FantasySim.Simulation.Social
             if (!other.IsAlive || AreAllied(self, other)) return 0f;
             float baseThreat = 0f;
 
-            if (other.TargetId == self.Id && (other.CurrentBehaviour == "Hunt" || other.CurrentBehaviour == "Attack"))
+            if (other.WarbandId != 0 && sim.War.IsRaiderAgainst(other, self))
+                baseThreat = 0.8f;
+            else if (other.TargetId == self.Id && (other.CurrentBehaviour == "Hunt" || other.CurrentBehaviour == "Attack"))
                 baseThreat = 1f;
             else if (other.IsUndead && !self.IsUndead)
                 baseThreat = 0.8f;
@@ -122,6 +125,10 @@ namespace FantasySim.Simulation.Social
                 return 0.9f;
             }
 
+            // War between villages.
+            float battle = sim.War.BattleHostility(self, other);
+            if (battle > 0f) return battle;
+
             // Retaliation: they attacked me (or my kin) recently. A beast that has driven its attacker off lets it go.
             if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12)
             {
@@ -143,6 +150,9 @@ namespace FantasySim.Simulation.Social
                 float regard = Regard(sim, self, other);
                 if (regard >= -0.6f) return 0f;
                 float h = (-regard - 0.6f) * self.Personality.Aggression;
+                // People respect their village's treaties, even with those they dislike.
+                var pact = sim.Diplomacy.Ledger.PactBetween(self.SettlementId, other.SettlementId);
+                if (pact == Pact.Alliance || pact == Pact.Truce) h *= 0.3f;
                 // Far more hostile to intruders near home.
                 var home = sim.World.Structures.Get(self.HomeId);
                 if (home != null && home.Position.StepsTo(other.Position) <= 8) h *= 2f;

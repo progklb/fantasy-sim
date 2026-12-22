@@ -318,6 +318,7 @@ namespace FantasySim.Simulation.Behaviours
             self.Inventory.AddFood(taken);
             self.Skills.Practice(Skill.Stealth, 2f, self.Abilities);
 
+            bool caught = false;
             // Anyone nearby may notice: a stealth check against their perception.
             foreach (var w in c.Senses.Nearby)
             {
@@ -327,7 +328,9 @@ namespace FantasySim.Simulation.Behaviours
                 if (!spotted) continue;
                 w.Relationships.Adjust(self.Id, w.Id == _target.OwnerId ? -45f : -20f, c.Now);
                 c.Sim.Chronicle.Note(c.Now, $"{w.Label} caught {self.Label} stealing from a larder.", 1, self.Position);
+                caught = true;
             }
+            if (caught) c.Sim.Diplomacy.OnTheft(_target.SettlementId, self);
             return ActionStatus.Succeeded;
         }
     }

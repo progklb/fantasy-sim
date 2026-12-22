@@ -99,6 +99,10 @@ namespace FantasySim.Simulation.Creatures
         internal GridPoint? PathGoal { get; set; }
         public EntityId HomeId { get; internal set; }
         public int SettlementId { get; internal set; }
+        /// <summary>When it last moved to a new village, or 0. Newcomers are not trusted to lead.</summary>
+        internal long MovedTick { get; set; }
+        /// <summary>The warband it is marching with, or 0.</summary>
+        public int WarbandId { get; internal set; }
 
         // ---------- Family ----------
         public EntityId MotherId { get; }
@@ -119,6 +123,8 @@ namespace FantasySim.Simulation.Creatures
         public string? CauseOfDeath { get; private set; }
         public EntityId KilledBy { get; private set; }
         public int Kills { get; internal set; }
+        /// <summary>Battles won as captain, or as the hero of the defence.</summary>
+        public int BattlesWon { get; internal set; }
         public bool IsAlive => DeathTick == null;
 
         internal Creature(EntityId id, string name, SpeciesDefinition species, Sex sex, Genome genome, AbilityScores abilities,

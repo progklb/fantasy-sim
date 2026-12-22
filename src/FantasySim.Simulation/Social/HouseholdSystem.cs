@@ -145,6 +145,7 @@ namespace FantasySim.Simulation.Social
             {
                 LeaveHome(c);
                 c.SettlementId = target.Id;
+                c.MovedTick = _sim.Clock.Tick;
             }
             _sim.Chronicle.Note(_sim.Clock.Tick, $"The last {(residents.Count == 1 ? "soul" : residents.Count + " people")} of {s.Name} left to join {target.Name}.", 2, s.Center);
         }

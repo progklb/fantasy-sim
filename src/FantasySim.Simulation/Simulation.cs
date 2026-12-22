@@ -47,6 +47,10 @@ namespace FantasySim.Simulation
         public CultureSystem Culture { get; }
         /// <summary>Faith, prayer and cults: how mortals see the gods.</summary>
         public ReligionSystem Religion { get; }
+        /// <summary>Relations between villages: grudges, alliances, tribute and wars.</summary>
+        public DiplomacySystem Diplomacy { get; }
+        /// <summary>Warbands and battles.</summary>
+        public WarSystem War { get; }
         public Chronicle Chronicle { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
@@ -76,6 +80,8 @@ namespace FantasySim.Simulation
             Chronicle = new Chronicle(this, config.ChronicleCapacity);
             Culture = new CultureSystem(this, Rng.Fork(11));
             Religion = new ReligionSystem(this, Rng.Fork(12));
+            Diplomacy = new DiplomacySystem(this, Rng.Fork(13));
+            War = new WarSystem(this, Rng.Fork(14));
             Census = new Census(this);
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
@@ -128,6 +134,7 @@ namespace FantasySim.Simulation
             RemoveDead();
             FlushPending();
             UpdateCarcasses();
+            War.Update();
 
             if (Clock.Hour == 0) DailyUpdate();
             CheckCalendar();
@@ -233,6 +240,8 @@ namespace FantasySim.Simulation
             Settlements.DailyUpdate();
             Culture.DailyUpdate();
             Religion.DailyUpdate();
+            Diplomacy.DailyUpdate();
+            War.DailyUpdate();
             Population.DailyUpdate();
             Census.DailyUpdate();
             Divine.DailyUpdate();
