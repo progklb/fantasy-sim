@@ -4,6 +4,7 @@ using FantasySim.AI;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Genetics;
+using FantasySim.Legends;
 using FantasySim.Magic;
 using FantasySim.Needs;
 using FantasySim.Simulation.Behaviours;
@@ -46,6 +47,8 @@ namespace FantasySim.Simulation.Creatures
         public Sex Sex { get; }
         public Genome Genome { get; }
         public int Generation { get; }
+        /// <summary>The hero it was named after, if any.</summary>
+        public string? Namesake { get; internal set; }
 
         // ---------- Abilities ----------
         public AbilityScores Abilities { get; internal set; }
@@ -65,6 +68,16 @@ namespace FantasySim.Simulation.Creatures
         public Spellbook Spells { get; } = new Spellbook();
         public StatusEffects Status { get; } = new StatusEffects();
         public Inventory Inventory { get; } = new Inventory();
+
+        /// <summary>The named thing it carries, if any.</summary>
+        public Artifact? Treasure { get; internal set; }
+        /// <summary>The lost artifact it is searching for, or 0.</summary>
+        public int QuestArtifactId { get; internal set; }
+        /// <summary>True if that artifact is in someone else's hands and the plan is to steal it.</summary>
+        public bool QuestIsHeist { get; internal set; }
+        internal long QuestUntil { get; set; }
+        /// <summary>Nobody tries their luck as a thief too often.</summary>
+        internal long NextHeistTick { get; set; }
 
         // ---------- Mind ----------
         public Memory Memory { get; } = new Memory();
@@ -178,7 +191,7 @@ namespace FantasySim.Simulation.Creatures
         {
             get
             {
-                int ac = 10 + Abilities.Modifier(Ability.Dexterity) + Species.NaturalArmor + CallingInfo.ArmorBonus(Calling);
+                int ac = 10 + Abilities.Modifier(Ability.Dexterity) + Species.NaturalArmor + CallingInfo.ArmorBonus(Calling) + (Treasure?.Guard ?? 0);
                 if (Status.Has(StatusKind.Warded)) ac += 3;
                 if (IsSleeping) ac -= 4;
                 return ac;
@@ -203,13 +216,13 @@ namespace FantasySim.Simulation.Creatures
             {
                 int str = Abilities.Modifier(Ability.Strength), dex = Abilities.Modifier(Ability.Dexterity);
                 int ab = Math.Max(str, Calling == Calling.Ranger || Calling == Calling.Rogue ? dex : str);
-                return ab + ProficiencyBonus + Skills.Rank(Skill.Melee) / 2 + RollBonus;
+                return ab + ProficiencyBonus + Skills.Rank(Skill.Melee) / 2 + RollBonus + (Treasure?.Edge ?? 0);
             }
         }
 
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
 
-        public int DamageBonus => Math.Max(0, Abilities.Modifier(Ability.Strength)) + (Calling == Calling.Warrior ? 2 : 0);
+        public int DamageBonus => Math.Max(0, Abilities.Modifier(Ability.Strength)) + (Calling == Calling.Warrior ? 2 : 0) + (Treasure?.Edge ?? 0);
 
         /// <summary>Rough fighting strength, used for threat assessment.</summary>
         public float CombatPower => Math.Max(1f, HitPoints) * (Species.Attack.Average + DamageBonus + 1f) * (1f + (ArmorClass - 10) * 0.08f);

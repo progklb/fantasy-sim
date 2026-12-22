@@ -1,0 +1,59 @@
+using FantasySim.Core;
+using FantasySim.Legends;
+using FantasySim.Simulation.Creatures;
+
+namespace FantasySim.Simulation.Events
+{
+    public enum ArtifactChange { Made, Inherited, Looted, Stolen, Given, Enshrined, Lost, Buried, Found, Returned }
+
+    /// <summary>A named thing was made or changed hands.</summary>
+    public sealed class ArtifactEvent : SimEvent
+    {
+        public ArtifactChange Change { get; }
+        public Artifact Artifact { get; }
+        /// <summary>Whoever has it now, if anyone.</summary>
+        public Creature? Bearer { get; }
+        /// <summary>What happened, as a sentence without the full stop.</summary>
+        public string Story { get; }
+        public GridPoint Location { get; }
+        public ArtifactEvent(long tick, ArtifactChange change, Artifact artifact, Creature? bearer, string story, GridPoint location) : base(tick)
+        { Change = change; Artifact = artifact; Bearer = bearer; Story = story; Location = location; }
+    }
+
+    /// <summary>Someone set out to find a lost artifact.</summary>
+    public sealed class QuestBegunEvent : SimEvent
+    {
+        public Creature Hero { get; }
+        public Artifact Artifact { get; }
+        /// <summary>The beast that guards it, if any.</summary>
+        public Creature? Guardian { get; }
+        public QuestBegunEvent(long tick, Creature hero, Artifact artifact, Creature? guardian) : base(tick) { Hero = hero; Artifact = artifact; Guardian = guardian; }
+    }
+
+    /// <summary>Someone set out to steal an artifact from another village, or to steal it back.</summary>
+    public sealed class HeistPlannedEvent : SimEvent
+    {
+        public Creature Thief { get; }
+        public Artifact Artifact { get; }
+        public Social.Settlement Target { get; }
+        /// <summary>True if the thief's own village claims it.</summary>
+        public bool IsReclaiming { get; }
+        public HeistPlannedEvent(long tick, Creature thief, Artifact artifact, Social.Settlement target, bool reclaiming) : base(tick)
+        { Thief = thief; Artifact = artifact; Target = target; IsReclaiming = reclaiming; }
+    }
+
+    /// <summary>A tale has reached so many villages that everyone knows it.</summary>
+    public sealed class LegendBornEvent : SimEvent
+    {
+        public Tale Tale { get; }
+        public LegendBornEvent(long tick, Tale tale) : base(tick) { Tale = tale; }
+    }
+
+    /// <summary>A tale has drifted far from what really happened.</summary>
+    public sealed class TaleGrewEvent : SimEvent
+    {
+        public Tale Tale { get; }
+        public Social.Settlement Settlement { get; }
+        public TaleGrewEvent(long tick, Tale tale, Social.Settlement settlement) : base(tick) { Tale = tale; Settlement = settlement; }
+    }
+}

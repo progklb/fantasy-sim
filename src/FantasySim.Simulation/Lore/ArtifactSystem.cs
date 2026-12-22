@@ -1,0 +1,497 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Diplomacy;
+using FantasySim.Legends;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+using FantasySim.Stats;
+
+namespace FantasySim.Simulation.Lore
+{
+    /// <summary>
+    /// Follows every named thing through the world. Weapons earn names in great deeds and master smiths make new wonders.
+    /// They pass to heirs, are looted from the dead, stolen, buried and lost, and people go looking for them.
+    /// A village never forgets what was taken from it.
+    /// </summary>
+    public sealed class ArtifactSystem
+    {
+        private const int MostArtifacts = 24;
+        private const int SmallestWorkshop = 14;
+
+        private readonly Simulation _sim;
+        private readonly Rng _rng;
+
+        public ArtifactRegistry Registry { get; } = new ArtifactRegistry();
+
+        internal ArtifactSystem(Simulation sim, Rng rng)
+        {
+            _sim = sim;
+            _rng = rng;
+            var bus = sim.Events;
+            bus.Subscribe<CreatureDiedEvent>(OnDied);
+            bus.Subscribe<EpithetEvent>(OnEpithet);
+            bus.Subscribe<BattleEvent>(OnBattle);
+            bus.Subscribe<WarDeclaredEvent>(e => { ArmChampion(e.Attacker); ArmChampion(e.Defender); });
+            bus.Subscribe<PeaceEvent>(OnPeace);
+            bus.Subscribe<PactEvent>(OnPact);
+            bus.Subscribe<LeaderChangedEvent>(OnLeader);
+            bus.Subscribe<SettlementAbandonedEvent>(OnAbandoned);
+            bus.Subscribe<NewYearEvent>(_ => PressClaims());
+        }
+
+        // ---------------- Where things are ----------------
+
+        /// <summary>The village an artifact belongs to today, through its bearer or its keepers, or 0.</summary>
+        public int VillageOf(Artifact a)
+            => a.State == ArtifactState.Enshrined ? a.KeeperId : a.State == ArtifactState.Held ? _sim.Creatures.Get(a.HolderId)?.SettlementId ?? 0 : 0;
+
+        /// <summary>Where an artifact is right now.</summary>
+        public GridPoint PositionOf(Artifact a)
+        {
+            if (a.State == ArtifactState.Held) return _sim.Creatures.Get(a.HolderId)?.Position ?? a.RestingPlace;
+            if (a.State == ArtifactState.Enshrined) return _sim.Settlements.Find(a.KeeperId)?.Center ?? a.RestingPlace;
+            return a.RestingPlace;
+        }
+
+        private static float Worth(Artifact a) => a.Fame + a.Quality * 10f;
+
+        // ---------------- Changing hands ----------------
+
+        private void Give(Artifact a, Creature to, ArtifactChange change, string story)
+        {
+            Release(a);
+            a.GiveTo(to.Id, _sim.Clock.Tick, story);
+            if (to.Species.IsSapient)
+            {
+                var spare = to.Treasure;
+                if (spare != null && Worth(spare) > Worth(a)) { to.Treasure = spare; spare = a; }
+                else to.Treasure = a;
+                Announce(a, change, to, story, to.Position);
+                CheckReturned(a, to.SettlementId, to);
+                if (spare != null) HandOn(spare, to);
+                return;
+            }
+            Announce(a, change, to, story, to.Position); // a beast's hoard can hold any number of things
+        }
+
+        /// <summary>Nobody needs two treasures: the lesser one goes to family, or to the village.</summary>
+        private void HandOn(Artifact a, Creature from)
+        {
+            var kin = Family(from).FirstOrDefault(k => k.Treasure == null);
+            var village = _sim.Settlements.Get(from.SettlementId);
+            if (kin != null) Give(a, kin, ArtifactChange.Given, $"{from.Label} gave {a.Name} to {kin.Label}");
+            else if (village != null) Enshrine(a, village, $"{from.Label} gave {a.Name} to the people of {village.Name}");
+            else Leave(a, from.Position, false, $"{from.Label} left {a.Name} behind");
+        }
+
+        private void Enshrine(Artifact a, Settlement village, string story)
+        {
+            Release(a);
+            a.Enshrine(village.Id, _sim.Clock.Tick, story);
+            Announce(a, ArtifactChange.Enshrined, null, story, village.Center);
+            CheckReturned(a, village.Id, null);
+        }
+
+        private void Leave(Artifact a, GridPoint at, bool buried, string story)
+        {
+            Release(a);
+            a.LeaveAt(at, buried, _sim.Clock.Tick, story);
+            Announce(a, buried ? ArtifactChange.Buried : ArtifactChange.Lost, null, story, at);
+        }
+
+        private void Release(Artifact a)
+        {
+            var holder = a.State == ArtifactState.Held ? _sim.FindCreature(a.HolderId) : null;
+            if (holder != null && holder.Treasure == a) holder.Treasure = null;
+        }
+
+        private void CheckReturned(Artifact a, int village, Creature? bearer)
+        {
+            if (a.ClaimantId == 0 || village != a.ClaimantId) return;
+            a.ClaimantId = 0;
+            a.AddFame(12f);
+            var home = _sim.Settlements.Get(village);
+            if (home == null) return;
+            string story = $"{a.Name} came home to {home.Name}";
+            a.Record(_sim.Clock.Tick, story);
+            Announce(a, ArtifactChange.Returned, bearer, story, home.Center);
+        }
+
+        /// <summary>A village has lost this to another, and will want it back.</summary>
+        private void Claim(Artifact a, int victimVillage, int takerVillage, float weight)
+        {
+            if (victimVillage == 0 || takerVillage == victimVillage) return;
+            if (a.ClaimantId == 0) a.ClaimantId = victimVillage;
+            if (takerVillage != 0) _sim.Diplomacy.Ledger.Between(victimVillage, takerVillage).Wrong(victimVillage, "the loss of " + a.Name, weight, _sim.Clock.Tick);
+        }
+
+        private void Announce(Artifact a, ArtifactChange change, Creature? bearer, string story, GridPoint at)
+            => _sim.Events.Publish(new ArtifactEvent(_sim.Clock.Tick, change, a, bearer, story, at));
+
+        private IEnumerable<Creature> Family(Creature c)
+        {
+            var children = c.Children.Select(id => _sim.Creatures.Get(id)).Where(k => k != null && k.IsAlive).Select(k => k!).OrderBy(k => k.BirthTick);
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            foreach (var k in children) if (k.IsAdult(_sim.Clock)) yield return k;
+            if (partner != null && partner.IsAlive) yield return partner;
+            foreach (var k in children) if (!k.IsAdult(_sim.Clock)) yield return k;
+        }
+
+        // ---------------- Making ----------------
+
+        private static ArtifactKind WeaponOf(Creature c)
+        {
+            switch (c.Calling)
+            {
+                case Calling.Ranger: return ArtifactKind.Bow;
+                case Calling.Rogue: return ArtifactKind.Dagger;
+                case Calling.Wizard: case Calling.Cleric: case Calling.Druid: case Calling.Necromancer: return ArtifactKind.Staff;
+                case Calling.Bard: return ArtifactKind.Harp;
+            }
+            switch (c.Species.Id)
+            {
+                case "dwarf": return ArtifactKind.Hammer;
+                case "orc": case "halforc": return ArtifactKind.Axe;
+                case "goblin": return ArtifactKind.Spear;
+                default: return ArtifactKind.Sword;
+            }
+        }
+
+        /// <summary>A weapon that did a great deed is given a name, and is an ordinary weapon no longer.</summary>
+        private void OnEpithet(EpithetEvent e)
+        {
+            var c = e.Creature;
+            if (!c.IsAlive || !c.Species.IsSapient || e.Epithet == "the Oathbreaker") return;
+            if (c.Treasure != null) { c.Treasure.AddFame(8f); c.Treasure.Record(e.Tick, $"its bearer, {c.FullName}, {Past(e.Reason)}"); return; }
+            if (Registry.All.Count >= MostArtifacts && !_rng.Chance(0.3f)) return;
+            string? foe = e.Epithet switch { "the Dragonslayer" => "dragon", "the Trollbane" => "troll", "the Wolfslayer" => "wolf", "Bearsbane" => "bear", _ => null };
+            // The first weapon to fell a troll is a wonder. The fifth is a weapon.
+            string? label = foe == null ? null : char.ToUpperInvariant(foe[0]) + foe.Substring(1);
+            int alike = label == null ? 0 : Registry.All.Count(a => a.Name.StartsWith(label, StringComparison.Ordinal));
+            if (!_rng.Chance((foe is "wolf" or "bear" ? 0.4f : 1f) / (1 + alike * 2))) return;
+            var kind = WeaponOf(c);
+            string noun = kind.ToString().ToLowerInvariant();
+            string name = foe != null && kind != ArtifactKind.Harp ? ArtifactNames.ForSlayer(foe, _rng, Registry.IsNameTaken) : ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
+            string story = $"{c.FullName} {Past(e.Reason)}, and named their {noun} {name}";
+            Make(name, kind, story, foe == "dragon" ? 3 : foe == "troll" || foe == null ? 2 : 1, c);
+        }
+
+        private static string Past(string reason) => reason.Replace("has slain", "slew").Replace("has devoured", "devoured");
+
+        private static string A(string noun) => ("aeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
+
+        private void Make(string name, ArtifactKind kind, string story, int quality, Creature owner)
+        {
+            var a = Registry.Create(name, kind, story, quality, _sim.Clock.Tick);
+            a.GiveTo(owner.Id, _sim.Clock.Tick, $"first borne by {owner.FullName}");
+            var spare = owner.Treasure;
+            owner.Treasure = a;
+            Announce(a, ArtifactChange.Made, owner, story, owner.Position);
+            if (spare != null) HandOn(spare, owner);
+        }
+
+        /// <summary>Once in a long while the best hands in a large village make something people will remember.</summary>
+        private void MaybeForge(Settlement s)
+        {
+            if (s.Population < SmallestWorkshop || Registry.All.Count >= MostArtifacts) return;
+            if (!_rng.Chance(s.SpeciesId == "dwarf" ? 0.006f : 0.003f)) return;
+            var smith = Residents(s).Where(c => c.IsAdult(_sim.Clock)).OrderByDescending(c => c.Skills.Bonus(Skill.Building, c.Abilities)).FirstOrDefault();
+            var leader = _sim.Creatures.Get(s.LeaderId);
+            if (smith == null) return;
+            var kind = (ArtifactKind)_rng.Next(Enum.GetValues(typeof(ArtifactKind)).Length);
+            string name = ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
+            int quality = 1 + (_rng.Chance(0.5f) ? 1 : 0) + (_rng.Chance(0.15f) ? 1 : 0);
+            // The proud keep their masterpiece. Others offer it to whoever leads them.
+            var owner = leader != null && leader != smith && leader.Treasure == null && smith.Personality.Altruism > 0.4f ? leader : smith;
+            string noun = name.EndsWith(kind.ToString()) ? "" : $", {A(kind.ToString().ToLowerInvariant())} of rare beauty";
+            string story = $"{smith.FullName} of {s.Name} made {name}{noun}{(owner != smith ? $", and gave it to {owner.FullName}" : "")}";
+            Make(name, kind, story, quality, owner);
+        }
+
+        // ---------------- Death ----------------
+
+        private void OnDied(CreatureDiedEvent e)
+        {
+            foreach (var a in Registry.HeldBy(e.Creature.Id)) PassFromTheDead(a, e.Creature, e.Killer);
+        }
+
+        private void PassFromTheDead(Artifact a, Creature dead, Creature? killer)
+        {
+            if (killer != null && killer.IsAlive && killer.Species.IsSapient)
+            {
+                bool hoard = !dead.Species.IsSapient;
+                Give(a, killer, hoard ? ArtifactChange.Found : ArtifactChange.Looted,
+                    hoard ? $"{killer.Label} took {a.Name} from the hoard of {dead.Label}" : $"{killer.Label} took {a.Name} from the body of {dead.Label}");
+                if (!hoard) { a.AddFame(6f); Claim(a, dead.SettlementId, killer.SettlementId, 20f); }
+                return;
+            }
+            if (killer != null && killer.IsAlive && killer.Species.Id == "dragon")
+            {
+                a.AddFame(10f);
+                Give(a, killer, ArtifactChange.Looted, $"the dragon {killer.Name} carried off {a.Name}, which had been {dead.Label}'s");
+                if (a.ClaimantId == 0) a.ClaimantId = dead.SettlementId;
+                return;
+            }
+
+            var village = _sim.Settlements.Get(dead.SettlementId);
+            if (!dead.Species.IsSapient || village == null || dead.Position.StepsTo(village.Center) > 14)
+            {
+                Leave(a, dead.Position, false, $"{a.Name} was lost in the wilds when {dead.Label} died");
+                return;
+            }
+
+            var heirs = Family(dead).ToList();
+            if (heirs.Count > 0 && !_rng.Chance(0.1f))
+            {
+                var heir = heirs.FirstOrDefault(h => h.Treasure == null) ?? heirs[0];
+                Give(a, heir, ArtifactChange.Inherited, $"{heir.Label} inherited {a.Name} from {dead.Label}");
+                Begrudge(a, heir, heirs, dead);
+            }
+            else if (_rng.Chance(0.5f)) Enshrine(a, village, $"{dead.Label} left {a.Name} to the people of {village.Name}");
+            else Leave(a, dead.Position, true, $"{dead.Label} was buried with {a.Name} near {village.Name}");
+        }
+
+        /// <summary>Brothers and sisters who were passed over do not always take it well.</summary>
+        private void Begrudge(Artifact a, Creature heir, List<Creature> heirs, Creature dead)
+        {
+            foreach (var rival in heirs)
+            {
+                if (rival == heir || rival.Id == dead.PartnerId || !rival.IsAdult(_sim.Clock) || rival.Personality.Altruism > 0.45f) continue;
+                rival.Relationships.Adjust(heir.Id, -60f, _sim.Clock.Tick);
+                _sim.Chronicle.Note(_sim.Clock.Tick, $"{rival.Label} believes {a.Name} should have been theirs, and will not forgive {heir.Label}.", 2, rival.Position);
+                return;
+            }
+        }
+
+        private void OnAbandoned(SettlementAbandonedEvent e)
+        {
+            foreach (var a in Registry.KeptBy(e.Settlement.Id)) Leave(a, e.Settlement.Center, false, $"{a.Name} was left behind in the ruins of {e.Settlement.Name}");
+            foreach (var a in Registry.All) if (a.ClaimantId == e.Settlement.Id) a.ClaimantId = 0;
+        }
+
+        // ---------------- War and politics ----------------
+
+        /// <summary>In time of war the village's treasure is put in the best hands.</summary>
+        private void ArmChampion(Settlement s)
+        {
+            var weapon = Registry.KeptBy(s.Id).Where(a => a.IsWeapon || a.Guard > 0).OrderByDescending(Worth).FirstOrDefault();
+            if (weapon == null) return;
+            var champion = _sim.Diplomacy.FightersOf(s.Id).Where(c => c.IsAlive && c.Treasure == null).OrderByDescending(c => c.CombatPower).FirstOrDefault();
+            if (champion != null) Give(weapon, champion, ArtifactChange.Given, $"{s.Name} put {weapon.Name} in the hands of {champion.Label} for the war");
+        }
+
+        private void OnBattle(BattleEvent e)
+        {
+            foreach (var id in e.Band.Members)
+                _sim.Creatures.Get(id)?.Treasure?.AddFame(e.AttackersWon ? 4f : 1f);
+            var captain = _sim.Creatures.Get(e.Band.CaptainId);
+            if (!e.AttackersWon || captain == null) return;
+
+            // Plunder: whatever the village kept, and now and then the treasure its leader failed to hide.
+            foreach (var a in Registry.KeptBy(e.Defender.Id)) Plunder(a, captain, e.Attacker, e.Defender);
+            var prize = _sim.Creatures.Get(e.Defender.LeaderId)?.Treasure;
+            if (prize != null && _rng.Chance(prize.ClaimantId == e.Attacker.Id ? 0.7f : 0.25f)) Plunder(prize, captain, e.Attacker, e.Defender);
+        }
+
+        private void Plunder(Artifact a, Creature captain, Settlement attacker, Settlement defender)
+        {
+            Give(a, captain, ArtifactChange.Looted, $"{captain.Label} of {attacker.Name} carried {a.Name} out of {defender.Name}");
+            a.AddFame(8f);
+            Claim(a, a.ClaimantId == 0 && VillageOf(a) == attacker.Id ? defender.Id : 0, attacker.Id, 20f);
+        }
+
+        /// <summary>The defeated give back what they once took.</summary>
+        private void OnPeace(PeaceEvent e)
+        {
+            if (e.Winner == null) return;
+            var loser = e.Winner == e.Attacker ? e.Defender : e.Attacker;
+            foreach (var a in Registry.All.Where(a => a.ClaimantId == e.Winner.Id && VillageOf(a) == loser.Id).ToList())
+            {
+                var leader = _sim.Creatures.Get(e.Winner.LeaderId);
+                string story = $"{loser.Name} gave up {a.Name} to {e.Winner.Name} as the price of peace";
+                if (leader != null && leader.Treasure == null) Give(a, leader, ArtifactChange.Given, story);
+                else Enshrine(a, e.Winner, story);
+            }
+        }
+
+        /// <summary>A treasure freely given is the best seal on an alliance.</summary>
+        private void OnPact(PactEvent e)
+        {
+            if (e.Change != PactChange.Allied || !_rng.Chance(0.5f)) return;
+            var gift = Registry.KeptBy(e.Actor.Id).FirstOrDefault();
+            var friend = _sim.Creatures.Get(e.Other.LeaderId);
+            if (gift == null || friend == null || friend.Treasure != null) return;
+            Give(gift, friend, ArtifactChange.Given, $"{e.Actor.Name} gave {gift.Name} to {friend.Label} of {e.Other.Name} to seal their alliance");
+            _sim.Diplomacy.Ledger.Between(e.Actor.Id, e.Other.Id).AdjustTrust(20f);
+        }
+
+        private void OnLeader(LeaderChangedEvent e)
+        {
+            var regalia = Registry.KeptBy(e.Settlement.Id).OrderByDescending(a => a.Kind == ArtifactKind.Crown).ThenByDescending(Worth).FirstOrDefault();
+            if (regalia != null && e.Leader.Treasure == null)
+                Give(regalia, e.Leader, ArtifactChange.Given, $"{e.Settlement.Name} gave {regalia.Name} to its new leader, {e.Leader.Label}");
+        }
+
+        /// <summary>Every year that a stolen treasure stays in foreign hands, the anger is renewed.</summary>
+        private void PressClaims()
+        {
+            foreach (var a in Registry.All)
+            {
+                int holder = VillageOf(a);
+                if (a.ClaimantId == 0 || holder == 0 || holder == a.ClaimantId) continue;
+                if (_sim.Settlements.Get(a.ClaimantId) == null || _sim.Diplomacy.Ledger.Find(a.ClaimantId, holder) == null) continue;
+                _sim.Diplomacy.Ledger.Between(a.ClaimantId, holder).Wrong(a.ClaimantId, "the loss of " + a.Name, 12f + a.Fame * 0.15f, _sim.Clock.Tick);
+            }
+        }
+
+        // ---------------- Finding and stealing ----------------
+
+        internal void DailyUpdate()
+        {
+            foreach (var s in _sim.Settlements.All.ToList()) MaybeForge(s);
+            foreach (var a in Registry.All.ToList())
+            {
+                if (a.State == ArtifactState.Lost || a.State == ArtifactState.Buried || IsHoarded(a)) MaybeInspireQuest(a);
+                else
+                {
+                    if (a.State == ArtifactState.Held) MaybeSteal(a);
+                    MaybePlanHeist(a);
+                }
+            }
+        }
+
+        private bool IsHoarded(Artifact a) => a.State == ArtifactState.Held && _sim.Creatures.Get(a.HolderId)?.Species.IsSapient == false;
+
+        /// <summary>Called every hour: people who pass a lost thing may pick it up.</summary>
+        internal void Update()
+        {
+            foreach (var a in Registry.All)
+            {
+                if (a.State != ArtifactState.Lost && a.State != ArtifactState.Buried) continue;
+                foreach (var c in _sim.Creatures.Near(a.RestingPlace, 1))
+                {
+                    if (!c.IsAlive || !c.Species.IsSapient || c.IsSleeping || !c.IsAdult(_sim.Clock)) continue;
+                    bool seeking = c.QuestArtifactId == a.Id;
+                    if (!seeking && c.Treasure != null) continue;
+                    if (a.State == ArtifactState.Buried ? !seeking : !seeking && !_rng.Chance(0.3f)) continue;
+                    PickUp(a, c, seeking);
+                    break;
+                }
+            }
+        }
+
+        private void PickUp(Artifact a, Creature c, bool seeking)
+        {
+            bool grave = a.State == ArtifactState.Buried;
+            string story = grave ? $"{c.Label} opened a grave and took {a.Name} from it"
+                : seeking ? $"{c.Label} found {a.Name} after a long search" : $"{c.Label} stumbled upon {a.Name}, long thought lost";
+            c.QuestArtifactId = 0;
+            if (seeking) { a.AddFame(10f); c.Renown += 5f; }
+            Give(a, c, ArtifactChange.Found, story);
+        }
+
+        /// <summary>A famous thing lies somewhere out there, and someone bold and curious cannot stop thinking about it.</summary>
+        private void MaybeInspireQuest(Artifact a)
+        {
+            if (!_rng.Chance(0.01f + a.Fame * 0.0004f) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
+            var at = PositionOf(a);
+            var guardian = IsHoarded(a) ? _sim.Creatures.Get(a.HolderId) : null;
+            int region = _sim.World.Map.RegionOf(at);
+            var hero = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.WarbandId == 0
+                    && c.QuestArtifactId == 0 && c.Pregnancy == null && c.HealthFraction > 0.8f && c.SettlementId != 0
+                    && c.Personality.Bravery + c.Personality.Curiosity > 1.1f && c.Position.StepsTo(at) <= 60
+                    && (guardian == null ? _sim.World.Map.RegionOf(c.Position) == region : c.Level >= 4)
+                    // Only the unscrupulous rob graves.
+                    && (a.State != ArtifactState.Buried || c.Personality.Altruism < 0.4f))
+                .OrderByDescending(c => c.Personality.Bravery + c.Personality.Curiosity + c.Level * 0.1f + (c.SettlementId == a.ClaimantId ? 0.5f : 0f)
+                    - c.Position.StepsTo(at) * 0.01f - (c.Treasure != null ? 0.5f : 0f)).FirstOrDefault();
+            if (hero == null) return;
+            hero.QuestArtifactId = a.Id;
+            hero.QuestUntil = _sim.Clock.Tick + 12 * _sim.Clock.TicksPerDay;
+            _sim.Events.Publish(new QuestBegunEvent(_sim.Clock.Tick, hero, a, guardian));
+        }
+
+        private void MaybeSteal(Artifact a)
+        {
+            if (!_rng.Chance(0.006f + a.Fame * 0.0001f)) return;
+            var owner = _sim.Creatures.Get(a.HolderId);
+            if (owner == null || !owner.Species.IsSapient) return;
+            var thief = _sim.Creatures.Near(owner.Position, 10, owner).Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsSleeping
+                    && c.Treasure == null && c.Personality.Altruism < (c.Calling == Calling.Rogue ? 0.45f : 0.3f) && !Disposition.IsKin(c, owner))
+                .OrderBy(c => c.Personality.Altruism).FirstOrDefault();
+            if (thief != null) TrySteal(a, thief, owner);
+        }
+
+        /// <summary>
+        /// A thief in another village hears of a famous thing and sets out to take it. If it was stolen from their own
+        /// people in the first place, they do not think of it as stealing.
+        /// </summary>
+        private void MaybePlanHeist(Artifact a)
+        {
+            int village = VillageOf(a);
+            bool claimed = a.ClaimantId != 0 && a.ClaimantId != village;
+            if (village == 0 || !_rng.Chance((claimed ? 0.008f : 0.002f) + a.Fame * 0.0001f)) return;
+            if (_sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
+            var at = PositionOf(a);
+            int region = _sim.World.Map.RegionOf(at);
+            var thief = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.Pregnancy == null
+                    && c.WarbandId == 0 && c.QuestArtifactId == 0 && c.HealthFraction > 0.8f && c.SettlementId != 0 && c.SettlementId != village && _sim.Clock.Tick >= c.NextHeistTick
+                    && c.Position.StepsTo(at) <= 45 && _sim.World.Map.RegionOf(c.Position) == region
+                    && (claimed && c.SettlementId == a.ClaimantId ? c.Personality.Bravery > 0.5f : c.Treasure == null && c.Personality.Altruism < 0.35f && c.Personality.Bravery > 0.4f)
+                    && _sim.Diplomacy.Ledger.PactBetween(c.SettlementId, village) != Pact.Alliance)
+                .OrderByDescending(c => (c.SettlementId == a.ClaimantId ? 5f : 0f) + c.Skills.Bonus(Skill.Stealth, c.Abilities) + (c.Calling == Calling.Rogue ? 3f : 0f)).FirstOrDefault();
+            if (thief == null) return;
+            thief.QuestArtifactId = a.Id;
+            thief.QuestIsHeist = true;
+            thief.QuestUntil = _sim.Clock.Tick + 10 * _sim.Clock.TicksPerDay;
+            _sim.Events.Publish(new HeistPlannedEvent(_sim.Clock.Tick, thief, a, _sim.Settlements.Get(village)!, claimed && thief.SettlementId == a.ClaimantId));
+        }
+
+        /// <summary>The thief has reached what they came for. One try, one way or the other.</summary>
+        internal void AttemptHeist(Creature thief, Artifact a)
+        {
+            thief.QuestArtifactId = 0;
+            thief.QuestIsHeist = false;
+            thief.NextHeistTick = _sim.Clock.Tick + 3 * _sim.Clock.TicksPerYear;
+            var owner = _sim.Creatures.Get(a.HolderId);
+            if (owner != null) { TrySteal(a, thief, owner); return; }
+            var village = _sim.Settlements.Get(a.KeeperId);
+            if (village == null) return;
+            if (Checks.Opposed(_rng, thief.Skills.Bonus(Skill.Stealth, thief.Abilities), _sim.Clock.Daylight > 0.3f ? 5 : 1))
+            {
+                bool returning = thief.SettlementId == a.ClaimantId;
+                a.AddFame(5f);
+                Give(a, thief, ArtifactChange.Stolen, $"{thief.Label} {(returning ? "took back" : "stole")} {a.Name} from the people of {village.Name}");
+                if (!returning) Claim(a, village.Id, thief.SettlementId, 20f);
+            }
+            else
+            {
+                _sim.Chronicle.Note(_sim.Clock.Tick, $"{thief.Label} was caught trying to steal {a.Name} from {village.Name}.", 2, village.Center);
+                _sim.Diplomacy.OnTheft(village.Id, thief);
+            }
+        }
+
+        private void TrySteal(Artifact a, Creature thief, Creature owner)
+        {
+            long now = _sim.Clock.Tick;
+            bool sameVillage = thief.SettlementId == owner.SettlementId, returning = a.ClaimantId != 0 && a.ClaimantId == thief.SettlementId;
+            int wits = owner.IsSleeping ? -4 : owner.Abilities.Modifier(Ability.Wisdom) + owner.ProficiencyBonus;
+            if (!Checks.Opposed(_rng, thief.Skills.Bonus(Skill.Stealth, thief.Abilities), wits))
+            {
+                owner.Relationships.Adjust(thief.Id, -60f, now);
+                _sim.Chronicle.Note(now, $"{owner.Label} caught {thief.Label} trying to steal {a.Name}.", 2, owner.Position);
+                if (!sameVillage) _sim.Diplomacy.OnTheft(owner.SettlementId, thief);
+                return;
+            }
+            owner.Relationships.Adjust(thief.Id, -90f, now);
+            a.AddFame(5f);
+            Give(a, thief, ArtifactChange.Stolen, $"{thief.Label} {(returning ? "took back" : "stole")} {a.Name} from {owner.Label}");
+            if (!sameVillage && !returning) Claim(a, owner.SettlementId, thief.SettlementId, 18f);
+        }
+
+        private IEnumerable<Creature> Residents(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.Species.IsSapient);
+    }
+}

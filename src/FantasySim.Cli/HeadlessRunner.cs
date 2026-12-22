@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using FantasySim.Simulation.Api;
 
 namespace FantasySim.Cli
@@ -41,10 +43,40 @@ namespace FantasySim.Cli
             if (end.Wars.Count > 0) Console.WriteLine("Wars:");
             foreach (var w in end.Wars)
                 Console.WriteLine($"  {w.AttackerName} against {w.DefenderName}, over {w.Cause}: {Outcome(w)} after {w.Years:0.0} years, {w.AttackerLosses + w.DefenderLosses} dead.");
+            if (end.Artifacts.Count > 0) Console.WriteLine("Treasures:");
+            foreach (var a in end.Artifacts)
+            {
+                Console.WriteLine($"  {Capital(a.Name)}");
+                foreach (var h in a.History) Console.WriteLine($"    Year {h.Year}: {h.Text}.");
+            }
+            if (end.Tales.Count > 0) Console.WriteLine("Tales:");
+            foreach (var t in end.Tales.Take(10)) Console.WriteLine($"  {t.Told}.{(t.Told == t.Truth ? "" : $" (In truth: {t.Truth}.)")}");
+            Console.WriteLine();
+            Console.WriteLine("The saga of this world");
+            foreach (var era in _sim.Saga.Tell())
+            {
+                Console.WriteLine();
+                Console.WriteLine($"  {Capital(era.ToString())}");
+                foreach (var row in Wrap(era.Tell(), 100)) Console.WriteLine("    " + row);
+            }
+            Console.WriteLine();
             var last = _sim.Census.Years.LastOrDefault();
             if (last != null && last.CausesOfDeath.Count > 0)
                 Console.WriteLine("Deaths last year: " + string.Join(", ", last.CausesOfDeath.OrderByDescending(k => k.Value).Take(8).Select(k => $"{k.Key} {k.Value}")));
             Console.WriteLine($"Total births {_sim.Census.TotalBirths}, deaths {_sim.Census.TotalDeaths}.");
+        }
+
+        private static string Capital(string s) => char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+        private static IEnumerable<string> Wrap(string text, int width)
+        {
+            var row = new StringBuilder();
+            foreach (var word in text.Split(' '))
+            {
+                if (row.Length + word.Length > width) { yield return row.ToString().TrimEnd(); row.Clear(); }
+                row.Append(word).Append(' ');
+            }
+            if (row.Length > 0) yield return row.ToString().TrimEnd();
         }
 
         private static string Outcome(WarSnapshot w) => w.Outcome switch

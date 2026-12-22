@@ -183,7 +183,7 @@ namespace FantasySim.Simulation.Social
             {
                 if (c.SettlementId != s.Id || !c.IsAdult(_sim.Clock)) continue;
                 float score = c.Renown + c.Level * 2f + c.Abilities.Modifier(Ability.Charisma) * 3f + c.AgeYears(_sim.Clock) * 0.05f
-                    + CultureSystem.Esteem(s, c);
+                    + CultureSystem.Esteem(s, c) + (c.Treasure?.Majesty ?? 0f);
                 if (c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear) score -= 15f;
                 if (score > bestScore) { bestScore = score; best = c; }
             }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Beliefs;
 using FantasySim.Diplomacy;
+using FantasySim.Legends;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
@@ -35,6 +36,10 @@ namespace FantasySim.Simulation.Api
         /// <summary>Every war, past and present, oldest first.</summary>
         public IReadOnlyList<WarSnapshot> Wars { get; private set; } = new List<WarSnapshot>();
         public IReadOnlyList<WarbandSnapshot> Warbands { get; private set; } = new List<WarbandSnapshot>();
+        /// <summary>Every named thing, wherever it is, most famous first.</summary>
+        public IReadOnlyList<ArtifactSnapshot> Artifacts { get; private set; } = new List<ArtifactSnapshot>();
+        /// <summary>The tales people tell, most loved first.</summary>
+        public IReadOnlyList<TaleSnapshot> Tales { get; private set; } = new List<TaleSnapshot>();
         public IReadOnlyDictionary<string, int> Population { get; private set; } = new Dictionary<string, int>();
         /// <summary>Per-tile data, row-major (index = y * Width + x). Only filled when requested.</summary>
         public IReadOnlyList<TileSnapshot>? Tiles { get; private set; }
@@ -81,6 +86,8 @@ namespace FantasySim.Simulation.Api
                 Wars = sim.Diplomacy.Ledger.History.Select(w => new WarSnapshot(w, sim.Settlements.Find(w.AttackerId)?.Name ?? "",
                     sim.Settlements.Find(w.DefenderId)?.Name ?? "", clock.TicksToYears((w.IsOver ? w.EndedTick : clock.Tick) - w.StartedTick))).ToList(),
                 Warbands = sim.War.Warbands.Select(b => new WarbandSnapshot(b, sim.FindCreature(b.CaptainId))).ToList(),
+                Artifacts = sim.Artifacts.Registry.All.OrderByDescending(a => a.Fame).Select(a => new ArtifactSnapshot(sim, a)).ToList(),
+                Tales = sim.Tales.Book.Tales.OrderByDescending(t => t.Fame).Select(t => new TaleSnapshot(t)).ToList(),
                 Population = sim.Census.CountsNow(),
             };
             if (includeTiles)
@@ -126,6 +133,10 @@ namespace FantasySim.Simulation.Api
         public int CultId { get; }
         /// <summary>The warband it is marching with, or 0.</summary>
         public int WarbandId { get; }
+        /// <summary>The named thing it carries, or 0.</summary>
+        public int ArtifactId { get; }
+        /// <summary>The artifact it is searching for or plotting to steal, or 0.</summary>
+        public int QuestArtifactId { get; }
         /// <summary>The customs this person actively keeps, in words.</summary>
         public IReadOnlyList<string> Customs { get; }
 
@@ -159,6 +170,8 @@ namespace FantasySim.Simulation.Api
             Devotion = c.Belief.Devotion;
             CultId = c.CultId;
             WarbandId = c.WarbandId;
+            ArtifactId = c.Treasure?.Id ?? 0;
+            QuestArtifactId = c.QuestArtifactId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
         }
 
@@ -342,6 +355,61 @@ namespace FantasySim.Simulation.Api
             Id = b.Id; WarId = b.War.Id; SettlementId = b.VillageId; TargetId = b.TargetId; CaptainId = b.CaptainId.Value;
             X = captain?.Position.X ?? 0; Y = captain?.Position.Y ?? 0; Phase = b.Phase.ToString();
             MemberIds = b.Members.Select(m => m.Value).ToList(); Loot = b.Loot;
+        }
+    }
+
+    public sealed class ArtifactSnapshot
+    {
+        public int Id { get; }
+        public string Name { get; }
+        public string Kind { get; }
+        /// <summary>1 (fine work) to 3 (a wonder).</summary>
+        public int Quality { get; }
+        public float Fame { get; }
+        /// <summary>"Held", "Enshrined", "Lost" or "Buried".</summary>
+        public string State { get; }
+        public int HolderId { get; }
+        public string? HolderName { get; }
+        /// <summary>The village it is in, or 0.</summary>
+        public int SettlementId { get; }
+        /// <summary>The village that wants it back, or 0.</summary>
+        public int ClaimantId { get; }
+        public int X { get; }
+        public int Y { get; }
+        /// <summary>Its story, one line per change of hands, oldest first.</summary>
+        public IReadOnlyList<ProvenanceSnapshot> History { get; }
+
+        internal ArtifactSnapshot(Simulation sim, Artifact a)
+        {
+            Id = a.Id; Name = a.Name; Kind = a.Kind.ToString(); Quality = a.Quality; Fame = a.Fame; State = a.State.ToString();
+            HolderId = a.HolderId.Value; HolderName = sim.FindCreature(a.HolderId)?.FullName; SettlementId = sim.Artifacts.VillageOf(a); ClaimantId = a.ClaimantId;
+            var p = sim.Artifacts.PositionOf(a);
+            X = p.X; Y = p.Y;
+            History = a.History.Select(h => new ProvenanceSnapshot((int)(h.Tick / sim.Clock.TicksPerYear) + 1, h.Text)).ToList();
+        }
+    }
+
+    public sealed class ProvenanceSnapshot
+    {
+        public int Year { get; }
+        public string Text { get; }
+        internal ProvenanceSnapshot(int year, string text) { Year = year; Text = text; }
+    }
+
+    public sealed class TaleSnapshot
+    {
+        public int Id { get; }
+        public int HeroId { get; }
+        /// <summary>What people say happened.</summary>
+        public string Told { get; }
+        /// <summary>What really happened.</summary>
+        public string Truth { get; }
+        public float Fame { get; }
+        public IReadOnlyList<int> KnownBy { get; }
+
+        internal TaleSnapshot(Tale t)
+        {
+            Id = t.Id; HeroId = t.HeroId.Value; Told = t.Told; Truth = t.Truth; Fame = t.Fame; KnownBy = t.KnownBy.OrderBy(k => k).ToList();
         }
     }
 

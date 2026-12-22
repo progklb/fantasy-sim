@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 (2026-12-22)
+
+Things get names, and deeds become stories.
+
+- **Artifacts.** Weapons earn names in great deeds, and master smiths make swords, crowns, harps and more. Each one keeps
+  its full history. They are inherited, looted, stolen, given to seal alliances, buried and lost. They help their bearer
+  in a fight and in winning the leadership of a village.
+- **Quests and thefts.** Bold people search for lost treasures and the unscrupulous open graves. Thieves plan raids on other
+  villages, and the robbed try to take their treasure back, by stealth or by war.
+- **Tales.** Great deeds are told in the evenings, spread between villages and grow with each telling. Newborns are
+  named after heroes. The simulation always knows what really happened.
+- **Sagas.** History is divided into named ages, each told in a paragraph. See `sim.Saga.Tell()`.
+- New standalone library `FantasySim.Legends`.
+- Snapshots include artifacts and tales. The live view has a lore page (`l`), and the headless report ends with the
+  treasures, the tales and the saga of the world.
+- Worlds from 0.3.0 seeds play out differently in this version.
+
 ## 0.3.0 (2026-12-22)
 
 Villages have neighbours, and neighbours have grudges.

@@ -48,7 +48,9 @@ namespace FantasySim.Legends
         }
 
         /// <summary>What really happened.</summary>
-        public string Truth => $"{Hero} {Phrase(TrueCount)}";
+        public string Truth => $"{Hero} {TruePhrase}";
+        /// <summary>The deed alone, without the hero's name.</summary>
+        public string TruePhrase => Phrase(TrueCount);
         /// <summary>What people say happened.</summary>
         public string Told => $"{Hero} {Phrase(ToldCount)}{(Flourish == null ? "" : " " + Flourish)}";
         public bool IsEmbellished => ToldCount != TrueCount || Flourish != null;
@@ -67,9 +69,9 @@ namespace FantasySim.Legends
             Tellings++;
             Fame = Math.Min(100f, Fame + 1f + 3f * skill);
             PeakFame = Math.Max(PeakFame, Fame);
-            if (!rng.Chance(0.06f + 0.12f * skill)) return;
-            if (TrueCount > 0 && ToldCount < 100 && (Flourish != null || rng.Chance(0.6f)))
-                ToldCount += Math.Max(1, (int)(ToldCount * rng.Range(0.3f, 1f)));
+            if (!rng.Chance(0.03f + 0.07f * skill)) return;
+            if (TrueCount > 0 && ToldCount < 25 && (Flourish != null || rng.Chance(0.6f)))
+                ToldCount += Math.Max(1, (int)(ToldCount * rng.Range(0.2f, 0.8f)));
             else if (Flourish == null) Flourish = rng.Pick(Flourishes);
         }
 

@@ -16,7 +16,7 @@ dotnet test
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
 `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
-loudest prayer, `?` help, `q` quit.
+loudest prayer, `l` lore (ages, treasures and tales), `?` help, `q` quit.
 
 ## Architecture
 
@@ -32,6 +32,7 @@ FantasySim.Genetics   Diploid genes with dominance modes, crossover, mutation, g
 FantasySim.Magic      Mana pools, spell definitions, spellbooks with cooldowns, casting rolls
 FantasySim.Beliefs    Customs, folk culture, personal faith, cults and prayers
 FantasySim.Diplomacy  Trust, grudges, pacts, wars and the judgement of rulers
+FantasySim.Legends    Named artifacts, tales that grow in the telling, history divided into ages
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
 FantasySim.Cli        Terminal front end (reads only the public snapshot API)
@@ -59,7 +60,7 @@ when critical. Warmth depends on felt temperature (weather, season, shelter, cam
 brave, is food known…) and the brain picks the best, with momentum to stop dithering and a cooldown after
 failure so nobody tries the impossible forever. Behaviours include forage, hunt, scavenge, drink, sleep,
 seek warmth, gather wood, build, store food, steal, socialise, court, share food, follow, flee, attack,
-heal, explore, cast spells, join a village, celebrate, pray, preach, desecrate shrines and march to war.
+heal, explore, cast spells, join a village, celebrate, pray, preach, desecrate shrines, march to war and go looking for lost treasures.
 
 **Society.** Creatures remember each other. Opinions rise through talk, gifts and shared danger and fall
 through theft and violence. Couples bond and set up home; homeless people build huts; huts cluster into
@@ -83,6 +84,12 @@ and hold grudges over killings, thefts, schisms and quarrels. Each leader weighs
 alliance, demand tribute, declare war or betray a friend. Allies are called to help, and not all of them come. At war,
 the ablest villagers muster behind a captain, march and raid. The defenders decide together whether to stand or
 run. Winners carry food home, wars end in truce or tribute, and tributaries nurse their anger until they dare refuse.
+
+**Legends and artifacts.** A weapon that does a great deed is given a name, and master smiths make things worth naming.
+Each one remembers every hand it passed through. Artifacts are inherited, looted from the dead, stolen, buried and lost.
+Bold people set out to find them, thieves plot to take them, and a village never forgets what was taken from it, so a lost
+sword can start a war. Great deeds become tales that spread between villages and grow in the telling, while the simulation
+keeps the truth. The `SagaKeeper` divides the whole history into named ages and tells each one in a paragraph.
 
 **Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.
@@ -116,6 +123,7 @@ void Update()                                          // e.g. a MonoBehaviour
 sim.Divine.Bless(id);  sim.Divine.Smite(id);  sim.Divine.Meteor(point);  sim.Divine.SendRain(48);
 sim.Divine.Bounty(7);  sim.Divine.Famine(14); sim.Divine.Spawn("unicorn", point, 2);
 foreach (var w in sim.Diplomacy.Ledger.Wars) { /* who is fighting, and why */ }
+foreach (var age in sim.Saga.Tell()) { /* age.Title, age.FromYear, age.Tell() */ }
 foreach (var p in sim.Religion.Prayers) { /* what people are asking you for */ }
 sim.Divine.Custom(s => /* anything */);
 ```

@@ -80,6 +80,11 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<PrayerEvent>(OnPrayer);
             bus.Subscribe<SchismEvent>(e => Note(e.Tick,
                 $"{e.People} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
+            bus.Subscribe<ArtifactEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Change == ArtifactChange.Given || e.Change == ArtifactChange.Enshrined ? 2 : 3, e.Location));
+            bus.Subscribe<QuestBegunEvent>(e => Note(e.Tick, $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position));
+            bus.Subscribe<HeistPlannedEvent>(e => Note(e.Tick, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}.", 2, e.Thief.Position));
+            bus.Subscribe<LegendBornEvent>(e => Note(e.Tick, $"The tale of how {e.Tale.Told} is now told in {e.Tale.KnownBy.Count} villages.", 3, null));
+            bus.Subscribe<TaleGrewEvent>(e => Note(e.Tick, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center));
             bus.Subscribe<PactEvent>(OnPact);
             bus.Subscribe<WarDeclaredEvent>(e => Note(e.Tick, e.War.WasBetrayal
                 ? $"{e.Leader.Label} of {e.Attacker.Name} betrayed {e.Defender.Name}, a sworn ally, over {e.War.Cause}. It is war."
@@ -116,8 +121,8 @@ namespace FantasySim.Simulation.History
             {
                 string parents = e.Father != null ? $"{e.Mother.Name} and {e.Father.Name}" : e.Mother.Name;
                 string kind = child.Species != e.Mother.Species ? $" a {child.Species.Name.ToLowerInvariant()}," : "";
-                string gift = child.IsGifted ? " The child bears the gift of magic." : "";
-                Note(e.Tick, $"{child.FullName},{kind} was born to {parents}{InPlace(e.Mother)}.{gift}", child.IsGifted ? 2 : 1, child.Position);
+                string gift = (child.Namesake != null ? $" They named the child after {child.Namesake}." : "") + (child.IsGifted ? " The child bears the gift of magic." : "");
+                Note(e.Tick, $"{child.FullName},{kind} was born to {parents}{InPlace(e.Mother)}.{gift}", child.IsGifted || child.Namesake != null ? 2 : 1, child.Position);
             }
             else if (IsRare(child.Species))
                 Note(e.Tick, $"A {child.Species.Name.ToLowerInvariant()} named {child.Name} was born to {e.Mother.Name}.", 3, child.Position);

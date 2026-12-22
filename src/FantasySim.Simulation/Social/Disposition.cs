@@ -129,6 +129,9 @@ namespace FantasySim.Simulation.Social
             float battle = sim.War.BattleHostility(self, other);
             if (battle > 0f) return battle;
 
+            // A quest ends at the beast that sits on the treasure.
+            if (self.QuestArtifactId != 0 && !other.Species.IsSapient && sim.Artifacts.Registry.Get(self.QuestArtifactId)?.HolderId == other.Id) return 0.9f;
+
             // Retaliation: they attacked me (or my kin) recently. A beast that has driven its attacker off lets it go.
             if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12)
             {

@@ -42,7 +42,7 @@ namespace FantasySim.Legends
             foreach (var e in Events)
             {
                 string lead = e.Year == year ? "" : parts.Count == 0 ? $"In year {e.Year}, " : e.Year == year + 1 ? "The next year, " : $"In year {e.Year}, ";
-                parts.Add(lead + e.Text);
+                parts.Add(lead.Length > 0 || e.Text.Length == 0 ? lead + e.Text : char.ToUpperInvariant(e.Text[0]) + e.Text.Substring(1));
                 year = e.Year;
             }
             return string.Join(" ", parts);

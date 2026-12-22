@@ -10,6 +10,7 @@ using FantasySim.Simulation.Divine;
 using FantasySim.Simulation.Engine;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.History;
+using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.World;
@@ -51,6 +52,12 @@ namespace FantasySim.Simulation
         public DiplomacySystem Diplomacy { get; }
         /// <summary>Warbands and battles.</summary>
         public WarSystem War { get; }
+        /// <summary>Named things and who has them.</summary>
+        public ArtifactSystem Artifacts { get; }
+        /// <summary>The stories people tell.</summary>
+        public TaleSystem Tales { get; }
+        /// <summary>The history of the world, told in ages.</summary>
+        public SagaKeeper Saga { get; }
         public Chronicle Chronicle { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
@@ -83,6 +90,9 @@ namespace FantasySim.Simulation
             Diplomacy = new DiplomacySystem(this, Rng.Fork(13));
             War = new WarSystem(this, Rng.Fork(14));
             Census = new Census(this);
+            Saga = new SagaKeeper(this);
+            Tales = new TaleSystem(this, Rng.Fork(15));
+            Artifacts = new ArtifactSystem(this, Rng.Fork(16));
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
             _lastYear = Clock.Year;
@@ -135,6 +145,7 @@ namespace FantasySim.Simulation
             FlushPending();
             UpdateCarcasses();
             War.Update();
+            Artifacts.Update();
 
             if (Clock.Hour == 0) DailyUpdate();
             CheckCalendar();
@@ -242,6 +253,8 @@ namespace FantasySim.Simulation
             Religion.DailyUpdate();
             Diplomacy.DailyUpdate();
             War.DailyUpdate();
+            Artifacts.DailyUpdate();
+            Tales.DailyUpdate();
             Population.DailyUpdate();
             Census.DailyUpdate();
             Divine.DailyUpdate();

@@ -26,7 +26,7 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help;
+        private bool _help, _lore;
 
         public LiveRunner(Simulation.Simulation sim)
         {
@@ -76,7 +76,8 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; break;
+                    case '?': _help = !_help; _lore = false; break;
+                    case 'l': _lore = !_lore; _help = false; break;
                     case 'f': FollowNext(c => c.Species.IsSapient); break;
                     case 'g': FollowNext(c => !c.Species.IsSapient && c.Species.Id != "rabbit"); break;
                     case 'b': if (target != null) { divine.Bless(target.Id); _status = $"You bless {target.FullName}."; } break;
@@ -172,6 +173,7 @@ namespace FantasySim.Cli
             {
                 p.AddRange(Options.Usage.Split('\n').SkipWhile(l => !l.StartsWith("Live")).Select(l => l.TrimEnd()));
             }
+            else if (_lore) AddLore(p, snap);
             else
             {
                 var c = snap.Creatures.FirstOrDefault(x => x.Id == _followed);
@@ -195,6 +197,8 @@ namespace FantasySim.Cli
             p.Add($"  HP {c.HitPoints:0}/{c.MaxHitPoints}  mana {c.Mana:0}");
             string[] abil = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
             p.Add("  " + string.Join(" ", c.Abilities.Select((v, i) => $"{abil[i]} {v}")));
+            var treasure = snap.Artifacts.FirstOrDefault(a => a.Id == c.ArtifactId && c.ArtifactId != 0);
+            if (treasure != null) p.Add($"  Carries {treasure.Name} ({treasure.Kind.ToLowerInvariant()}): {treasure.History[treasure.History.Count - 1].Text}");
             p.Add($"  Doing: {c.Activity}{(c.Behaviour != null ? $" ({c.Behaviour})" : "")}");
             var needs = c.Needs.Select(n => $"{n.Key,-7}{Bar(n.Value)}").ToList();
             for (int i = 0; i < needs.Count; i += 3)
@@ -218,6 +222,29 @@ namespace FantasySim.Cli
             }
             var partner = snap.Creatures.FirstOrDefault(x => x.Id == c.PartnerId && c.PartnerId != 0);
             if (partner != null) p.Add($"  Partner: {partner.Name}");
+        }
+
+        /// <summary>The current age, the famous things and the tales people tell.</summary>
+        private void AddLore(List<string> p, SimulationSnapshot snap)
+        {
+            var ages = _sim.Saga.Tell();
+            p.Add("Ages: " + string.Join(", ", ages.Skip(Math.Max(0, ages.Count - 3)).Select(e => e.ToString())));
+            p.Add("Treasures:");
+            foreach (var a in snap.Artifacts.Take(8))
+            {
+                string? village = snap.Settlements.FirstOrDefault(s => s.Id == a.SettlementId)?.Name;
+                string where = a.State switch
+                {
+                    "Held" => $"{a.HolderName}{(village == null ? "" : " of " + village)}",
+                    "Enshrined" => $"kept in {village}",
+                    "Buried" => "in a grave",
+                    _ => "lost",
+                };
+                string? claimant = snap.Settlements.FirstOrDefault(s => s.Id == a.ClaimantId)?.Name;
+                p.Add($"  {a.Name}: {where}{(claimant == null || a.ClaimantId == a.SettlementId ? "" : $", claimed by {claimant}")}");
+            }
+            p.Add("Tales:");
+            foreach (var t in snap.Tales.Take(6)) p.Add($"  {t.Told}{(t.Told == t.Truth ? "" : " (not quite true)")}");
         }
 
         /// <summary>How a village stands with its neighbours, in words. Uneventful relations are left out.</summary>

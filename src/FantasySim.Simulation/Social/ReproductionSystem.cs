@@ -137,6 +137,11 @@ namespace FantasySim.Simulation.Social
                     father.Relationships.GetOrCreate(child.Id, 55f).Bond = Bond.Kin;
                     child.Relationships.GetOrCreate(father.Id, 55f).Bond = Bond.Kin;
                 }
+                if (species.IsSapient && _sim.Tales.NamesakeFor(child) is Creature hero)
+                {
+                    child.Name = hero.Name;
+                    child.Namesake = hero.FullName;
+                }
                 _sim.Spawn(child);
                 _sim.Events.Publish(new CreatureBornEvent(now, child, mother, father));
             }
