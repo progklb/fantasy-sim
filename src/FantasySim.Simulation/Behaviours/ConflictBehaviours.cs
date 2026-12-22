@@ -101,7 +101,7 @@ namespace FantasySim.Simulation.Behaviours
                 h *= 1f - self.Position.StepsTo(o.Position) / (c.Senses.Radius + 4f);
                 if (h > _hostility) { _hostility = h; _enemy = o; }
             }
-            _inBattle = _enemy != null && self.SettlementId != 0 && c.Sim.War.BattleHostility(self, _enemy) > 0f;
+            _inBattle = _enemy != null && (self.SettlementId != 0 && c.Sim.War.BattleHostility(self, _enemy) > 0f || c.Sim.Bandits.FightHostility(self, _enemy) > 0f);
             _hostility = _inBattle ? Math.Max(0.7f, _hostility) : _hostility * (0.5f + self.Personality.Aggression * 0.5f);
             return _enemy != null && _hostility > 0.12f;
         }

@@ -66,28 +66,31 @@ namespace FantasySim.Simulation.Behaviours
         /// <summary>
         /// Spends this tick's movement points walking toward a target. Uses a greedy step when possible and
         /// falls back to A* around obstacles. Returns Arrived once within <paramref name="stopDistance"/>.
+        /// Travellers going <paramref name="byRoad"/> always plan the whole way, so they keep to roads where there are any.
         /// </summary>
-        public MoveResult MoveTowards(GridPoint target, int stopDistance = 0)
+        public MoveResult MoveTowards(GridPoint target, int stopDistance = 0, bool byRoad = false)
         {
             var c = Self;
             if (c.Position.StepsTo(target) <= stopDistance) return MoveResult.Arrived;
             int guard = 0;
             while (c.MovePoints > 0f && guard++ < 12)
             {
-                GridPoint? next = NextStep(target);
+                GridPoint? next = NextStep(target, byRoad);
                 if (next == null) return MoveResult.Blocked;
                 var tile = Map[next.Value];
-                float cost = CanFly ? 1f : TerrainInfo.MoveCost(tile.Terrain);
+                float cost = CanFly ? 1f : tile.MoveCost;
                 if (c.MovePoints < cost && c.MovePoints < c.Species.Speed) break;
                 c.MovePoints -= cost;
                 Sim.Creatures.Move(c, next.Value);
+                if (c.Species.IsSapient && !CanFly) tile.Tread(c.CaravanId != 0 ? 1f : 0.01f);
+                if (c.CaravanId != 0) Sim.Caravans.OnStep(c);
                 if (c.Path.Count > 0 && c.Path[0] == next.Value) c.Path.RemoveAt(0);
                 if (c.Position.StepsTo(target) <= stopDistance) return MoveResult.Arrived;
             }
             return MoveResult.Moving;
         }
 
-        private GridPoint? NextStep(GridPoint target)
+        private GridPoint? NextStep(GridPoint target, bool byRoad)
         {
             var c = Self;
             if (c.PathGoal != target) { c.Path.Clear(); c.PathGoal = target; }
@@ -107,7 +110,7 @@ namespace FantasySim.Simulation.Behaviours
             }
 
             var greedy = c.Position.StepTowards(target);
-            if (Map.InBounds(greedy) && CanEnter(Map[greedy]) && !(Map[greedy].Terrain == Terrain.ShallowWater && greedy != target && c.Position.StepsTo(target) > 2))
+            if (!byRoad && Map.InBounds(greedy) && CanEnter(Map[greedy]) && !(Map[greedy].Terrain == Terrain.ShallowWater && greedy != target && c.Position.StepsTo(target) > 2))
                 return greedy;
 
             var path = World.Pathfinder.FindPath(c.Position, target, t => CanEnter(t));
@@ -133,7 +136,7 @@ namespace FantasySim.Simulation.Behaviours
                     if (s > bestScore) { bestScore = s; best = n; }
                 }
                 if (best == c.Position) return;
-                float cost = CanFly ? 1f : TerrainInfo.MoveCost(Map[best].Terrain);
+                float cost = CanFly ? 1f : Map[best].MoveCost;
                 if (c.MovePoints < cost && c.MovePoints < c.Species.Speed) return;
                 c.MovePoints -= cost;
                 Sim.Creatures.Move(c, best);

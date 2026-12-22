@@ -26,7 +26,7 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help, _lore;
+        private bool _help, _lore, _trade;
 
         public LiveRunner(Simulation.Simulation sim)
         {
@@ -76,8 +76,9 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; _lore = false; break;
-                    case 'l': _lore = !_lore; _help = false; break;
+                    case '?': _help = !_help; _lore = _trade = false; break;
+                    case 'l': _lore = !_lore; _help = _trade = false; break;
+                    case 't': _trade = !_trade; _help = _lore = false; break;
                     case 'f': FollowNext(c => c.Species.IsSapient); break;
                     case 'g': FollowNext(c => !c.Species.IsSapient && c.Species.Id != "rabbit"); break;
                     case 'b': if (target != null) { divine.Bless(target.Id); _status = $"You bless {target.FullName}."; } break;
@@ -174,6 +175,7 @@ namespace FantasySim.Cli
                 p.AddRange(Options.Usage.Split('\n').SkipWhile(l => !l.StartsWith("Live")).Select(l => l.TrimEnd()));
             }
             else if (_lore) AddLore(p, snap);
+            else if (_trade) AddTrade(p, snap);
             else
             {
                 var c = snap.Creatures.FirstOrDefault(x => x.Id == _followed);
@@ -207,9 +209,12 @@ namespace FantasySim.Cli
             var village = snap.Settlements.FirstOrDefault(s => s.Id == c.SettlementId);
             if (village != null)
             {
-                p.Add($"  Lives in {village.Name}{(c.WarbandId != 0 ? ", away at war" : "")}");
+                p.Add($"  Lives in {village.Name}{(c.WarbandId != 0 ? ", away at war" : c.CaravanId != 0 ? ", away with a caravan" : "")}");
+                if (village.Economy?.Speciality != null) p.Add($"    known for its {(village.Economy.Speciality == "food" ? "fishing" : village.Economy.Speciality)}");
                 foreach (var line in Dealings(village, snap).Take(4)) p.Add("    " + line);
             }
+            var gang = snap.Gangs.FirstOrDefault(g => g.Id == c.GangId);
+            if (gang != null) p.Add($"  Robs caravans with {gang.Name}");
             if (c.IsSapient)
             {
                 var cult = snap.Cults.FirstOrDefault(k => k.Id == c.CultId);
@@ -245,6 +250,25 @@ namespace FantasySim.Cli
             }
             p.Add("Tales:");
             foreach (var t in snap.Tales.Take(6)) p.Add($"  {t.Told}{(t.Told == t.Truth ? "" : " (not quite true)")}");
+        }
+
+        /// <summary>What each village makes and lacks, who is on the road, and who is waiting for them there.</summary>
+        private static void AddTrade(List<string> p, SimulationSnapshot snap)
+        {
+            string Village(int id) => snap.Settlements.FirstOrDefault(s => s.Id == id)?.Name ?? "a ruined village";
+            p.Add("Prices (1.0 is normal):");
+            var goods = snap.Settlements.Select(s => s.Economy).FirstOrDefault(e => e != null)?.Goods.Select(g => g.Good).ToList() ?? new List<string>();
+            p.Add($"  {"",-14}" + string.Concat(goods.Select(g => $"{g,-8}")));
+            foreach (var s in snap.Settlements.Where(s => s.Economy != null && s.Population >= 5).OrderByDescending(s => s.Population).Take(7))
+                p.Add($"  {s.Name,-14}" + string.Concat(s.Economy!.Goods.Select(g => $"{g.Dearness:0.0}{(g.Good == s.Economy.Speciality ? "*" : ""),-5}")));
+            p.Add("  (* what a village is known for)");
+            p.Add($"On the road ({snap.Caravans.Count}):");
+            foreach (var c in snap.Caravans.Take(5))
+                p.Add($"  {Village(c.HomeId)} {(c.Phase == "Homebound" ? "back from" : "to")} {Village(c.HostId)}: {(c.Cargo.Count == 0 ? "empty-handed" : string.Join(", ", c.Cargo.Where(g => g.Value >= 0.5f).Select(g => $"{g.Value:0} {g.Key}")))}{(c.UnderAttack ? " [UNDER ATTACK]" : c.IsRelief ? " [gift]" : "")}");
+            p.Add("Routes:");
+            foreach (var r in snap.Routes.Take(6))
+                p.Add($"  {(r.Name == null ? "" : r.Name + ": ")}{Village(r.SettlementA)} - {Village(r.SettlementB)}, {r.Trips} trips{(r.Danger > 0.5f ? ", dangerous" : "")}");
+            foreach (var g in snap.Gangs) p.Add($"Robbers: {g.Name}, {g.MemberIds.Count} strong, led by {g.LeaderName}, {g.Robberies} robberies");
         }
 
         /// <summary>How a village stands with its neighbours, in words. Uneventful relations are left out.</summary>

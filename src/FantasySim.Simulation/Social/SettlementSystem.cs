@@ -205,7 +205,7 @@ namespace FantasySim.Simulation.Social
                 var tile = _sim.World.Map[st.Position];
                 if (tile.Plant == null || tile.Plant.Kind != PlantKind.Crops)
                     tile.SetPlant(new PlantPatch(PlantSpec.Of(PlantKind.Crops), 1f));
-                tile.Plant!.Grow(4f * (tile.Scorched > 0 ? 0f : 1f));
+                tile.Plant!.Grow(3.8f * (tile.Scorched > 0 ? 0f : 1f) * (_sim.Trade.Of(st.SettlementId)?.ToolBonus ?? 1f));
                 st.Repair(0.5f);
             }
         }

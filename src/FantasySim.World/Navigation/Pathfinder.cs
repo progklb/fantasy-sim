@@ -75,7 +75,7 @@ namespace FantasySim.World.Navigation
                         if (!canEnter(_map[new GridPoint(cp.X + d.X, cp.Y)]) && !canEnter(_map[new GridPoint(cp.X, cp.Y + d.Y)])) continue;
                     }
                     int ni = Index(np);
-                    float step = (d.X != 0 && d.Y != 0 ? 1.414f : 1f) * TerrainInfo.MoveCost(tile.Terrain);
+                    float step = (d.X != 0 && d.Y != 0 ? 1.414f : 1f) * tile.MoveCost;
                     float g = _gScore[current] + step;
                     if (_visitStamp[ni] == _stamp && g >= _gScore[ni]) continue;
                     _visitStamp[ni] = _stamp;

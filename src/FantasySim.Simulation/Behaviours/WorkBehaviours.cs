@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using FantasySim.AI;
 using FantasySim.Core;
+using FantasySim.Economy;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
@@ -19,7 +20,7 @@ namespace FantasySim.Simulation.Behaviours
         public static StructureKind? WantedProject(CreatureContext c)
         {
             var self = c.Self;
-            if (!self.Species.IsSapient || !c.IsAdult) return null;
+            if (!self.Species.IsSapient || !c.IsAdult || self.GangId != 0) return null;
             var home = c.Home;
             if (home == null)
             {
@@ -42,13 +43,20 @@ namespace FantasySim.Simulation.Behaviours
             var settlement = c.Sim.Settlements.Get(self.SettlementId);
             if (settlement != null)
             {
-                if (settlement.Population >= 8 && !settlement.Has(c.World, StructureKind.Longhouse) && self.Personality.Industry > 0.5f)
+                if (settlement.Population >= 12 && !IsPlanned(c, settlement, StructureKind.Longhouse) && self.Personality.Industry > 0.5f)
                     return StructureKind.Longhouse;
                 if ((self.Calling == Calling.Cleric || self.Calling == Calling.Druid || self.Belief.Worship > 0.35f) && self.Belief.Devotion > 0f && !settlement.Has(c.World, StructureKind.Shrine))
                     return StructureKind.Shrine;
                 if (settlement.Population >= 4 && !settlement.Has(c.World, StructureKind.Well)
                     && c.Map.FindNearest(settlement.Center, 4, t => TerrainInfo.IsDrinkable(t.Terrain)) == null)
                     return StructureKind.Well;
+                var economy = c.Sim.Trade.Of(settlement.Id);
+                if (economy != null && settlement.Population >= 8 && self.Personality.Industry > 0.5f)
+                {
+                    if (economy.Market.Mastery(StandardGoods.Tools) + economy.Market.Stock(StandardGoods.Ore) * 0.05f > 0.2f && !IsPlanned(c, settlement, StructureKind.Smithy))
+                        return StructureKind.Smithy;
+                    if (economy.CaravansHome > 0 && !IsPlanned(c, settlement, StructureKind.Market)) return StructureKind.Market;
+                }
             }
             if (self.Calling == Calling.Wizard && self.Level >= 3 &&
                 !c.World.Structures.All.Any(s => s.Kind == StructureKind.WizardTower && s.OwnerId == self.Id))
@@ -61,6 +69,10 @@ namespace FantasySim.Simulation.Behaviours
                 return StructureKind.Farm;
             return null;
         }
+
+        /// <summary>True if the village has one, finished or not.</summary>
+        private static bool IsPlanned(CreatureContext c, Settlement s, StructureKind kind)
+            => s.Has(c.World, kind) || c.World.Structures.Near(s.Center, SettlementSystem.Radius).Any(x => x.Kind == kind);
 
         public static GridPoint? ChooseSite(CreatureContext c, StructureKind kind)
         {
@@ -83,6 +95,8 @@ namespace FantasySim.Simulation.Behaviours
                 case StructureKind.Longhouse:
                 case StructureKind.Shrine:
                 case StructureKind.Well:
+                case StructureKind.Smithy:
+                case StructureKind.Market:
                     if (settlement != null) anchor = settlement.Center;
                     radius = 4;
                     break;
@@ -145,6 +159,16 @@ namespace FantasySim.Simulation.Behaviours
         protected override ActionStatus Run(CreatureContext c)
         {
             var self = c.Self;
+            // There may be a stack of it in the village already.
+            var village = c.Sim.Settlements.Get(self.SettlementId);
+            if (village != null && _tree == null && c.Sim.Trade.Of(village.Id)?.Market.Stock(StandardGoods.Timber) >= 2f && village.Center.StepsTo(self.Position) <= 15)
+            {
+                c.SetActivity("fetching timber from the store");
+                var s = c.MoveTowards(c.Sim.Trade.StoreOf(village), 1);
+                if (s != MoveResult.Arrived) return Moving(s);
+                self.Inventory.AddWood(c.Sim.Trade.Withdraw(village, StandardGoods.Timber, Math.Min(self.Inventory.FreeSpace, Math.Max(0f, WoodTarget(c) - self.Inventory.Wood))));
+                if (self.Inventory.Wood >= WoodTarget(c) || self.Inventory.FreeSpace < 0.5f) return ActionStatus.Succeeded;
+            }
             if (_tree == null || c.Map[_tree.Value].Timber < 1f)
             {
                 _tree = c.Locate(MemoryKind.Timber, t => t.Timber >= 1f && !t.IsBurning, c.Senses.Radius + 6);
@@ -153,7 +177,8 @@ namespace FantasySim.Simulation.Behaviours
             c.SetActivity("chopping wood");
             var r = c.MoveTowards(_tree.Value);
             if (r != MoveResult.Arrived) return Moving(r);
-            float amount = 1f + Math.Max(0, self.Abilities.Modifier(Ability.Strength)) * 0.25f;
+            c.Sim.Trade.Use(self, Trade.LandUse.Timber, _tree.Value);
+            float amount = (1f + Math.Max(0, self.Abilities.Modifier(Ability.Strength)) * 0.25f) * c.Sim.Trade.ToolBonus(self);
             self.Inventory.AddWood(c.Map[_tree.Value].HarvestTimber(amount));
             self.Needs[StandardNeeds.Rest].Satisfy(-0.01f);
             return self.Inventory.Wood >= WoodTarget(c) || self.Inventory.FreeSpace < 0.5f ? ActionStatus.Succeeded : ActionStatus.Running;
@@ -183,7 +208,7 @@ namespace FantasySim.Simulation.Behaviours
             if (_site != null) { _project = _site.Kind; return true; }
             _project = BuildPlanner.WantedProject(c);
             if (_project == null) return false;
-            return self.Inventory.Wood >= StructureSpec.Of(_project.Value).WoodCost;
+            return self.Inventory.Wood + SharedTimber(c, _project.Value) >= StructureSpec.Of(_project.Value).WoodCost;
         }
 
         protected override ActionStatus Run(CreatureContext c)
@@ -193,13 +218,14 @@ namespace FantasySim.Simulation.Behaviours
             {
                 if (_project == null) return ActionStatus.Failed;
                 var spec = StructureSpec.Of(_project.Value);
-                if (self.Inventory.Wood < spec.WoodCost) return ActionStatus.Failed;
+                if (self.Inventory.Wood + SharedTimber(c, _project.Value) < spec.WoodCost) return ActionStatus.Failed;
                 var pos = BuildPlanner.ChooseSite(c, _project.Value);
                 if (pos == null) return ActionStatus.Failed;
                 var r0 = c.MoveTowards(pos.Value);
                 if (r0 != MoveResult.Arrived) return Moving(r0);
                 if (!c.World.Structures.CanBuildAt(pos.Value)) return ActionStatus.Failed;
-                self.Inventory.TakeWood(spec.WoodCost);
+                float missing = spec.WoodCost - self.Inventory.TakeWood(spec.WoodCost);
+                if (missing > 0f) c.Sim.Trade.Withdraw(c.Sim.Settlements.Get(self.SettlementId)!, StandardGoods.Timber, missing);
                 _site = c.World.Structures.Add(new Structure(c.Sim.Ids.Next(), _project.Value, pos.Value, self.Id, c.Now));
                 if (_project == StructureKind.Hut && c.Home == null) self.HomeId = _site.Id;
             }
@@ -210,12 +236,19 @@ namespace FantasySim.Simulation.Behaviours
 
             float work = 1f + self.Skills.Rank(Skill.Building) * 0.2f + Math.Max(0, self.Abilities.Modifier(Ability.Intelligence)) * 0.1f
                        + Math.Max(0, self.Abilities.Modifier(Ability.Strength)) * 0.1f;
-            _site.AddWork(work);
+            _site.AddWork(work * c.Sim.Trade.ToolBonus(self));
             self.Skills.Practice(Skill.Building, 1f, self.Abilities);
             if (!_site.IsComplete) return TicksRunning > 10 ? ActionStatus.Succeeded : ActionStatus.Running;
 
             OnCompleted(c, _site);
             return ActionStatus.Succeeded;
+        }
+
+        /// <summary>Timber from the common store may go into buildings the whole village will use.</summary>
+        private static float SharedTimber(CreatureContext c, StructureKind kind)
+        {
+            if (kind == StructureKind.Hut || kind == StructureKind.Farm || kind == StructureKind.WizardTower) return 0f;
+            return c.Sim.Settlements.Get(c.Self.SettlementId) == null ? 0f : c.Sim.Trade.Of(c.Self.SettlementId)?.Market.Stock(StandardGoods.Timber) ?? 0f;
         }
 
         private static void OnCompleted(CreatureContext c, Structure s)

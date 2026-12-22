@@ -18,7 +18,11 @@ namespace FantasySim.World.Structures
         /// <summary>Tilled field that grows grain faster.</summary>
         Farm,
         /// <summary>Gives fresh water inside a village.</summary>
-        Well
+        Well,
+        /// <summary>Where ore becomes tools.</summary>
+        Smithy,
+        /// <summary>The village store, where caravans unload and goods are swapped.</summary>
+        Market
     }
 
     /// <summary>Static data for each structure kind.</summary>
@@ -55,6 +59,8 @@ namespace FantasySim.World.Structures
             new StructureSpec(StructureKind.Shrine, "shrine", 6, 30, 0f, 0, 0, 200, 0.2f, false, 0),
             new StructureSpec(StructureKind.Farm, "farm", 1, 10, 0f, 0, 0, 60, 0.5f, false, 0),
             new StructureSpec(StructureKind.Well, "well", 4, 30, 0f, 0, 0, 400, 0.1f, false, 0),
+            new StructureSpec(StructureKind.Smithy, "smithy", 10, 40, 10f, 0, 2, 200, 0.2f, true, 0),
+            new StructureSpec(StructureKind.Market, "market", 12, 40, 0f, 0, 0, 200, 0.2f, false, 0),
         };
 
         public static StructureSpec Of(StructureKind kind) => Specs[(int)kind];

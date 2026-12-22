@@ -93,6 +93,20 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<WarbandMarchedEvent>(e => Note(e.Tick, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} at the head of {e.Band.StartingSize - 1} fighters.", 2, e.From.Center));
             bus.Subscribe<BattleEvent>(OnBattle);
             bus.Subscribe<PeaceEvent>(OnPeace);
+            bus.Subscribe<QuarrelEvent>(e => Note(e.Tick, e.Cause == "withheld grain" ? e.Detail + "." : $"{e.A.Name} and {e.B.Name} quarrelled over {e.Cause}: {e.Detail}.", 2, e.Place));
+            bus.Subscribe<SpecialityEvent>(e => Note(e.Tick, $"{e.Settlement.Name} has become known for its {Ware(e.Good)}.", 2, e.Settlement.Center));
+            bus.Subscribe<ShortageEvent>(e => Note(e.Tick, $"{Capitalise(e.Good.Name)} {(IsPlural(e.Good) ? "are" : "is")} scarce in {e.Settlement.Name}, and worth {Times(e.Dearness)} the usual price.", 2, e.Settlement.Center));
+            bus.Subscribe<VeinExhaustedEvent>(e => Note(e.Tick, $"The miners of {e.Settlement.Name} have dug the last ore out of a vein that fed their forges.", 2, e.Place));
+            bus.Subscribe<CaravanDepartedEvent>(e => Note(e.Tick, e.Caravan.IsRelief
+                ? $"{e.Home.Name} sent food to its hungry neighbours in {e.Host.Name}, with {e.Master.Label} leading the way."
+                : $"{e.Master.Label} left {e.Home.Name} for {e.Host.Name} with a load of {List(e.Caravan.Plan.Exports)}.", e.Caravan.IsRelief ? 2 : 1, e.Home.Center));
+            bus.Subscribe<CaravanTradedEvent>(OnTraded);
+            bus.Subscribe<CaravanLostEvent>(e => Note(e.Tick, $"The caravan that left {e.Home.Name}{(e.Host == null ? "" : " for " + e.Host.Name)} never came home.", 3, e.Home.Center));
+            bus.Subscribe<RoadEvent>(OnRoad);
+            bus.Subscribe<GangFormedEvent>(e => Note(e.Tick, $"{e.Leader.Label} and {e.Gang.Members.Count - 1} others{(e.Origin == null ? "" : " turned their backs on " + e.Origin.Name + " and")} took to robbery {OnRoute(e.Route)}. They call themselves {e.Gang.Name}.", 3, e.Gang.Hideout));
+            bus.Subscribe<RobberyEvent>(OnRobbery);
+            bus.Subscribe<GangBrokenEvent>(e => Note(e.Tick, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
+                : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : 2, e.Gang.Hideout));
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 
@@ -206,6 +220,46 @@ namespace FantasySim.Simulation.History
             string terms = e.Winner == null ? "with nothing settled"
                 : $"with {e.Winner.Name} victorious{(e.WithTribute ? $" and {(e.Winner == e.Attacker ? e.Defender : e.Attacker).Name} paying tribute" : "")}";
             Note(e.Tick, $"{e.Attacker.Name} and {e.Defender.Name} made peace, {terms}. {toll}.", 3, e.Defender.Center);
+        }
+
+        private void OnTraded(CaravanTradedEvent e)
+        {
+            string home = e.Home.Name, host = e.Host.Name, given = List(e.Given), got = List(e.Received);
+            if (e.Caravan.IsRelief) Note(e.Tick, $"Food from {home} reached {host} in its hour of need. It will not be forgotten there.", 3, e.Host.Center);
+            else if (e.ShortChanged) Note(e.Tick, $"Traders from {home} brought {given} to {host} and were sent away with {(e.Received.Count == 0 ? "nothing" : "far less than it was worth")}.", 2, e.Host.Center);
+            else if (e.IsFirst) Note(e.Tick, $"The first caravan from {home} came to {host}, led by {e.Master.Label}. It swapped {given} for {got}.", 3, e.Host.Center);
+            else Note(e.Tick, $"{e.Master.Label} of {home} swapped {given} for {got} in {host}.", 1, e.Host.Center);
+        }
+
+        private void OnRoad(RoadEvent e)
+        {
+            string between = $"between {e.A?.Name ?? "a ruined village"} and {e.B?.Name ?? "a ruined village"}";
+            Note(e.Tick, e.Opened ? $"So many caravans have passed {between} that they have worn a road. People call it {e.Route.Name}."
+                : $"Nobody travels {e.Route.Name} {between} any more, and grass has grown over it.", 3, e.A?.Center);
+        }
+
+        private void OnRobbery(RobberyEvent e)
+        {
+            string gang = Capitalise(e.Gang.Name), where = OnRoute(e.Gang.Route), who = $"a caravan from {e.Home.Name}";
+            int dead = e.CaravanDead + e.BanditDead;
+            string cost = dead == 0 ? "" : $" {(dead == 1 ? "One person" : dead + " people")} died.";
+            if (!e.Fought) Note(e.Tick, $"{gang} stopped {who} {where} and took everything it carried. Nobody dared to resist.", 2, e.Place);
+            else if (e.Succeeded) Note(e.Tick, $"{gang} overpowered {who} {where} and made off with its goods.{cost}", 3, e.Place);
+            else Note(e.Tick, $"{Capitalise(who)} fought off {e.Gang.Name} {where}.{cost}", 3, e.Place);
+        }
+
+        private string OnRoute(Trade.TradeRoute r)
+            => "on " + (r.Name ?? $"the way between {_sim.Settlements.Find(r.A)?.Name} and {_sim.Settlements.Find(r.B)?.Name}");
+
+        private static string Ware(FantasySim.Economy.Good g) => g == FantasySim.Economy.StandardGoods.Food ? "fishing" : g.Name;
+        private static bool IsPlural(FantasySim.Economy.Good g) => g.Name.EndsWith("s");
+        private static string Times(float n) => n < 3.5f ? "three times" : n < 4.5f ? "four times" : "five times";
+
+        private static string List(IReadOnlyList<FantasySim.Economy.Lot> lots)
+        {
+            var names = lots.Select(l => l.Good.Name).Take(3).ToList();
+            if (names.Count == 0) return "nothing";
+            return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
         }
 
         private void OnRite(RiteHeldEvent e)

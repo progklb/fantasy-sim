@@ -37,7 +37,7 @@ namespace FantasySim.Simulation.Social
             {
                 if (!c.IsAlive || !c.Species.IsSapient) continue;
                 if (!c.IsAdult(_sim.Clock)) KeepWithFamily(c);
-                else if (c.SettlementId == 0 || _settlements.Get(c.SettlementId) == null) SeekVillage(c);
+                else if (c.GangId == 0 && (c.SettlementId == 0 || _settlements.Get(c.SettlementId) == null)) SeekVillage(c);
             }
             foreach (var s in _settlements.All.ToList())
             {

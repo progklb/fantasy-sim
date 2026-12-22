@@ -400,7 +400,7 @@ namespace FantasySim.Simulation.Lore
             var at = PositionOf(a);
             var guardian = IsHoarded(a) ? _sim.Creatures.Get(a.HolderId) : null;
             int region = _sim.World.Map.RegionOf(at);
-            var hero = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.WarbandId == 0
+            var hero = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.WarbandId == 0 && c.CaravanId == 0
                     && c.QuestArtifactId == 0 && c.Pregnancy == null && c.HealthFraction > 0.8f && c.SettlementId != 0
                     && c.Personality.Bravery + c.Personality.Curiosity > 1.1f && c.Position.StepsTo(at) <= 60
                     && (guardian == null ? _sim.World.Map.RegionOf(c.Position) == region : c.Level >= 4)
@@ -438,7 +438,7 @@ namespace FantasySim.Simulation.Lore
             var at = PositionOf(a);
             int region = _sim.World.Map.RegionOf(at);
             var thief = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.Pregnancy == null
-                    && c.WarbandId == 0 && c.QuestArtifactId == 0 && c.HealthFraction > 0.8f && c.SettlementId != 0 && c.SettlementId != village && _sim.Clock.Tick >= c.NextHeistTick
+                    && c.WarbandId == 0 && c.CaravanId == 0 && c.QuestArtifactId == 0 && c.HealthFraction > 0.8f && c.SettlementId != 0 && c.SettlementId != village && _sim.Clock.Tick >= c.NextHeistTick
                     && c.Position.StepsTo(at) <= 45 && _sim.World.Map.RegionOf(c.Position) == region
                     && (claimed && c.SettlementId == a.ClaimantId ? c.Personality.Bravery > 0.5f : c.Treasure == null && c.Personality.Altruism < 0.35f && c.Personality.Bravery > 0.4f)
                     && _sim.Diplomacy.Ledger.PactBetween(c.SettlementId, village) != Pact.Alliance)

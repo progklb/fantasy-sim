@@ -32,6 +32,9 @@ namespace FantasySim.Economy
             Gain = gain;
         }
 
+        /// <summary>Goods given away for nothing in return.</summary>
+        public static Bargain Gift(IEnumerable<Lot> goods) => new Bargain(goods, Array.Empty<Lot>(), 0f);
+
         public bool IsWorthwhile => Exports.Count > 0 && Imports.Count > 0 && Gain > 0f;
     }
 
@@ -42,7 +45,7 @@ namespace FantasySim.Economy
     public static class Barter
     {
         /// <summary>A good must be worth this many times more at the far end to be worth carrying.</summary>
-        public const float WorthCarrying = 1.3f;
+        public const float WorthCarrying = 1.25f;
 
         /// <summary>The best exchange that fits in the packs of a caravan travelling from one market to the other and back.</summary>
         public static Bargain Plan(Market home, Market host, float capacity, float unit = 0.5f)

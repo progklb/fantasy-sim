@@ -64,9 +64,17 @@ namespace FantasySim.Economy
         /// <summary>How well this community has learned to produce a good, 0..1.</summary>
         public float Mastery(Good good) => _mastery.TryGetValue(good, out var v) ? v : 0f;
 
-        /// <summary>Making things is how a community gets better at making them. Each unit teaches a little less.</summary>
-        public void Practise(Good good, float amount, float rate = 0.004f)
-            => _mastery[good] = Math.Min(1f, Mastery(good) + amount * rate * (1f - Mastery(good)));
+        /// <summary>
+        /// Making things is how a community gets better at making them. Each unit teaches a little less, and time spent on one
+        /// craft is time not spent on the others, so communities drift apart into specialists.
+        /// </summary>
+        public void Practise(Good good, float amount, float rate = 0.004f, float crowding = 0.35f)
+        {
+            float effort = Math.Max(0f, amount) * rate;
+            _mastery[good] = Math.Min(1f, Mastery(good) + effort * (1f - Mastery(good)));
+            foreach (var other in _goods)
+                if (other != good && _mastery.TryGetValue(other, out var v)) _mastery[other] = v * Math.Max(0f, 1f - effort * crowding);
+        }
 
         /// <summary>Crafts that are not kept up are slowly forgotten.</summary>
         public void Forget(float share)
@@ -74,17 +82,21 @@ namespace FantasySim.Economy
             foreach (var g in _goods) if (_mastery.TryGetValue(g, out var v)) _mastery[g] = v * (1f - share);
         }
 
-        /// <summary>The good this community is known for, once it is clearly better at one than at any other.</summary>
-        public Good? Speciality(float threshold = 0.35f, float lead = 1.25f)
+        /// <summary>
+        /// The good this community is known for: one it makes well, and clearly better than its neighbours do. Being good at
+        /// what everyone is good at makes nobody famous.
+        /// </summary>
+        public Good? Speciality(IReadOnlyCollection<Market> neighbours, float threshold = 0.35f, float lead = 0.15f)
         {
-            Good? best = null; float first = 0f, second = 0f;
+            Good? best = null; float bestLead = lead;
             foreach (var g in _goods)
             {
-                float m = Mastery(g);
-                if (m > first) { second = first; first = m; best = g; }
-                else if (m > second) second = m;
+                float mine = Mastery(g), theirs = 0f;
+                if (mine < threshold) continue;
+                foreach (var n in neighbours) theirs += n.Mastery(g) / neighbours.Count;
+                if (mine - theirs > bestLead) { bestLead = mine - theirs; best = g; }
             }
-            return first >= threshold && first >= second * lead ? best : null;
+            return best;
         }
     }
 }

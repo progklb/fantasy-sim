@@ -201,6 +201,16 @@ namespace FantasySim.Simulation.Species
                 ComfortMin = -200f, ComfortMax = 200f, InitialPopulation = 0
             }.WithTemperament(("aggression", 1f), ("bravery", 1f), ("sociability", 0f)));
 
+            // ---------------- What each race is good at ----------------
+            c["human"].WithAptitudes(("food", 1.1f), ("tools", 1.15f), ("timber", 1.1f));
+            c["elf"].WithAptitudes(("herbs", 1.7f), ("furs", 1.2f), ("timber", 0.6f), ("ore", 0.6f));
+            c["dwarf"].WithAptitudes(("ore", 1.7f), ("tools", 1.6f), ("food", 0.7f), ("herbs", 0.7f));
+            c["orc"].WithAptitudes(("furs", 1.4f), ("timber", 1.3f), ("ore", 1.1f), ("herbs", 0.7f));
+            c["halfling"].WithAptitudes(("food", 1.4f), ("herbs", 1.2f), ("ore", 0.6f));
+            c["goblin"].WithAptitudes(("ore", 1.2f), ("furs", 1.3f), ("tools", 0.8f));
+            c["halfelf"].WithAptitudes(("herbs", 1.3f), ("furs", 1.1f), ("tools", 1.1f));
+            c["halforc"].WithAptitudes(("furs", 1.2f), ("timber", 1.2f), ("tools", 1.1f));
+
             // ---------------- Interbreeding ----------------
             c.AddHybrid("human", "elf", "halfelf");
             c.AddHybrid("human", "orc", "halforc");
@@ -260,6 +270,12 @@ namespace FantasySim.Simulation.Species
         public static SpeciesDefinition WithTemperament(this SpeciesDefinition s, params (string gene, float value)[] values)
         {
             foreach (var (gene, value) in values) s.Temperament[gene] = value;
+            return s;
+        }
+
+        public static SpeciesDefinition WithAptitudes(this SpeciesDefinition s, params (string goodId, float value)[] values)
+        {
+            foreach (var (good, value) in values) s.Aptitudes[good] = value;
             return s;
         }
     }

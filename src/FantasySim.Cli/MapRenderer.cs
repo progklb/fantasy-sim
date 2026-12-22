@@ -30,6 +30,7 @@ namespace FantasySim.Cli
                     glyph[i] = PlantGlyph(t.Plant);
                     fg[i] = t.Plant == "Moonpetal" ? 159 : t.Plant == "Crops" ? 220 : 113;
                 }
+                if (t.IsRoad) { glyph[i] = '░'; fg[i] = 180; bg[i] = 137; }
                 if (t.Fire > 0.05f) { glyph[i] = '^'; fg[i] = 202; bg[i] = 52; }
                 if (night) bg[i] = Dim(bg[i]);
             }
@@ -47,6 +48,8 @@ namespace FantasySim.Cli
                 glyph[i] = c.Symbol;
                 fg[i] = CreatureColour(c);
                 if (c.WarbandId != 0) bg[i] = 88; // marching to war
+                else if (c.CaravanId != 0) bg[i] = 136; // on the road with goods
+                else if (c.GangId != 0) bg[i] = 53; // an outlaw
                 if (c.Id == followedId) bg[i] = 201;
             }
 
@@ -117,6 +120,8 @@ namespace FantasySim.Cli
                 case "Shrine": return '†';
                 case "Farm": return '#';
                 case "Well": return 'ʘ';
+                case "Smithy": return '¤';
+                case "Market": return '$';
                 default: return '□';
             }
         }

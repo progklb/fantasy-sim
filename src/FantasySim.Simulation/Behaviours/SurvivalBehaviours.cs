@@ -117,6 +117,7 @@ namespace FantasySim.Simulation.Behaviours
 
             var plant = c.Map[_target.Value].Plant!;
             float skill = 1f + self.Skills.Rank(Skill.Foraging) * 0.06f;
+            c.Sim.Trade.Use(self, Trade.LandUse.Forage, _target.Value);
             float bite = Math.Min(2f * self.Species.SizeFactor, plant.Biomass);
             float eaten = plant.Harvest(bite);
             self.Needs[StandardNeeds.Hunger].Satisfy(eaten * plant.Spec.Nutrition * skill / self.Species.SizeFactor);
@@ -196,7 +197,8 @@ namespace FantasySim.Simulation.Behaviours
                 return ActionStatus.Running;
             }
             var plant = c.Map[_target.Value].Plant!;
-            float skill = 1f + self.Skills.Rank(Skill.Foraging) * 0.06f;
+            float skill = (1f + self.Skills.Rank(Skill.Foraging) * 0.06f) * c.Sim.Trade.ToolBonus(self);
+            c.Sim.Trade.Use(self, Trade.LandUse.Forage, _target.Value);
             float taken = plant.Harvest(Math.Min(2f, plant.Biomass));
             if (plant.Spec.IsMagical) self.Inventory.AddHerbs(taken);
             else self.Inventory.AddFood(taken * plant.Spec.Nutrition * skill / 0.5f);
@@ -332,7 +334,11 @@ namespace FantasySim.Simulation.Behaviours
             if (r == MoveResult.Arrived || self.Position.StepsTo(_prey.Position) <= 1)
             {
                 c.Sim.Combat.Attack(self, _prey);
-                if (self.Species.IsSapient) self.Skills.Practice(Skill.Hunting, 2f, self.Abilities);
+                if (self.Species.IsSapient)
+                {
+                    self.Skills.Practice(Skill.Hunting, 2f, self.Abilities);
+                    c.Sim.Trade.Use(self, Trade.LandUse.Hunting, _prey.Position, 2f);
+                }
             }
             return _prey.IsAlive ? ActionStatus.Running : ActionStatus.Succeeded;
         }
@@ -375,6 +381,7 @@ namespace FantasySim.Simulation.Behaviours
             var r = c.MoveTowards(_water.Value, 1);
             if (r != MoveResult.Arrived) return Moving(r);
             c.SetActivity("drinking");
+            c.Sim.Trade.Use(c.Self, Trade.LandUse.Water, _water.Value, 0.5f);
             c.Self.Needs[StandardNeeds.Thirst].Satisfy(0.5f);
             c.Self.Memory.Remember(MemoryKind.Water, _water.Value, c.Now);
             return c.Satisfaction(StandardNeeds.Thirst) > 0.97f ? ActionStatus.Succeeded : ActionStatus.Running;

@@ -37,6 +37,22 @@ namespace FantasySim.Simulation.Lore
                 else if (e.Change == PactChange.AllyForsaken) Add(4f, $"{e.Actor.Name} left its ally {e.Other.Name} to fight alone.");
                 else if (e.Change == PactChange.TributeEnded) Add(3f, $"{e.Actor.Name} threw off the tribute of {e.Other.Name}.");
             });
+            bus.Subscribe<CaravanTradedEvent>(e =>
+            {
+                if (e.Caravan.IsRelief) Add(3f, $"{e.Home.Name} fed the starving people of {e.Host.Name}.");
+                else if (e.IsFirst) Add(1.5f, $"{e.Home.Name} and {e.Host.Name} began to trade.");
+            });
+            bus.Subscribe<RoadEvent>(e =>
+            {
+                if (e.Opened) Add(3f, $"caravans between {e.A?.Name} and {e.B?.Name} wore a road that people called {e.Route.Name}.", "the Age of " + e.Route.Name);
+                else Add(2f, $"{e.Route.Name} fell out of use.");
+            });
+            bus.Subscribe<GangFormedEvent>(e => Add(2.2f, $"{e.Leader.FullName} gathered a gang of robbers called {e.Gang.Name}."));
+            bus.Subscribe<GangBrokenEvent>(e =>
+            {
+                if (e.Beaten && e.Gang.Robberies > 0) Add(2.5f + e.Gang.Robberies * 0.5f, $"{e.Gang.Name} were beaten after {(e.Gang.Robberies == 1 ? "a single robbery" : e.Gang.Robberies + " robberies")}.", "the Days of " + e.Gang.Name);
+            });
+            bus.Subscribe<CaravanLostEvent>(e => Add(2f, $"a caravan from {e.Home.Name} vanished on the road."));
             bus.Subscribe<SettlementFoundedEvent>(e => Add(1f, $"{e.Settlement.Name} was founded."));
             bus.Subscribe<SettlementAbandonedEvent>(e =>
             {
@@ -83,6 +99,9 @@ namespace FantasySim.Simulation.Lore
             if (cause.StartsWith("the loss of ")) return "the War for " + cause.Substring(12);
             if (cause.StartsWith("the sack of ")) return cause.Substring(12) + "'s Revenge";
             if (cause.Contains("tribute")) return "the Tribute War";
+            if (cause == "insults to the gods") return "the War for the Gods";
+            int near = cause.IndexOf(" near "); // "the fishing waters near Oakreach"
+            if (near > 0) cause = cause.Substring(0, near);
             foreach (var article in new[] { "a ", "an ", "the " })
                 if (cause.StartsWith(article)) { cause = cause.Substring(article.Length); break; }
             return "the War of the " + string.Join(" ", cause.Split(' ').Select(w => w == "at" || w == "of" || w == "a" || w == "the" ? w : Capital(w)));

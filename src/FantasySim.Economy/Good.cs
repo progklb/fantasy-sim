@@ -30,7 +30,7 @@ namespace FantasySim.Economy
         public static readonly Good Food = new Good("food", "food", 1f);
         public static readonly Good Timber = new Good("timber", "timber", 0.9f);
         public static readonly Good Ore = new Good("ore", "iron ore", 1.8f);
-        public static readonly Good Tools = new Good("tools", "tools", 5f);
+        public static readonly Good Tools = new Good("tools", "tools", 7f);
         public static readonly Good Herbs = new Good("herbs", "healing herbs", 2.5f, 0.5f);
         public static readonly Good Furs = new Good("furs", "furs", 2.5f);
 

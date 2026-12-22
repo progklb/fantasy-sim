@@ -135,7 +135,7 @@ namespace FantasySim.Simulation.Social
             if (_lastMuster.TryGetValue(villageId, out var last) && _sim.Clock.Tick - last < _sim.Clock.TicksPerDay * 8) return;
             if (!_rng.Chance(chance)) return;
 
-            var fighters = _sim.Diplomacy.FightersOf(villageId).Where(c => c.IsAlive && c.WarbandId == 0
+            var fighters = _sim.Diplomacy.FightersOf(villageId).Where(c => c.IsAlive && c.WarbandId == 0 && c.CaravanId == 0
                     && c.Position.StepsTo(village.Center) <= 20 && c.Needs.Wellbeing > 0.4f)
                 .OrderByDescending(Mettle).ToList();
             int size = Math.Min(MaxBandSize, (int)Math.Ceiling(fighters.Count * 0.75f));

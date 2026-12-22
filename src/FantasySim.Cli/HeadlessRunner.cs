@@ -43,6 +43,15 @@ namespace FantasySim.Cli
             if (end.Wars.Count > 0) Console.WriteLine("Wars:");
             foreach (var w in end.Wars)
                 Console.WriteLine($"  {w.AttackerName} against {w.DefenderName}, over {w.Cause}: {Outcome(w)} after {w.Years:0.0} years, {w.AttackerLosses + w.DefenderLosses} dead.");
+            foreach (var s in end.Settlements.Where(s => s.Economy?.Speciality != null))
+                Console.WriteLine($"  {s.Name} is known for its {(s.Economy!.Speciality == "food" ? "fishing" : s.Economy.Speciality)}.");
+            if (end.Routes.Count > 0) Console.WriteLine("Trade routes:");
+            foreach (var r in end.Routes.Take(12))
+            {
+                string a = _sim.Settlements.Find(r.SettlementA)?.Name ?? "?", b = _sim.Settlements.Find(r.SettlementB)?.Name ?? "?";
+                Console.WriteLine($"  {(r.Name == null ? "" : Capital(r.Name) + ", ")}{a} to {b}: {r.Trips} caravans, mostly {r.MainGood}{(r.Name != null && !r.IsRoad ? " (overgrown)" : "")}.");
+            }
+            foreach (var g in end.Gangs) Console.WriteLine($"  {Capital(g.Name)}, led by {g.LeaderName}, still haunt the roads after {g.Robberies} robberies.");
             if (end.Artifacts.Count > 0) Console.WriteLine("Treasures:");
             foreach (var a in end.Artifacts)
             {

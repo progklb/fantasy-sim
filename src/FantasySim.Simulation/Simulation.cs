@@ -13,6 +13,7 @@ using FantasySim.Simulation.History;
 using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
+using FantasySim.Simulation.Trade;
 using FantasySim.World;
 using FantasySim.World.Map;
 
@@ -52,6 +53,12 @@ namespace FantasySim.Simulation
         public DiplomacySystem Diplomacy { get; }
         /// <summary>Warbands and battles.</summary>
         public WarSystem War { get; }
+        /// <summary>What villages make, store and need, and what it is worth there.</summary>
+        public TradeSystem Trade { get; }
+        /// <summary>Caravans, trade routes and roads.</summary>
+        public CaravanSystem Caravans { get; }
+        /// <summary>Robbers on the trade routes.</summary>
+        public BanditSystem Bandits { get; }
         /// <summary>Named things and who has them.</summary>
         public ArtifactSystem Artifacts { get; }
         /// <summary>The stories people tell.</summary>
@@ -89,6 +96,9 @@ namespace FantasySim.Simulation
             Religion = new ReligionSystem(this, Rng.Fork(12));
             Diplomacy = new DiplomacySystem(this, Rng.Fork(13));
             War = new WarSystem(this, Rng.Fork(14));
+            Trade = new TradeSystem(this, Rng.Fork(17));
+            Caravans = new CaravanSystem(this, Rng.Fork(18));
+            Bandits = new BanditSystem(this, Rng.Fork(19));
             Census = new Census(this);
             Saga = new SagaKeeper(this);
             Tales = new TaleSystem(this, Rng.Fork(15));
@@ -145,6 +155,8 @@ namespace FantasySim.Simulation
             FlushPending();
             UpdateCarcasses();
             War.Update();
+            Caravans.Update();
+            Bandits.Update();
             Artifacts.Update();
 
             if (Clock.Hour == 0) DailyUpdate();
@@ -182,6 +194,7 @@ namespace FantasySim.Simulation
             }
             // Dropped belongings
             c.Inventory.Clear();
+            c.Burden = null;
             Events.Publish(new CreatureDiedEvent(Clock.Tick, c, cause, killer));
         }
 
@@ -251,8 +264,11 @@ namespace FantasySim.Simulation
             Settlements.DailyUpdate();
             Culture.DailyUpdate();
             Religion.DailyUpdate();
+            Trade.DailyUpdate();
             Diplomacy.DailyUpdate();
             War.DailyUpdate();
+            Caravans.DailyUpdate();
+            Bandits.DailyUpdate();
             Artifacts.DailyUpdate();
             Tales.DailyUpdate();
             Population.DailyUpdate();

@@ -24,6 +24,23 @@ namespace FantasySim.World.Map
         public float Timber { get; internal set; }
         public const float MaxTimber = 20f;
 
+        /// <summary>Iron ore left in the ground. Once a vein is mined out it is gone for good.</summary>
+        public float Ore { get; internal set; }
+
+        /// <summary>Fish in the shallows (0..MaxFish). They return if the water is left alone for a while.</summary>
+        public float Fish { get; internal set; }
+        public const float MaxFish = 10f;
+
+        /// <summary>How well trodden the ground is. Traffic raises it, weather and weeds lower it.</summary>
+        public float Wear { get; internal set; }
+        public const float MaxWear = 60f, RoadWear = 14f;
+
+        /// <summary>A path walked so often that it has become a road.</summary>
+        public bool IsRoad => Wear >= RoadWear && !IsWater;
+
+        /// <summary>The effort of crossing this tile on foot (1 = open ground). Roads tame even rough country.</summary>
+        public float MoveCost => IsRoad ? 0.7f : TerrainInfo.MoveCost(Terrain);
+
         /// <summary>A natural cave mouth: dry, sheltered sleeping place.</summary>
         public bool IsCave { get; internal set; }
 
@@ -58,6 +75,27 @@ namespace FantasySim.World.Map
             float taken = amount < Timber ? amount : Timber;
             Timber -= taken;
             return taken;
+        }
+
+        public float HarvestOre(float amount)
+        {
+            float taken = amount < Ore ? amount : Ore;
+            Ore -= taken;
+            return taken;
+        }
+
+        public float HarvestFish(float amount)
+        {
+            float taken = amount < Fish ? amount : Fish;
+            Fish -= taken;
+            return taken;
+        }
+
+        /// <summary>Feet, hooves and wheels pass over the ground.</summary>
+        public void Tread(float amount)
+        {
+            if (IsWater) return;
+            Wear = Wear + amount > MaxWear ? MaxWear : Wear + amount;
         }
 
         public override string ToString() => $"{Terrain}{Position}";

@@ -6,6 +6,7 @@ using FantasySim.Legends;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
+using FantasySim.Simulation.Trade;
 
 namespace FantasySim.Simulation.Api
 {
@@ -36,6 +37,12 @@ namespace FantasySim.Simulation.Api
         /// <summary>Every war, past and present, oldest first.</summary>
         public IReadOnlyList<WarSnapshot> Wars { get; private set; } = new List<WarSnapshot>();
         public IReadOnlyList<WarbandSnapshot> Warbands { get; private set; } = new List<WarbandSnapshot>();
+        /// <summary>Caravans on the road right now.</summary>
+        public IReadOnlyList<CaravanSnapshot> Caravans { get; private set; } = new List<CaravanSnapshot>();
+        /// <summary>Every pair of villages that has traded, busiest first.</summary>
+        public IReadOnlyList<RouteSnapshot> Routes { get; private set; } = new List<RouteSnapshot>();
+        /// <summary>Bands of robbers at large.</summary>
+        public IReadOnlyList<GangSnapshot> Gangs { get; private set; } = new List<GangSnapshot>();
         /// <summary>Every named thing, wherever it is, most famous first.</summary>
         public IReadOnlyList<ArtifactSnapshot> Artifacts { get; private set; } = new List<ArtifactSnapshot>();
         /// <summary>The tales people tell, most loved first.</summary>
@@ -73,6 +80,7 @@ namespace FantasySim.Simulation.Api
                     Worship = s.Worship,
                     Defiance = s.Defiance,
                     Trouble = s.Trouble?.ToString(),
+                    Economy = sim.Trade.Of(s.Id) is VillageEconomy economy ? new EconomySnapshot(economy) : null,
                     Rite = s.Gathering != null && s.Gathering.IsOn(clock.Tick) ? s.Gathering.Rite.Subject : null,
                 }).ToList(),
                 Cults = sim.Religion.Cults.OrderByDescending(c => c.Members).Select(c => new CultSnapshot(c.Id, c.Name, c.Stance.ToString(),
@@ -86,6 +94,9 @@ namespace FantasySim.Simulation.Api
                 Wars = sim.Diplomacy.Ledger.History.Select(w => new WarSnapshot(w, sim.Settlements.Find(w.AttackerId)?.Name ?? "",
                     sim.Settlements.Find(w.DefenderId)?.Name ?? "", clock.TicksToYears((w.IsOver ? w.EndedTick : clock.Tick) - w.StartedTick))).ToList(),
                 Warbands = sim.War.Warbands.Select(b => new WarbandSnapshot(b, sim.FindCreature(b.CaptainId))).ToList(),
+                Caravans = sim.Caravans.Caravans.Select(c => new CaravanSnapshot(c, sim.FindCreature(c.MasterId))).ToList(),
+                Routes = sim.Caravans.Routes.Where(r => r.Trips > 0).OrderByDescending(r => r.Trips).Select(r => new RouteSnapshot(r)).ToList(),
+                Gangs = sim.Bandits.Gangs.Select(g => new GangSnapshot(g, sim.FindCreature(g.LeaderId))).ToList(),
                 Artifacts = sim.Artifacts.Registry.All.OrderByDescending(a => a.Fame).Select(a => new ArtifactSnapshot(sim, a)).ToList(),
                 Tales = sim.Tales.Book.Tales.OrderByDescending(t => t.Fame).Select(t => new TaleSnapshot(t)).ToList(),
                 Population = sim.Census.CountsNow(),
@@ -94,7 +105,8 @@ namespace FantasySim.Simulation.Api
             {
                 snap.Tiles = map.AllTiles.Select(t => new TileSnapshot(
                     t.Terrain.ToString(), t.Elevation, t.Moisture, sim.World.AmbientTemperature(t.Position, clock),
-                    t.Plant?.Kind.ToString(), t.Plant?.Fullness ?? 0f, t.Timber, t.Fire, t.IsCave, t.LeyEnergy)).ToList();
+                    t.Plant?.Kind.ToString(), t.Plant?.Fullness ?? 0f, t.Timber, t.Fire, t.IsCave, t.LeyEnergy)
+                    { Ore = t.Ore, Fish = t.Fish, IsRoad = t.IsRoad, Wear = t.Wear }).ToList();
             }
             return snap;
         }
@@ -133,6 +145,12 @@ namespace FantasySim.Simulation.Api
         public int CultId { get; }
         /// <summary>The warband it is marching with, or 0.</summary>
         public int WarbandId { get; }
+        /// <summary>The caravan it is travelling with, or 0.</summary>
+        public int CaravanId { get; }
+        /// <summary>The gang of robbers it belongs to, or 0.</summary>
+        public int GangId { get; }
+        /// <summary>The good it is carrying to the village store, or null.</summary>
+        public string? Burden { get; }
         /// <summary>The named thing it carries, or 0.</summary>
         public int ArtifactId { get; }
         /// <summary>The artifact it is searching for or plotting to steal, or 0.</summary>
@@ -170,6 +188,9 @@ namespace FantasySim.Simulation.Api
             Devotion = c.Belief.Devotion;
             CultId = c.CultId;
             WarbandId = c.WarbandId;
+            CaravanId = c.CaravanId;
+            GangId = c.GangId;
+            Burden = c.Burden?.Good.Id;
             ArtifactId = c.Treasure?.Id ?? 0;
             QuestArtifactId = c.QuestArtifactId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
@@ -220,6 +241,8 @@ namespace FantasySim.Simulation.Api
         public float Defiance { get; internal set; }
         /// <summary>What the village is suffering from, as a prayer kind (Food, Rain, Healing, Protection), or null.</summary>
         public string? Trouble { get; internal set; }
+        /// <summary>Its stores, prices and crafts, or null for a village founded today.</summary>
+        public EconomySnapshot? Economy { get; internal set; }
         /// <summary>The rite being held right now, or null.</summary>
         public string? Rite { get; internal set; }
 
@@ -358,6 +381,114 @@ namespace FantasySim.Simulation.Api
         }
     }
 
+    /// <summary>One good in a village's store.</summary>
+    public sealed class GoodSnapshot
+    {
+        public string Good { get; }
+        public string Name { get; }
+        public float Stock { get; }
+        /// <summary>What people would like to have in store.</summary>
+        public float Want { get; }
+        public float Price { get; }
+        /// <summary>The price as a multiple of normal: above 1 is dear, below 1 is cheap.</summary>
+        public float Dearness { get; }
+        /// <summary>0..1, how good the village is at producing it.</summary>
+        public float Mastery { get; }
+
+        internal GoodSnapshot(FantasySim.Economy.Market m, FantasySim.Economy.Good g)
+        {
+            Good = g.Id; Name = g.Name; Stock = m.Stock(g); Want = m.Want(g); Price = m.Price(g); Dearness = m.Dearness(g); Mastery = m.Mastery(g);
+        }
+    }
+
+    /// <summary>The working life of a village.</summary>
+    public sealed class EconomySnapshot
+    {
+        public IReadOnlyList<GoodSnapshot> Goods { get; }
+        /// <summary>The good it is known for, or null.</summary>
+        public string? Speciality { get; }
+        /// <summary>The work most worth doing today, best first: "Fishing", "Mining", "Smithing"...</summary>
+        public IReadOnlyList<string> Work { get; }
+        /// <summary>0..1, how well its people are equipped with tools and clothed in furs.</summary>
+        public float Outfitting { get; }
+        public float Clothing { get; }
+
+        internal EconomySnapshot(VillageEconomy v)
+        {
+            Goods = v.Market.Goods.Select(g => new GoodSnapshot(v.Market, g)).ToList();
+            Speciality = v.Speciality?.Id; Work = v.Jobs.Select(j => j.Info.Kind.ToString()).ToList();
+            Outfitting = v.Outfitting; Clothing = v.Clothing;
+        }
+    }
+
+    public sealed class CaravanSnapshot
+    {
+        public int Id { get; }
+        public int HomeId { get; }
+        public int HostId { get; }
+        public int MasterId { get; }
+        /// <summary>The master's position.</summary>
+        public int X { get; }
+        public int Y { get; }
+        /// <summary>"Loading", "Outbound", "Bartering" or "Homebound".</summary>
+        public string Phase { get; }
+        /// <summary>True if it carries food to a starving neighbour, for nothing in return.</summary>
+        public bool IsRelief { get; }
+        public bool UnderAttack { get; }
+        public IReadOnlyList<int> MemberIds { get; }
+        /// <summary>Units carried, by good id.</summary>
+        public IReadOnlyDictionary<string, float> Cargo { get; }
+
+        internal CaravanSnapshot(Caravan c, Creature? master)
+        {
+            Id = c.Id; HomeId = c.HomeId; HostId = c.HostId; MasterId = c.MasterId.Value; Phase = c.Phase.ToString();
+            X = master?.Position.X ?? 0; Y = master?.Position.Y ?? 0; IsRelief = c.IsRelief; UnderAttack = c.UnderAttack;
+            MemberIds = c.Members.Select(m => m.Value).ToList(); Cargo = c.Cargo.ToDictionary(k => k.Key.Id, k => k.Value);
+        }
+    }
+
+    public sealed class RouteSnapshot
+    {
+        public int SettlementA { get; }
+        public int SettlementB { get; }
+        public int Trips { get; }
+        /// <summary>The name of the road, once there is one.</summary>
+        public string? Name { get; }
+        public bool IsRoad { get; }
+        public float Danger { get; }
+        /// <summary>The good that makes up most of the trade.</summary>
+        public string? MainGood { get; }
+        /// <summary>The tiles it runs over, as x,y pairs.</summary>
+        public IReadOnlyList<(int X, int Y)> Tiles { get; }
+
+        internal RouteSnapshot(TradeRoute r)
+        {
+            SettlementA = r.A; SettlementB = r.B; Trips = r.Trips; Name = r.Name; IsRoad = r.IsRoad; Danger = r.Danger; MainGood = r.MainGood?.Id;
+            Tiles = r.Trail.Select(p => (p.X, p.Y)).ToList();
+        }
+    }
+
+    public sealed class GangSnapshot
+    {
+        public int Id { get; }
+        public string Name { get; }
+        public int LeaderId { get; }
+        public string? LeaderName { get; }
+        /// <summary>The village most of them came from, or 0.</summary>
+        public int OriginId { get; }
+        /// <summary>Where they hide.</summary>
+        public int X { get; }
+        public int Y { get; }
+        public int Robberies { get; }
+        public IReadOnlyList<int> MemberIds { get; }
+
+        internal GangSnapshot(Gang g, Creature? leader)
+        {
+            Id = g.Id; Name = g.Name; LeaderId = g.LeaderId.Value; LeaderName = leader?.FullName; OriginId = g.OriginId;
+            X = g.Hideout.X; Y = g.Hideout.Y; Robberies = g.Robberies; MemberIds = g.Members.Select(m => m.Value).ToList();
+        }
+    }
+
     public sealed class ArtifactSnapshot
     {
         public int Id { get; }
@@ -425,6 +556,13 @@ namespace FantasySim.Simulation.Api
         public float Fire { get; }
         public bool IsCave { get; }
         public float LeyEnergy { get; }
+        /// <summary>Iron ore left in the ground.</summary>
+        public float Ore { get; internal set; }
+        /// <summary>Fish in the shallows, 0..10.</summary>
+        public float Fish { get; internal set; }
+        /// <summary>True where feet have worn a road.</summary>
+        public bool IsRoad { get; internal set; }
+        public float Wear { get; internal set; }
 
         public TileSnapshot(string terrain, float elevation, float moisture, float temperature, string? plant,
             float plantFullness, float timber, float fire, bool isCave, float leyEnergy)

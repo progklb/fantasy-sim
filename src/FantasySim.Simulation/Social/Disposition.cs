@@ -34,6 +34,7 @@ namespace FantasySim.Simulation.Social
                                               (!a.LeaderId.IsNone && a.LeaderId == b.LeaderId);
             if (IsKin(a, b)) return true;
             if (a.SettlementId != 0 && a.SettlementId == b.SettlementId) return true;
+            if (a.GangId != 0 && a.GangId == b.GangId) return true;
             if (a.Species == b.Species && a.Species.Social == SocialStyle.Pack) return true;
             return a.Relationships.Opinion(b.Id) >= 40f;
         }
@@ -128,6 +129,8 @@ namespace FantasySim.Simulation.Social
             // War between villages.
             float battle = sim.War.BattleHostility(self, other);
             if (battle > 0f) return battle;
+            battle = sim.Bandits.FightHostility(self, other);
+            if (battle > 0f) return battle;
 
             // A quest ends at the beast that sits on the treasure.
             if (self.QuestArtifactId != 0 && !other.Species.IsSapient && sim.Artifacts.Registry.Get(self.QuestArtifactId)?.HolderId == other.Id) return 0.9f;
@@ -156,6 +159,8 @@ namespace FantasySim.Simulation.Social
                 // People respect their village's treaties, even with those they dislike.
                 var pact = sim.Diplomacy.Ledger.PactBetween(self.SettlementId, other.SettlementId);
                 if (pact == Pact.Alliance || pact == Pact.Truce) h *= 0.3f;
+                // Whoever comes to trade is left in peace.
+                if (self.CaravanId != 0 || other.CaravanId != 0) h *= 0.15f;
                 // Far more hostile to intruders near home.
                 var home = sim.World.Structures.Get(self.HomeId);
                 if (home != null && home.Position.StepsTo(other.Position) <= 8) h *= 2f;

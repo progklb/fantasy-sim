@@ -86,7 +86,7 @@ namespace FantasySim.Simulation.Engine
             var s = c.Species;
             float felt = world.FeltTemperature(c.Position, clock);
             float coldRes = (c.Genome.Get(Creatures.GeneKeys.ColdResistance) - 0.5f) * 10f;
-            float comfortMin = s.ComfortMin - coldRes;
+            float comfortMin = s.ComfortMin - coldRes - c.Clothing;
             bool adult = c.IsAdult(clock);
             bool infant = c.IsInfant(clock);
             bool hibernating = c.IsSleeping && s.Has(Trait.Hibernates) && clock.Season == Season.Winter;

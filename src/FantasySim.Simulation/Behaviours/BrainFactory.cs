@@ -38,6 +38,9 @@ namespace FantasySim.Simulation.Behaviours
             {
                 brain.Add(new JoinVillageBehaviour());
                 brain.Add(new WarbandBehaviour());
+                brain.Add(new CaravanBehaviour());
+                brain.Add(new BanditBehaviour());
+                brain.Add(new LabourBehaviour());
                 brain.Add(new QuestBehaviour());
                 brain.Add(new CelebrateBehaviour());
                 brain.Add(new PrayBehaviour());

@@ -20,6 +20,8 @@ namespace FantasySim.World.Generation
         public int RiverCount { get; set; } = 7;
         public float CaveChance { get; set; } = 0.08f;
         public float MoonpetalChance { get; set; } = 0.012f;
+        /// <summary>Iron ore veins for every hill tile.</summary>
+        public float OreVeinsPerHill { get; set; } = 0.05f;
         /// <summary>Scale of the noise; larger values give more, smaller continents.</summary>
         public float FeatureScale { get; set; } = 1f;
     }
@@ -61,6 +63,8 @@ namespace FantasySim.World.Generation
             CarveRivers(map, s, rng);
             PlaceCaves(map, s, rng);
             PlantFlora(map, s, rng);
+            BuryOre(map, s, rng);
+            foreach (var t in map.AllTiles) if (TerrainInfo.IsDrinkable(t.Terrain)) t.Fish = Tile.MaxFish;
             return map;
         }
 
@@ -133,6 +137,27 @@ namespace FantasySim.World.Generation
                     if (map.InBounds(n) && map[n].Terrain == Terrain.Mountain) { nearMountain = true; break; }
                 float chance = nearMountain ? s.CaveChance * 3f : s.CaveChance;
                 if (rng.Chance(chance)) t.IsCave = true;
+            }
+        }
+
+        /// <summary>Veins of iron ore run through the hills, richest where they meet the mountains.</summary>
+        private static void BuryOre(WorldMap map, WorldGenSettings s, Rng rng)
+        {
+            var hills = new List<Tile>();
+            foreach (var t in map.AllTiles) if (t.Terrain == Terrain.Hills) hills.Add(t);
+            if (hills.Count == 0) return;
+            int veins = Math.Max(1, (int)(hills.Count * s.OreVeinsPerHill));
+            for (int i = 0; i < veins; i++)
+            {
+                var heart = rng.Pick(hills).Position;
+                float richness = rng.Range(100f, 350f);
+                foreach (var t in map.TilesInRadius(heart, 1))
+                {
+                    if (t.Terrain != Terrain.Hills) continue;
+                    bool deep = false;
+                    foreach (var n in t.Position.Neighbours()) if (map.InBounds(n) && map[n].Terrain == Terrain.Mountain) deep = true;
+                    t.Ore += richness * (t.Position == heart ? 1f : rng.Range(0f, 0.5f)) * (deep ? 1.5f : 1f);
+                }
             }
         }
 

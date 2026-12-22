@@ -4,9 +4,12 @@ using System.Linq;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Diplomacy;
+using FantasySim.Economy;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Species;
+using FantasySim.Simulation.Trade;
+using FantasySim.World.Map;
 using FantasySim.World.Structures;
 
 namespace FantasySim.Simulation.Social
@@ -75,7 +78,7 @@ namespace FantasySim.Simulation.Social
         }
 
         /// <summary>How these two villages would feel about each other if nothing had ever happened between them.</summary>
-        private float NaturalTrust(Settlement a, Settlement b)
+        internal float NaturalTrust(Settlement a, Settlement b)
         {
             var sa = _sim.Species.TryGet(a.SpeciesId); var sb = _sim.Species.TryGet(b.SpeciesId);
             float trust = sa == null || sb == null ? 0f : _sim.Species.Relation(sa, sb) * 45f;
@@ -90,28 +93,78 @@ namespace FantasySim.Simulation.Social
 
         private bool Resents(Settlement s, Settlement other) => Ledger.Find(s.Id, other.Id)?.Grudge(s.Id) > 25f;
 
-        private static readonly string[] Quarrels =
+        internal void OnGrainWithheld(Settlement hungry, Settlement hoarder)
         {
-            "the hunting grounds", "a disputed boundary", "an insult at a feast", "the best fishing water", "a broken promise", "felled trees", "a poisoned well",
-        };
+            var r = Ledger.Between(hungry.Id, hoarder.Id);
+            if (r.GrievancesOf(hungry.Id).Any(g => g.Reason == "withheld grain")) return;
+            r.Wrong(hungry.Id, "withheld grain", 14f, _sim.Clock.Tick);
+            _sim.Events.Publish(new QuarrelEvent(_sim.Clock.Tick, hungry, hoarder, "withheld grain",
+                $"{hungry.Name} is starving, and {hoarder.Name} will not share its full larders", hungry.Center));
+        }
 
-        /// <summary>Villages that dislike each other and live close by find things to quarrel about.</summary>
-        private void MaybeQuarrel(Settlement a, Settlement b)
+        /// <summary>
+        /// Villages quarrel over real things: land and water that both live from, or what each says about the other's gods.
+        /// The more they get in each other's way and the less they like each other, the sooner it comes to words.
+        /// </summary>
+        private void MaybeQuarrel(Settlement a, Settlement b, List<SharedGround>? shared)
         {
             var r = Ledger.Between(a.Id, b.Id);
-            if (r.Pact != Pact.None && r.Pact != Pact.Tribute || r.Trust > 5f) return;
+            if (r.Pact == Pact.War || r.Pact == Pact.Truce) return;
             if (_lastQuarrel.TryGetValue(r, out var last) && _sim.Clock.Tick - last < _sim.Clock.TicksPerYear) return;
             var la = LeaderOf(a); var lb = LeaderOf(b);
             if (la == null || lb == null) return;
-            float nearness = Math.Max(0.2f, 1f - a.Center.StepsTo(b.Center) / (float)ContactRange);
-            float heat = (5f - r.Trust) / 60f * nearness * (la.Personality.Aggression + lb.Personality.Aggression);
-            if (!_rng.Chance(0.035f * heat)) return;
+
+            float friction = 0f; SharedGround worst = new SharedGround(LandUse.Forage, a.Center, 0f); float worstWeight = 0f;
+            if (shared != null)
+                foreach (var g in shared)
+                {
+                    float w = Math.Min(6f, g.Overlap) * LandUse.Worth(g.Use) * Strain(g);
+                    friction += w;
+                    if (w > worstWeight) { worstWeight = w; worst = g; }
+                }
+            bool blasphemy = a.Worship > 0.25f && b.Defiance > 0.2f || b.Worship > 0.25f && a.Defiance > 0.2f;
+            if (blasphemy) friction += 4f;
+            if (friction < 1.5f) return;
+
+            float temper = la.Personality.Aggression + lb.Personality.Aggression;
+            float coolness = MathUtil.Clamp((45f - r.Trust) / 60f, 0.05f, 1.6f) * (r.Pact == Pact.Alliance ? 0.4f : 1f);
+            if (!_rng.Chance(0.05f * Math.Min(1.5f, friction / 10f) * temper * coolness)) return;
             _lastQuarrel[r] = _sim.Clock.Tick;
-            string cause = _rng.Pick(Quarrels);
-            float weight = _rng.Range(12f, 28f);
+
+            string cause, detail; var place = a.Center;
+            if (blasphemy && worstWeight < 4f)
+            {
+                var devout = a.Worship > 0.25f && b.Defiance > 0.2f ? a : b;
+                cause = "insults to the gods";
+                detail = $"{devout.Name} prays, and {(devout == a ? b : a).Name} mocks it";
+            }
+            else
+            {
+                place = worst.Place;
+                var near = a.Center.StepsTo(place) <= b.Center.StepsTo(place) ? a : b;
+                cause = $"{LandUse.PlaceName(worst.Use)} near {near.Name}";
+                detail = $"both villages {LandUse.Verb(worst.Use)} there";
+            }
+            float weight = 10f + Math.Min(16f, friction * 0.8f);
             r.Wrong(a.Id, cause, weight * (0.5f + la.Personality.Aggression), _sim.Clock.Tick);
             r.Wrong(b.Id, cause, weight * (0.5f + lb.Personality.Aggression), _sim.Clock.Tick);
-            _sim.Chronicle.Note(_sim.Clock.Tick, $"{a.Name} and {b.Name} quarrelled over {cause}.", 2, a.Center);
+            _sim.Events.Publish(new QuarrelEvent(_sim.Clock.Tick, a, b, cause, detail, place));
+        }
+
+        /// <summary>Sharing plenty is easy. Sharing what is running out is not: 0.5 (plenty) .. 1.5 (nearly gone).</summary>
+        private float Strain(SharedGround g)
+        {
+            float left = 0.5f; int n = 0; float sum = 0f;
+            foreach (var t in _sim.World.Map.TilesInRadius(g.Place, 1))
+                switch (g.Use)
+                {
+                    case LandUse.Fishing when TerrainInfo.IsDrinkable(t.Terrain): sum += t.Fish / Tile.MaxFish; n++; break;
+                    case LandUse.Timber when TerrainInfo.HasTimber(t.Terrain): sum += t.Timber / Tile.MaxTimber; n++; break;
+                    case LandUse.Forage when t.Plant != null && !t.Plant.Spec.GrazersOnly: sum += t.Plant.Fullness; n++; break;
+                    case LandUse.Mining when t.Ore > 0f: sum += Math.Min(1f, t.Ore / 80f); n++; break;
+                }
+            if (n > 0) left = sum / n;
+            return 1.5f - left;
         }
 
         // ---------------- Strength ----------------
@@ -119,6 +172,11 @@ namespace FantasySim.Simulation.Social
         /// <summary>Those able to fight for a village today.</summary>
         internal IReadOnlyList<Creature> FightersOf(int villageId)
             => _fighters.TryGetValue(villageId, out var list) ? list : (IReadOnlyList<Creature>)Array.Empty<Creature>();
+
+        /// <summary>Grown villagers fit to work or travel, whether or not they could be spared for a fight.</summary>
+        internal IEnumerable<Creature> AbleBodied(int villageId)
+            => _sim.Creatures.All.Where(c => c.SettlementId == villageId && c.IsAlive && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock)
+                && c.Pregnancy == null && c.HealthFraction > 0.6f && !c.Status.Has(StatusKind.Diseased));
 
         private void CountFighters()
         {
@@ -161,12 +219,14 @@ namespace FantasySim.Simulation.Social
             CountFighters();
             Ledger.Age(_sim.Clock.Tick, 0.004f);
             var powers = _sim.Settlements.All.Where(s => s.Population >= SmallestPower).ToList();
+            var overlaps = _sim.Trade.Commons.Overlaps();
             for (int i = 0; i < powers.Count; i++)
                 for (int j = i + 1; j < powers.Count; j++)
                 {
                     if (!InContact(powers[i], powers[j])) continue;
                     Ledger.Between(powers[i].Id, powers[j].Id).Settle(NaturalTrust(powers[i], powers[j]), 0.012f);
-                    MaybeQuarrel(powers[i], powers[j]);
+                    var pair = (Math.Min(powers[i].Id, powers[j].Id), Math.Max(powers[i].Id, powers[j].Id));
+                    MaybeQuarrel(powers[i], powers[j], overlaps.TryGetValue(pair, out var shared) ? shared : null);
                 }
 
             foreach (var war in Ledger.Wars.ToList()) ConsiderPeace(war);
@@ -174,7 +234,7 @@ namespace FantasySim.Simulation.Social
                 if (_rng.Chance(0.5f)) Govern(s, powers);
         }
 
-        private bool InContact(Settlement a, Settlement b)
+        internal bool InContact(Settlement a, Settlement b)
             => a.Center.StepsTo(b.Center) <= ContactRange && _sim.World.Map.RegionOf(a.Center) == _sim.World.Map.RegionOf(b.Center);
 
         private void Govern(Settlement s, List<Settlement> powers)

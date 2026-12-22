@@ -50,6 +50,7 @@ Live mode keys:
   b bless        s smite      c curse          p plague    (on the followed creature)
   r rain         o bounty     m famine         w wildfire  x meteor on the largest village
   u summon a unicorn          d raise skeletons            q quit
-  a answer the loudest prayer l lore: ages, treasures and tales";
+  a answer the loudest prayer l lore: ages, treasures and tales
+  t trade: prices, caravans, roads and robbers";
     }
 }

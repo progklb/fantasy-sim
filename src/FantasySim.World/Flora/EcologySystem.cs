@@ -36,6 +36,9 @@ namespace FantasySim.World.Flora
 
         public float SeedDispersalChancePerDay { get; set; } = 0.04f;
 
+        /// <summary>How quickly fished-out shallows recover.</summary>
+        public float FishReturningPerDay { get; set; } = 0.6f;
+
         public int BurningTiles => _burningTiles;
 
         public EcologySystem(WorldMap map, Rng rng)
@@ -54,7 +57,13 @@ namespace FantasySim.World.Flora
 
             foreach (var t in _map.AllTiles)
             {
-                if (t.IsWater) continue;
+                if (t.IsWater)
+                {
+                    if (t.Fish < Tile.MaxFish && TerrainInfo.IsDrinkable(t.Terrain))
+                        t.Fish = Math.Min(Tile.MaxFish, t.Fish + FishReturningPerDay / 24f * (isWinter ? 0.4f : 1f));
+                    continue;
+                }
+                if (t.Wear > 0f) t.Wear = Math.Max(0f, t.Wear * (1f - 0.008f / 24f) - 0.03f / 24f);
 
                 // Moisture: rain wets, sun dries, water-adjacent tiles stay damp.
                 float evaporation = 0.004f * (weather.Current == WeatherKind.Heatwave ? 3f : 1f);

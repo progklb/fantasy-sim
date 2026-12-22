@@ -69,6 +69,13 @@ namespace FantasySim.Simulation.Creatures
         public StatusEffects Status { get; } = new StatusEffects();
         public Inventory Inventory { get; } = new Inventory();
 
+        /// <summary>Goods it is bringing to the village store, if any.</summary>
+        public FantasySim.Economy.Lot? Burden { get; internal set; }
+        /// <summary>1 if its village can equip it with decent iron, else 0.</summary>
+        public int Arms { get; internal set; }
+        /// <summary>°C of cold kept out by furs from the village store.</summary>
+        public float Clothing { get; internal set; }
+
         /// <summary>The named thing it carries, if any.</summary>
         public Artifact? Treasure { get; internal set; }
         /// <summary>The lost artifact it is searching for, or 0.</summary>
@@ -116,6 +123,12 @@ namespace FantasySim.Simulation.Creatures
         internal long MovedTick { get; set; }
         /// <summary>The warband it is marching with, or 0.</summary>
         public int WarbandId { get; internal set; }
+        /// <summary>The caravan it is travelling with, or 0.</summary>
+        public int CaravanId { get; internal set; }
+        /// <summary>The gang of robbers it belongs to, or 0.</summary>
+        public int GangId { get; internal set; }
+        /// <summary>Caravans brought safely home as master.</summary>
+        public int CaravansLed { get; internal set; }
 
         // ---------- Family ----------
         public EntityId MotherId { get; }
@@ -216,13 +229,13 @@ namespace FantasySim.Simulation.Creatures
             {
                 int str = Abilities.Modifier(Ability.Strength), dex = Abilities.Modifier(Ability.Dexterity);
                 int ab = Math.Max(str, Calling == Calling.Ranger || Calling == Calling.Rogue ? dex : str);
-                return ab + ProficiencyBonus + Skills.Rank(Skill.Melee) / 2 + RollBonus + (Treasure?.Edge ?? 0);
+                return ab + ProficiencyBonus + Skills.Rank(Skill.Melee) / 2 + RollBonus + (Treasure?.Edge ?? 0) + Arms;
             }
         }
 
         public int ProficiencyBonus => 2 + (Level - 1) / 4;
 
-        public int DamageBonus => Math.Max(0, Abilities.Modifier(Ability.Strength)) + (Calling == Calling.Warrior ? 2 : 0) + (Treasure?.Edge ?? 0);
+        public int DamageBonus => Math.Max(0, Abilities.Modifier(Ability.Strength)) + (Calling == Calling.Warrior ? 2 : 0) + (Treasure?.Edge ?? 0) + Arms;
 
         /// <summary>Rough fighting strength, used for threat assessment.</summary>
         public float CombatPower => Math.Max(1f, HitPoints) * (Species.Attack.Average + DamageBonus + 1f) * (1f + (ArmorClass - 10) * 0.08f);

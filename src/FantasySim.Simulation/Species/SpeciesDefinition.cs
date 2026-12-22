@@ -112,6 +112,10 @@ namespace FantasySim.Simulation.Species
         /// <summary>Mean personality traits for the species, keyed by gene name.</summary>
         public Dictionary<string, float> Temperament { get; } = new Dictionary<string, float>();
 
+        /// <summary>What the people are good at making or gathering, by good id. 1 is ordinary, 1.5 is a gift for it.</summary>
+        public Dictionary<string, float> Aptitudes { get; } = new Dictionary<string, float>();
+        public float AptitudeFor(string goodId) => Aptitudes.TryGetValue(goodId, out var v) ? v : 1f;
+
         public Terrain[] PreferredTerrain { get; set; } = Array.Empty<Terrain>();
 
         /// <summary>Food (in meals) a carcass of this species provides.</summary>
