@@ -142,6 +142,7 @@ namespace FantasySim.Simulation.Social
                     s.IsAbandoned = true;
                     _sim.Events.Publish(new SettlementAbandonedEvent(_sim.Clock.Tick, s));
                     foreach (var id in s.StructureIds) { var st = _sim.World.Structures.Get(id); if (st != null) st.SettlementId = 0; }
+                    foreach (var c in _sim.Creatures.All) if (c.SettlementId == s.Id) c.SettlementId = 0;
                     continue;
                 }
                 var leader = _sim.Creatures.Get(s.LeaderId);
@@ -162,7 +163,8 @@ namespace FantasySim.Simulation.Social
                 if (!c.IsAlive || !c.Species.IsSapient) continue;
                 bool resident = homes.Contains(c.HomeId);
                 if (resident) c.SettlementId = s.Id;
-                else if (c.SettlementId == s.Id && !c.HomeId.IsNone) c.SettlementId = 0;
+                // Those who have a house somewhere else have moved away. Those whose house fell down or is still being built have not.
+                else if (c.SettlementId == s.Id && _sim.World.Structures.Get(c.HomeId) is Structure elsewhere && elsewhere.IsComplete) c.SettlementId = 0;
                 if (c.SettlementId != s.Id) continue;
                 pop++;
                 species[c.Species.Id] = species.TryGetValue(c.Species.Id, out var n) ? n + 1 : 1;

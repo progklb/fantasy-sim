@@ -121,4 +121,42 @@ public class SimulationTests
         Assert.Equal(3, sim.Census.Count("griffin"));
         sim.RunDays(3);
     }
+
+    [Fact]
+    public void PeopleRebuildingTheirHouse_StillBelongToTheirVillage()
+    {
+        var sim = Sim.Create(SimulationConfig.Default(42));
+        int rebuilding = 0;
+        for (int day = 0; day < 80; day++)
+        {
+            var villagers = sim.Creatures.All.Where(c => c.SettlementId != 0).ToList();
+            sim.RunDays(1);
+            foreach (var c in villagers)
+            {
+                if (!c.IsAlive || c.GangId != 0 || sim.World.Structures.Get(c.HomeId) is not { IsComplete: false }) continue;
+                rebuilding++;
+                Assert.NotEqual(0, c.SettlementId);
+            }
+        }
+        Assert.True(rebuilding > 0, "No one had to rebuild, so this proves nothing.");
+    }
+
+    [Fact]
+    public void AbandonedVillages_HaveNoPeopleLeft()
+    {
+        var sim = Sim.Create(SmallWorld(4));
+        sim.RunDays(20);
+        int abandoned = 0;
+        sim.Events.Subscribe<FantasySim.Simulation.Events.SettlementAbandonedEvent>(_ => abandoned++);
+        var village = sim.Settlements.All.OrderByDescending(s => s.Population).First();
+        Assert.True(village.Population > 0);
+        for (int hour = 0; hour < 24 * 30 && abandoned == 0; hour++)
+        {
+            // Everything they build falls down again.
+            foreach (var s in sim.World.Structures.All.Where(s => s.SettlementId == village.Id).ToList()) sim.World.Structures.Remove(s);
+            sim.Step();
+            Assert.All(sim.Creatures.All.Where(c => c.SettlementId != 0), c => Assert.NotNull(sim.Settlements.Get(c.SettlementId)));
+        }
+        Assert.True(abandoned > 0, "No village was abandoned, so this proves nothing.");
+    }
 }
