@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Beliefs;
+using FantasySim.Diplomacy;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Social;
 
 namespace FantasySim.Simulation.Api
 {
@@ -28,6 +30,11 @@ namespace FantasySim.Simulation.Api
         public IReadOnlyList<CultSnapshot> Cults { get; private set; } = new List<CultSnapshot>();
         /// <summary>Prayers waiting for an answer, loudest first.</summary>
         public IReadOnlyList<PrayerSnapshot> Prayers { get; private set; } = new List<PrayerSnapshot>();
+        /// <summary>Dealings between villages that have met, wars first.</summary>
+        public IReadOnlyList<RelationSnapshot> Relations { get; private set; } = new List<RelationSnapshot>();
+        /// <summary>Every war, past and present, oldest first.</summary>
+        public IReadOnlyList<WarSnapshot> Wars { get; private set; } = new List<WarSnapshot>();
+        public IReadOnlyList<WarbandSnapshot> Warbands { get; private set; } = new List<WarbandSnapshot>();
         public IReadOnlyDictionary<string, int> Population { get; private set; } = new Dictionary<string, int>();
         /// <summary>Per-tile data, row-major (index = y * Width + x). Only filled when requested.</summary>
         public IReadOnlyList<TileSnapshot>? Tiles { get; private set; }
@@ -69,6 +76,11 @@ namespace FantasySim.Simulation.Api
                 Prayers = sim.Religion.Prayers.OrderByDescending(p => p.Voices).Select(p => new PrayerSnapshot(p.Id, p.Kind.ToString(),
                     p.CommunityId, sim.Settlements.Find(p.CommunityId)?.Name ?? "", p.PetitionerId.Value, p.Voices,
                     clock.TicksToYears(clock.Tick - p.OpenedTick))).ToList(),
+                Relations = sim.Diplomacy.Ledger.Relations.OrderByDescending(r => r.Pact == Pact.War).ThenBy(r => r.A).ThenBy(r => r.B)
+                    .Select(r => new RelationSnapshot(r)).ToList(),
+                Wars = sim.Diplomacy.Ledger.History.Select(w => new WarSnapshot(w, sim.Settlements.Find(w.AttackerId)?.Name ?? "",
+                    sim.Settlements.Find(w.DefenderId)?.Name ?? "", clock.TicksToYears((w.IsOver ? w.EndedTick : clock.Tick) - w.StartedTick))).ToList(),
+                Warbands = sim.War.Warbands.Select(b => new WarbandSnapshot(b, sim.FindCreature(b.CaptainId))).ToList(),
                 Population = sim.Census.CountsNow(),
             };
             if (includeTiles)
@@ -112,6 +124,8 @@ namespace FantasySim.Simulation.Api
         /// <summary>-1 (hates the gods) .. 1 (loves them).</summary>
         public float Devotion { get; }
         public int CultId { get; }
+        /// <summary>The warband it is marching with, or 0.</summary>
+        public int WarbandId { get; }
         /// <summary>The customs this person actively keeps, in words.</summary>
         public IReadOnlyList<string> Customs { get; }
 
@@ -144,6 +158,7 @@ namespace FantasySim.Simulation.Api
             Faith = c.Belief.Faith;
             Devotion = c.Belief.Devotion;
             CultId = c.CultId;
+            WarbandId = c.WarbandId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
         }
 
@@ -252,6 +267,81 @@ namespace FantasySim.Simulation.Api
         {
             Id = id; Kind = kind; SettlementId = settlementId; SettlementName = settlementName; PetitionerId = petitionerId;
             Voices = voices; AgeYears = ageYears;
+        }
+    }
+
+    /// <summary>How two villages stand with each other.</summary>
+    public sealed class RelationSnapshot
+    {
+        public int SettlementA { get; }
+        public int SettlementB { get; }
+        /// <summary>"None", "Truce", "Alliance", "Tribute" or "War".</summary>
+        public string Pact { get; }
+        /// <summary>The village paying tribute, or 0.</summary>
+        public int TributaryId { get; }
+        /// <summary>-100 (hatred) .. 100 (brotherhood).</summary>
+        public float Trust { get; }
+        /// <summary>What A holds against B, 0..100, and the worst of its reasons.</summary>
+        public float GrudgeOfA { get; }
+        public string? ReasonOfA { get; }
+        /// <summary>What B holds against A, 0..100, and the worst of its reasons.</summary>
+        public float GrudgeOfB { get; }
+        public string? ReasonOfB { get; }
+
+        internal RelationSnapshot(Relation r)
+        {
+            SettlementA = r.A; SettlementB = r.B; Pact = r.Pact.ToString(); TributaryId = r.TributaryId; Trust = r.Trust;
+            GrudgeOfA = r.Grudge(r.A); ReasonOfA = r.WorstOf(r.A)?.Reason;
+            GrudgeOfB = r.Grudge(r.B); ReasonOfB = r.WorstOf(r.B)?.Reason;
+        }
+    }
+
+    public sealed class WarSnapshot
+    {
+        public int Id { get; }
+        public int AttackerId { get; }
+        public string AttackerName { get; }
+        public int DefenderId { get; }
+        public string DefenderName { get; }
+        public string Cause { get; }
+        public bool WasBetrayal { get; }
+        /// <summary>"Ongoing", "Stalemate", "AttackerVictory", "DefenderVictory" or "Ended" (one side is gone).</summary>
+        public string Outcome { get; }
+        public int AttackerLosses { get; }
+        public int DefenderLosses { get; }
+        public int AttackerVictories { get; }
+        public int DefenderVictories { get; }
+        public float Years { get; }
+
+        internal WarSnapshot(War w, string attacker, string defender, float years)
+        {
+            Id = w.Id; AttackerId = w.AttackerId; AttackerName = attacker; DefenderId = w.DefenderId; DefenderName = defender;
+            Cause = w.Cause; WasBetrayal = w.WasBetrayal; Outcome = w.Outcome.ToString(); Years = years;
+            AttackerLosses = w.AttackerLosses; DefenderLosses = w.DefenderLosses;
+            AttackerVictories = w.AttackerVictories; DefenderVictories = w.DefenderVictories;
+        }
+    }
+
+    public sealed class WarbandSnapshot
+    {
+        public int Id { get; }
+        public int WarId { get; }
+        public int SettlementId { get; }
+        public int TargetId { get; }
+        public int CaptainId { get; }
+        /// <summary>The captain's position.</summary>
+        public int X { get; }
+        public int Y { get; }
+        /// <summary>"Mustering", "Marching", "Raiding" or "Returning".</summary>
+        public string Phase { get; }
+        public IReadOnlyList<int> MemberIds { get; }
+        public float Loot { get; }
+
+        internal WarbandSnapshot(Warband b, Creature? captain)
+        {
+            Id = b.Id; WarId = b.War.Id; SettlementId = b.VillageId; TargetId = b.TargetId; CaptainId = b.CaptainId.Value;
+            X = captain?.Position.X ?? 0; Y = captain?.Position.Y ?? 0; Phase = b.Phase.ToString();
+            MemberIds = b.Members.Select(m => m.Value).ToList(); Loot = b.Loot;
         }
     }
 

@@ -159,6 +159,11 @@ namespace FantasySim.Cli
                 p.Add($"Cults ({snap.Cults.Count}):");
                 foreach (var k in snap.Cults.Take(4)) p.Add($"  {(k.Stance == "Worship" ? '+' : '-')} {k.Name}, {k.Members} strong");
             }
+            foreach (var w in snap.Wars.Where(w => w.Outcome == "Ongoing").Take(3))
+            {
+                var band = snap.Warbands.FirstOrDefault(b => b.WarId == w.Id);
+                p.Add($"War: {w.AttackerName} against {w.DefenderName}, {w.AttackerVictories}:{w.DefenderVictories}{(band == null ? "" : $" ({band.MemberIds.Count} {band.Phase.ToLowerInvariant()})")}");
+            }
             if (snap.Prayers.Count > 0)
                 p.Add("Prayers (a answers): " + string.Join(", ", snap.Prayers.Take(3).Select(x => $"{x.SettlementName} for {x.Kind.ToLowerInvariant()}")));
             p.Add(new string('─', 36));
@@ -196,7 +201,11 @@ namespace FantasySim.Cli
                 p.Add((i == 0 ? "  Needs: " : "         ") + string.Join("  ", needs.Skip(i).Take(3)));
             if (c.Status.Count > 0) p.Add("  Status: " + string.Join(", ", c.Status));
             var village = snap.Settlements.FirstOrDefault(s => s.Id == c.SettlementId);
-            if (village != null) p.Add($"  Lives in {village.Name}");
+            if (village != null)
+            {
+                p.Add($"  Lives in {village.Name}{(c.WarbandId != 0 ? ", away at war" : "")}");
+                foreach (var line in Dealings(village, snap).Take(4)) p.Add("    " + line);
+            }
             if (c.IsSapient)
             {
                 var cult = snap.Cults.FirstOrDefault(k => k.Id == c.CultId);
@@ -209,6 +218,27 @@ namespace FantasySim.Cli
             }
             var partner = snap.Creatures.FirstOrDefault(x => x.Id == c.PartnerId && c.PartnerId != 0);
             if (partner != null) p.Add($"  Partner: {partner.Name}");
+        }
+
+        /// <summary>How a village stands with its neighbours, in words. Uneventful relations are left out.</summary>
+        private static IEnumerable<string> Dealings(SettlementSnapshot s, SimulationSnapshot snap)
+        {
+            foreach (var r in snap.Relations.Where(r => r.SettlementA == s.Id || r.SettlementB == s.Id))
+            {
+                bool isA = r.SettlementA == s.Id;
+                string? other = snap.Settlements.FirstOrDefault(x => x.Id == (isA ? r.SettlementB : r.SettlementA))?.Name;
+                if (other == null) continue;
+                float grudge = isA ? r.GrudgeOfA : r.GrudgeOfB;
+                string? stance = r.Pact switch
+                {
+                    "War" => "at war with ",
+                    "Alliance" => "allied with ",
+                    "Truce" => "at truce with ",
+                    "Tribute" => r.TributaryId == s.Id ? "pays tribute to " : "takes tribute from ",
+                    _ => grudge > 20f ? "resents " : null,
+                };
+                if (stance != null) yield return stance + other + (grudge > 20f ? $" over {(isA ? r.ReasonOfA : r.ReasonOfB)}" : "");
+            }
         }
 
         private static string Mood(SettlementSnapshot s)

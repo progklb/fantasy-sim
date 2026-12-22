@@ -340,7 +340,7 @@ namespace FantasySim.Simulation.Social
             if (a == null || d == null || !_rng.Chance(0.3f) || _sim.War.HasBandInField(war)) return;
             // Nobody sues for peace before the first blow, unless the war never comes to anything.
             if (war.Battles == 0 && _sim.Clock.Tick - war.StartedTick < _sim.Clock.TicksPerYear) return;
-            var (startA, startD) = _armiesAtStart.TryGetValue(war.Id, out var n) ? n : (1, 1);
+            var (startA, startD) = _armiesAtStart.TryGetValue(war.Id, out var n) ? n : _armiesAtStart[war.Id] = (FightersOf(a.Id).Count, FightersOf(d.Id).Count);
             bool Wants(Settlement s, int start)
             {
                 var leader = LeaderOf(s);

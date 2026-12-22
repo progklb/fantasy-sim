@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (2026-12-22)
+
+Villages have neighbours, and neighbours have grudges.
+
+- **Diplomacy.** Villages remember killings, thefts, schisms and quarrels, and trust those they share blood, customs or
+  enemies with. Leaders decide by temperament whether to ally, demand tribute, go to war or betray an ally.
+- **War.** Warbands muster behind a captain, march, raid and carry food home. Defenders choose together to stand
+  or run. Wars end in stalemate, victory or tribute, followed by a truce, and tributaries may rebel later.
+- Captains and defenders can earn names such as "the Conqueror" and "the Shield", and traitors "the Oathbreaker".
+- "Bearsbane" now takes a seasoned fighter, so fewer people carry it.
+- New standalone library `FantasySim.Diplomacy`.
+- Snapshots include relations, wars and warbands. The live view lists wars, marks marching fighters in dark red and
+  shows how the village of the person you follow stands with its neighbours. The headless report lists every war.
+- Worlds from 0.2.0 seeds play out differently in this version.
+
 ## 0.2.0 (2026-12-22)
 
 Villages grow up, and get beliefs.

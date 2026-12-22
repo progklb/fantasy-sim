@@ -46,6 +46,7 @@ namespace FantasySim.Cli
                 int i = c.Y * w + c.X;
                 glyph[i] = c.Symbol;
                 fg[i] = CreatureColour(c);
+                if (c.WarbandId != 0) bg[i] = 88; // marching to war
                 if (c.Id == followedId) bg[i] = 201;
             }
 
