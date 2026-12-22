@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Beliefs;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 
@@ -23,6 +24,10 @@ namespace FantasySim.Simulation.Api
         public IReadOnlyList<CreatureSnapshot> Creatures { get; private set; } = new List<CreatureSnapshot>();
         public IReadOnlyList<StructureSnapshot> Structures { get; private set; } = new List<StructureSnapshot>();
         public IReadOnlyList<SettlementSnapshot> Settlements { get; private set; } = new List<SettlementSnapshot>();
+        /// <summary>Living cults, largest first.</summary>
+        public IReadOnlyList<CultSnapshot> Cults { get; private set; } = new List<CultSnapshot>();
+        /// <summary>Prayers waiting for an answer, loudest first.</summary>
+        public IReadOnlyList<PrayerSnapshot> Prayers { get; private set; } = new List<PrayerSnapshot>();
         public IReadOnlyDictionary<string, int> Population { get; private set; } = new Dictionary<string, int>();
         /// <summary>Per-tile data, row-major (index = y * Width + x). Only filled when requested.</summary>
         public IReadOnlyList<TileSnapshot>? Tiles { get; private set; }
@@ -48,7 +53,22 @@ namespace FantasySim.Simulation.Api
                     s.IsComplete, s.Progress, s.Durability / s.Spec.MaxDurability, s.StoredFood, s.IsLit)).ToList(),
                 Settlements = sim.Settlements.All.Select(s => new SettlementSnapshot(
                     s.Id, s.Name, s.SpeciesId, s.Center.X, s.Center.Y, s.Population, s.LeaderId.Value,
-                    sim.FindCreature(s.LeaderId)?.FullName, s.StoredFood, clock.TicksToYears(clock.Tick - s.FoundedTick))).ToList(),
+                    sim.FindCreature(s.LeaderId)?.FullName, s.StoredFood, clock.TicksToYears(clock.Tick - s.FoundedTick))
+                {
+                    ParentId = s.ParentId,
+                    Traditions = s.Culture.Traditions.Select(t => new TraditionSnapshot(t.Custom.Kind.ToString(), t.Custom.Subject,
+                        t.Custom.Describe(), t.Origin, t.Strength)).ToList(),
+                    Worship = s.Worship,
+                    Defiance = s.Defiance,
+                    Trouble = s.Trouble?.ToString(),
+                    Rite = s.Gathering != null && s.Gathering.IsOn(clock.Tick) ? s.Gathering.Rite.Subject : null,
+                }).ToList(),
+                Cults = sim.Religion.Cults.OrderByDescending(c => c.Members).Select(c => new CultSnapshot(c.Id, c.Name, c.Stance.ToString(),
+                    c.Symbol, c.Tenet.Describe(), c.Members, c.ProphetId.Value, sim.FindCreature(c.ProphetId)?.FullName,
+                    clock.TicksToYears(clock.Tick - c.FoundedTick))).ToList(),
+                Prayers = sim.Religion.Prayers.OrderByDescending(p => p.Voices).Select(p => new PrayerSnapshot(p.Id, p.Kind.ToString(),
+                    p.CommunityId, sim.Settlements.Find(p.CommunityId)?.Name ?? "", p.PetitionerId.Value, p.Voices,
+                    clock.TicksToYears(clock.Tick - p.OpenedTick))).ToList(),
                 Population = sim.Census.CountsNow(),
             };
             if (includeTiles)
@@ -87,6 +107,13 @@ namespace FantasySim.Simulation.Api
         public IReadOnlyDictionary<string, float> Needs { get; }
         public IReadOnlyList<string> Status { get; }
         public string Temperament { get; }
+        /// <summary>0..1 certainty that the gods exist.</summary>
+        public float Faith { get; }
+        /// <summary>-1 (hates the gods) .. 1 (loves them).</summary>
+        public float Devotion { get; }
+        public int CultId { get; }
+        /// <summary>The customs this person actively keeps, in words.</summary>
+        public IReadOnlyList<string> Customs { get; }
 
         private CreatureSnapshot(Simulation sim, Creature c)
         {
@@ -114,6 +141,10 @@ namespace FantasySim.Simulation.Api
             Needs = c.Needs.ToDictionary(n => n.Definition.Key, n => n.Satisfaction);
             Status = c.Status.All.Select(s => s.Kind.ToString()).ToList();
             Temperament = c.Personality.Describe();
+            Faith = c.Belief.Faith;
+            Devotion = c.Belief.Devotion;
+            CultId = c.CultId;
+            Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
         }
 
         internal static CreatureSnapshot From(Simulation sim, Creature c) => new CreatureSnapshot(sim, c);
@@ -153,12 +184,74 @@ namespace FantasySim.Simulation.Api
         public string? LeaderName { get; }
         public float StoredFood { get; }
         public float AgeYears { get; }
+        /// <summary>The village its founders came from, or 0.</summary>
+        public int ParentId { get; internal set; }
+        public IReadOnlyList<TraditionSnapshot> Traditions { get; internal set; } = new List<TraditionSnapshot>();
+        /// <summary>Average worship and defiance of the residents, each 0..1.</summary>
+        public float Worship { get; internal set; }
+        public float Defiance { get; internal set; }
+        /// <summary>What the village is suffering from, as a prayer kind (Food, Rain, Healing, Protection), or null.</summary>
+        public string? Trouble { get; internal set; }
+        /// <summary>The rite being held right now, or null.</summary>
+        public string? Rite { get; internal set; }
 
         public SettlementSnapshot(int id, string name, string species, int x, int y, int population, int leaderId,
             string? leaderName, float storedFood, float ageYears)
         {
             Id = id; Name = name; Species = species; X = x; Y = y; Population = population; LeaderId = leaderId;
             LeaderName = leaderName; StoredFood = storedFood; AgeYears = ageYears;
+        }
+    }
+
+    public sealed class TraditionSnapshot
+    {
+        public string Kind { get; }
+        public string Subject { get; }
+        /// <summary>Completes "The people of X ...", e.g. "will not eat boar".</summary>
+        public string Description { get; }
+        public string? Origin { get; }
+        public float Strength { get; }
+
+        public TraditionSnapshot(string kind, string subject, string description, string? origin, float strength)
+        {
+            Kind = kind; Subject = subject; Description = description; Origin = origin; Strength = strength;
+        }
+    }
+
+    public sealed class CultSnapshot
+    {
+        public int Id { get; }
+        public string Name { get; }
+        /// <summary>"Worship" or "Defiance".</summary>
+        public string Stance { get; }
+        public string Symbol { get; }
+        public string Tenet { get; }
+        public int Members { get; }
+        public int ProphetId { get; }
+        public string? ProphetName { get; }
+        public float AgeYears { get; }
+
+        public CultSnapshot(int id, string name, string stance, string symbol, string tenet, int members, int prophetId, string? prophetName, float ageYears)
+        {
+            Id = id; Name = name; Stance = stance; Symbol = symbol; Tenet = tenet; Members = members;
+            ProphetId = prophetId; ProphetName = prophetName; AgeYears = ageYears;
+        }
+    }
+
+    public sealed class PrayerSnapshot
+    {
+        public int Id { get; }
+        public string Kind { get; }
+        public int SettlementId { get; }
+        public string SettlementName { get; }
+        public int PetitionerId { get; }
+        public int Voices { get; }
+        public float AgeYears { get; }
+
+        public PrayerSnapshot(int id, string kind, int settlementId, string settlementName, int petitionerId, int voices, float ageYears)
+        {
+            Id = id; Kind = kind; SettlementId = settlementId; SettlementName = settlementName; PetitionerId = petitionerId;
+            Voices = voices; AgeYears = ageYears;
         }
     }
 

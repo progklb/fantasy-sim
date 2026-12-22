@@ -28,8 +28,15 @@ namespace FantasySim.Cli
             }
             Console.WriteLine();
             Console.WriteLine("Settlements:");
-            foreach (var s in _sim.TakeSnapshot().Settlements)
+            var end = _sim.TakeSnapshot();
+            foreach (var s in end.Settlements)
+            {
                 Console.WriteLine($"  {s.Name} ({s.Species}), pop {s.Population}, led by {s.LeaderName ?? "no one"}, {s.AgeYears:0} years old");
+                foreach (var t in s.Traditions) Console.WriteLine($"    They {t.Description}{(t.Origin == null ? "" : ", " + t.Origin)}.");
+            }
+            if (end.Cults.Count > 0) Console.WriteLine("Cults:");
+            foreach (var k in end.Cults)
+                Console.WriteLine($"  {k.Name} ({(k.Stance == "Worship" ? "worships" : "defies")} the gods), {k.Members} members, led by {k.ProphetName ?? "no one"}. They {k.Tenet}.");
             var last = _sim.Census.Years.LastOrDefault();
             if (last != null && last.CausesOfDeath.Count > 0)
                 Console.WriteLine("Deaths last year: " + string.Join(", ", last.CausesOfDeath.OrderByDescending(k => k.Value).Take(8).Select(k => $"{k.Key} {k.Value}")));

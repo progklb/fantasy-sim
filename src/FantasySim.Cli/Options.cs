@@ -49,6 +49,7 @@ Live mode keys:
   space pause    +/- speed    f follow next person    g follow a random beast
   b bless        s smite      c curse          p plague    (on the followed creature)
   r rain         o bounty     m famine         w wildfire  x meteor on the largest village
-  u summon a unicorn          d raise skeletons            q quit";
+  u summon a unicorn          d raise skeletons            q quit
+  a answer the loudest prayer";
     }
 }

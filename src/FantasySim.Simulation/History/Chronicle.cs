@@ -79,7 +79,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<CultForgottenEvent>(e => Note(e.Tick, $"{Capitalise(e.Cult.Name)} {(e.Cult.PeakMembers > 1 ? $"faded away. At its height it had {e.Cult.PeakMembers} followers" : "ended without winning a single follower")}.", 2, null));
             bus.Subscribe<PrayerEvent>(OnPrayer);
             bus.Subscribe<SchismEvent>(e => Note(e.Tick,
-                $"{e.People} followers of {e.Cult.Name} left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
+                $"{e.People} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 

@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Api;
+using FantasySim.Simulation.Creatures;
 
 namespace FantasySim.Cli
 {
@@ -81,6 +83,7 @@ namespace FantasySim.Cli
                     case 's': if (target != null) { divine.Smite(target.Id); _status = $"Lightning strikes {target.FullName}!"; } break;
                     case 'c': if (target != null) { divine.Curse(target.Id); _status = $"You curse {target.FullName}."; } break;
                     case 'p': if (target != null) { divine.Plague(target.Id); _status = $"A sickness takes root in {target.FullName}."; } break;
+                    case 'a': AnswerPrayer(); break;
                     case 'r': divine.SendRain(48); _status = "The heavens open."; break;
                     case 'o': divine.Bounty(7); _status = "The land blooms with plenty."; break;
                     case 'm': divine.Famine(14); _status = "Blight withers the fields."; break;
@@ -150,7 +153,14 @@ namespace FantasySim.Cli
             p.Add("Beasts:  " + string.Join(" ", beasts.Select(k => $"{k.Key} {k.Value}")));
             p.Add($"Villages ({snap.Settlements.Count}):");
             foreach (var s in snap.Settlements.OrderByDescending(s => s.Population).Take(6))
-                p.Add($"  {s.Name} ({s.Species}) pop {s.Population}, food {s.StoredFood:0}");
+                p.Add($"  {s.Name} ({s.Species}) pop {s.Population}, food {s.StoredFood:0}, {Mood(s)}{(s.Rite != null ? $" [{s.Rite}]" : "")}");
+            if (snap.Cults.Count > 0)
+            {
+                p.Add($"Cults ({snap.Cults.Count}):");
+                foreach (var k in snap.Cults.Take(4)) p.Add($"  {(k.Stance == "Worship" ? '+' : '-')} {k.Name}, {k.Members} strong");
+            }
+            if (snap.Prayers.Count > 0)
+                p.Add("Prayers (a answers): " + string.Join(", ", snap.Prayers.Take(3).Select(x => $"{x.SettlementName} for {x.Kind.ToLowerInvariant()}")));
             p.Add(new string('─', 36));
 
             if (_help)
@@ -187,8 +197,49 @@ namespace FantasySim.Cli
             if (c.Status.Count > 0) p.Add("  Status: " + string.Join(", ", c.Status));
             var village = snap.Settlements.FirstOrDefault(s => s.Id == c.SettlementId);
             if (village != null) p.Add($"  Lives in {village.Name}");
+            if (c.IsSapient)
+            {
+                var cult = snap.Cults.FirstOrDefault(k => k.Id == c.CultId);
+                p.Add($"  Faith {Bar(c.Faith)}  {Feeling(c)}{(cult == null ? "" : $", {(cult.ProphetId == c.Id ? "prophet" : "follower")} of {cult.Name}")}");
+                if (village != null && village.Traditions.Count > 0)
+                {
+                    p.Add($"  In {village.Name} they:");
+                    foreach (var t in village.Traditions.Take(5)) p.Add("    " + t.Description);
+                }
+            }
             var partner = snap.Creatures.FirstOrDefault(x => x.Id == c.PartnerId && c.PartnerId != 0);
             if (partner != null) p.Add($"  Partner: {partner.Name}");
+        }
+
+        private static string Mood(SettlementSnapshot s)
+            => s.Worship > 0.3f && s.Worship > s.Defiance ? "devout" : s.Defiance > 0.2f ? "rebellious" : s.Worship > 0.12f ? "pious" : "worldly";
+
+        private static string Feeling(CreatureSnapshot c)
+            => c.Devotion > 0.5f ? "adores the gods" : c.Devotion > 0.15f ? "trusts the gods" : c.Devotion > -0.15f ? "unsure of the gods"
+             : c.Devotion > -0.5f ? "resents the gods" : "hates the gods";
+
+        /// <summary>Answers the loudest prayer with whichever power fits it.</summary>
+        private void AnswerPrayer()
+        {
+            var prayer = _sim.Religion.Prayers.OrderByDescending(p => p.Voices).FirstOrDefault();
+            var village = prayer == null ? null : _sim.Settlements.Get(prayer.CommunityId);
+            if (prayer == null || village == null) { _status = "No one is praying for anything."; return; }
+            var divine = _sim.Divine;
+            _status = $"You answer the prayers of {village.Name} for {Prayer.Describe(prayer.Kind)}.";
+            switch (prayer.Kind)
+            {
+                case PrayerKind.Rain: divine.SendRain(48); break;
+                case PrayerKind.Food: divine.Bounty(7); break;
+                case PrayerKind.Healing:
+                    var sick = _sim.Creatures.All.FirstOrDefault(c => c.SettlementId == village.Id && c.Status.Has(StatusKind.Diseased));
+                    if (sick != null) divine.Bless(sick.Id); else _status = $"The sick of {village.Name} are already well.";
+                    break;
+                case PrayerKind.Protection:
+                    var beast = _sim.Creatures.All.Where(c => (c.Species.IsPredator || c.IsUndead) && !c.Species.IsSapient && c.Position.StepsTo(village.Center) <= 20)
+                        .OrderBy(c => c.Position.StepsTo(village.Center)).FirstOrDefault();
+                    if (beast != null) divine.Smite(beast.Id); else _status = $"You find nothing near {village.Name} to strike.";
+                    break;
+            }
         }
 
         private static string Bar(float v)
