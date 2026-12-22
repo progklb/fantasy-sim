@@ -36,7 +36,7 @@ namespace FantasySim.Simulation.Creatures
                 foreach (Ability a in Enum.GetValues(typeof(Ability)))
                 {
                     int roll = Dice.Roll4d6DropLowest(_rng);
-                    float g = 0.5f + (roll - 12.24f) / species.AbilitySpread;
+                    float g = species.TemperamentOf(GeneKeys.ForAbility(a)) + (roll - 12.24f) / species.AbilitySpread;
                     genome.Set(new Gene(GeneKeys.ForAbility(a), g + _rng.Gaussian(0, 0.03f), g + _rng.Gaussian(0, 0.03f)));
                 }
             }
@@ -45,15 +45,16 @@ namespace FantasySim.Simulation.Creatures
             var c = Build(species, sex, genome, position, birth, EntityId.None, EntityId.None, 0);
             if (species.IsSapient)
             {
-                c.FamilyName = familyName ?? Names.FamilyName(species.Id, _rng);
+                c.FamilyName = familyName ?? Names.FamilyName(species.Root.Id, _rng);
                 c.Belief.Set(_rng.Range(0.05f, 0.3f), _rng.Gaussian(0.1f, 0.15f));
             }
             return c;
         }
 
-        public Creature CreateOffspring(Creature mother, Pregnancy pregnancy, SpeciesDefinition childSpecies, GridPoint position)
+        public Creature CreateOffspring(Creature mother, Pregnancy pregnancy, SpeciesDefinition childSpecies, GridPoint position, Action<Genome>? shape = null)
         {
             var genome = Genome.Cross(mother.Genome, pregnancy.FatherGenome, _rng, Mutation);
+            shape?.Invoke(genome);
             var sex = _rng.Chance(0.5f) ? Sex.Female : Sex.Male;
             int generation = mother.Generation + 1;
             var c = Build(childSpecies, sex, genome, position, _clock.Tick, mother.Id, pregnancy.FatherId, generation);
@@ -72,7 +73,7 @@ namespace FantasySim.Simulation.Creatures
             EntityId mother, EntityId father, int generation)
         {
             var abilities = AbilitiesFromGenome(species, genome);
-            string name = Names.FirstName(species.Id, sex, _rng);
+            string name = Names.FirstName(species.Root.Id, sex, _rng);
             var c = new Creature(_ids.Next(), name, species, sex, genome, abilities, position, birthTick, mother, father, generation);
 
             float longevity = 0.75f + genome.Get(GeneKeys.Longevity) * 0.5f;
@@ -109,6 +110,25 @@ namespace FantasySim.Simulation.Creatures
             return AbilityScores.FromArray(a).Clamp(1, 30);
         }
 
+        /// <summary>The ability scores of an average member of a species.</summary>
+        public static AbilityScores TypicalAbilities(SpeciesDefinition species)
+        {
+            var a = new int[AbilityScores.Count];
+            for (int i = 0; i < a.Length; i++)
+                a[i] = species.AbilityBase[(Ability)i] + (int)MathF.Round((species.TemperamentOf(GeneKeys.AbilityGenes[i]) - 0.5f) * species.AbilitySpread);
+            return AbilityScores.FromArray(a).Clamp(1, 30);
+        }
+
+        /// <summary>From now on this creature counts as one of a new kind, with whatever sets that kind apart.</summary>
+        internal static void Become(Creature c, SpeciesDefinition kind)
+        {
+            c.Species = kind;
+            c.Abilities = AbilitiesFromGenome(kind, c.Genome);
+            c.RecalculateHitPoints();
+            var hunger = c.Needs.TryGet(StandardNeeds.Hunger);
+            if (hunger != null) hunger.DecayMultiplier = kind.Metabolism;
+        }
+
         private static void InstallNeeds(Creature c)
         {
             var s = c.Species;
@@ -138,7 +158,7 @@ namespace FantasySim.Simulation.Creatures
                 if (intl >= wis && intl >= cha)
                     return p.Altruism < 0.35f && p.Aggression > 0.5f && _rng.Chance(0.6f) ? Calling.Necromancer : Calling.Wizard;
                 if (wis >= cha)
-                    return (c.Species.Id == "elf" || p.Curiosity > 0.6f || p.Altruism < 0.45f) ? Calling.Druid : Calling.Cleric;
+                    return (c.Species.Is("elf") || p.Curiosity > 0.6f || p.Altruism < 0.45f) ? Calling.Druid : Calling.Cleric;
                 return Calling.Bard;
             }
 

@@ -136,7 +136,7 @@ namespace FantasySim.Cli
         private static int CreatureColour(CreatureSnapshot c)
         {
             if (c.IsSleeping) return 240;
-            return SpeciesColours.TryGetValue(c.Species, out var col) ? col : c.IsSapient ? 231 : 201;
+            return SpeciesColours.TryGetValue(c.RootSpecies, out var col) ? col : c.IsSapient ? 231 : 201;
         }
 
         private static int Dim(int colour)

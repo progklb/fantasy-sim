@@ -40,14 +40,26 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>Gene templates for a new founder of a species (temperament means come from the species).</summary>
         public static IEnumerable<GeneTemplate> FounderTemplates(SpeciesDefinition s)
         {
-            foreach (var g in AbilityGenes) yield return new GeneTemplate(g, 0.5f, 0.14f);
+            foreach (var g in AbilityGenes) yield return new GeneTemplate(g, s.TemperamentOf(g), 0.14f);
             foreach (var g in PersonalityGenes) yield return new GeneTemplate(g, s.TemperamentOf(g), 0.13f);
             // Magic is rare: low-dominant so the gift can skip generations and resurface.
-            yield return new GeneTemplate(Magic, MagicMean(s.MagicAffinity), 0.15f, Inheritance.HighDominant);
-            yield return new GeneTemplate(Fertility, 0.5f, 0.1f);
-            yield return new GeneTemplate(Longevity, 0.5f, 0.1f);
-            yield return new GeneTemplate(ColdResistance, 0.5f, 0.12f);
+            yield return new GeneTemplate(Magic, MeanOf(s, Magic), 0.15f, Inheritance.HighDominant);
+            yield return new GeneTemplate(Fertility, s.TemperamentOf(Fertility), 0.1f);
+            yield return new GeneTemplate(Longevity, s.TemperamentOf(Longevity), 0.1f);
+            yield return new GeneTemplate(ColdResistance, s.TemperamentOf(ColdResistance), 0.12f);
             yield return new GeneTemplate(Hue, 0.5f, 0.25f);
+        }
+
+        /// <summary>The average of a gene in a species.</summary>
+        public static float MeanOf(SpeciesDefinition s, string gene)
+            => gene == Magic && !s.Temperament.ContainsKey(Magic) ? MagicMean(s.MagicAffinity) : s.TemperamentOf(gene);
+
+        /// <summary>Every gene the simulation uses.</summary>
+        public static IEnumerable<string> All()
+        {
+            foreach (var g in AbilityGenes) yield return g;
+            foreach (var g in PersonalityGenes) yield return g;
+            yield return Magic; yield return Fertility; yield return Longevity; yield return ColdResistance; yield return Hue;
         }
 
         // An allele mean that yields roughly 'affinity' share of gifted (expressed > 0.75) individuals.

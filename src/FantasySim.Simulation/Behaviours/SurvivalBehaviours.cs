@@ -225,7 +225,7 @@ namespace FantasySim.Simulation.Behaviours
             if (!c.Self.Species.CanEatMeat || c.Satisfaction(StandardNeeds.Hunger) > 0.8f) return false;
             _target = c.Sim.NearestCarcass(c.Self.Position, c.Senses.Radius);
             // Sapients don't eat their own kind's remains.
-            if (_target != null && c.Self.Species.IsSapient && (_target.WasSapient || CultureSystem.Shuns(c.Self, _target.SpeciesId))) return false;
+            if (_target != null && c.Self.Species.IsSapient && (_target.WasSapient || c.Sim.Culture.Shuns(c.Self, _target.SpeciesId))) return false;
             return _target != null;
         }
 
@@ -299,7 +299,7 @@ namespace FantasySim.Simulation.Behaviours
             float bestScore = 0f;
             foreach (var o in c.Senses.Nearby)
             {
-                if (!Disposition.IsPrey(self, o) || Disposition.AreAllied(self, o) || CultureSystem.Shuns(self, o.Species.Id)) continue;
+                if (!Disposition.IsPrey(self, o) || Disposition.AreAllied(self, o) || c.Sim.Culture.Shuns(self, o.Species.Id)) continue;
                 // Only true monsters (or the starving) hunt people.
                 if (o.Species.IsSapient)
                 {
@@ -488,7 +488,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 // Huddle with a friend or kin for body warmth.
                 foreach (var o in c.Senses.Nearby)
-                    if (o.Species == self.Species && Social.Disposition.AreAllied(self, o)) { _spot = o.Position; break; }
+                    if (o.Species.IsRelatedTo(self.Species) && Social.Disposition.AreAllied(self, o)) { _spot = o.Position; break; }
             }
             if (_spot == self.Position && c.World.FeltTemperature(self.Position, c.Clock) < self.Species.ComfortMin - 2f && !self.Species.IsSapient) _spot = null;
         }

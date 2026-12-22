@@ -34,7 +34,7 @@ namespace FantasySim.Simulation.Social
         internal static void Teach(IReadOnlyList<Creature> clan, Rng rng)
         {
             if (clan.Count == 0) return;
-            var typical = ByPeople.TryGetValue(clan[0].Species.Id, out var known) ? known : Common;
+            var typical = ByPeople.TryGetValue(clan[0].Species.Root.Id, out var known) ? known : Common;
             var customs = new List<Custom> { rng.Pick(typical), rng.Pick(typical) };
             if (rng.Chance(0.6f)) customs.Add(rng.Pick(Common));
             foreach (var custom in customs)

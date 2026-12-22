@@ -55,10 +55,10 @@ namespace FantasySim.Simulation.Social
             float fertility = childSpecies.Fertility
                 * (0.5f + (mother.Genome.Get(GeneKeys.Fertility) + father.Genome.Get(GeneKeys.Fertility)) * 0.5f)
                 * (0.4f + mother.Needs.Wellbeing * 0.6f);
-            if (mother.Species != father.Species) fertility *= 0.5f;
+            if (!mother.Species.IsRelatedTo(father.Species)) fertility *= 0.5f;
             // Crowding suppresses breeding (stress, competition): a soft carrying capacity.
             int crowd = 0;
-            foreach (var o in _sim.Creatures.Near(mother.Position, 6)) if (o.Species == mother.Species) crowd++;
+            foreach (var o in _sim.Creatures.Near(mother.Position, 6)) if (o.Species.IsRelatedTo(mother.Species)) crowd++;
             float tolerance = mother.Species.IsSapient ? 30f : mother.Species.Size <= CreatureSize.Small ? 5f : 10f;
             fertility /= 1f + crowd / tolerance;
             // Large villages feel the strain too, long before they split.
@@ -74,7 +74,7 @@ namespace FantasySim.Simulation.Social
         private int CountSpecies(SpeciesDefinition s)
         {
             int n = 0;
-            foreach (var c in _sim.Creatures.All) if (c.Species == s && c.IsAlive) n++;
+            foreach (var c in _sim.Creatures.All) if (c.Species.IsRelatedTo(s) && c.IsAlive) n++;
             return n;
         }
 
@@ -85,7 +85,7 @@ namespace FantasySim.Simulation.Social
             if (!a.PartnerId.IsNone || !b.PartnerId.IsNone) return;
             if (!a.IsAdult(_sim.Clock) || !b.IsAdult(_sim.Clock) || Disposition.IsCloseBlood(a, b)) return;
             if (!_sim.Species.CanInterbreed(a.Species, b.Species)) return;
-            float need = a.Species == b.Species ? 25f : 45f;
+            float need = a.Species.IsRelatedTo(b.Species) ? 25f : 45f;
             if (a.Relationships.Opinion(b.Id) < need || b.Relationships.Opinion(a.Id) < need) return;
             BondIfFree(a, b);
         }
@@ -121,9 +121,10 @@ namespace FantasySim.Simulation.Social
 
             for (int i = 0; i < litter; i++)
             {
-                var child = _sim.Factory.CreateOffspring(mother, p, species, mother.Position);
+                var child = _sim.Factory.CreateOffspring(mother, p, species, mother.Position, genome => _sim.Evolution.ShapeNewborn(genome, species, mother));
+                _sim.Evolution.RecordBirthplace(child, mother);
                 if (species.IsSapient)
-                    child.FamilyName = father?.FamilyName ?? mother.FamilyName ?? _sim.Factory.Names.FamilyName(species.Id, _sim.Rng);
+                    child.FamilyName = father?.FamilyName ?? mother.FamilyName ?? _sim.Factory.Names.FamilyName(species.Root.Id, _sim.Rng);
                 child.HomeId = mother.HomeId;
                 child.SettlementId = mother.SettlementId;
                 child.LeaderId = species.Social == SocialStyle.Pack ? (mother.LeaderId.IsNone ? mother.Id : mother.LeaderId) : mother.Id;

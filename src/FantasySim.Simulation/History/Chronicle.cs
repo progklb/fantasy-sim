@@ -62,7 +62,8 @@ namespace FantasySim.Simulation.History
                 + (sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent ? $", who led settlers out of {parent.Name}." : "."), 3, e.Settlement.Center));
             bus.Subscribe<SettlementAbandonedEvent>(e => Note(e.Tick, $"{e.Settlement.Name} was abandoned. At its height it was home to {e.Settlement.PeakPopulation}.", 3, e.Settlement.Center));
             bus.Subscribe<LeaderChangedEvent>(e => Note(e.Tick, $"{e.Leader.Label} became the leader of {e.Settlement.Name}.", 2, e.Settlement.Center));
-            bus.Subscribe<ExtinctionEvent>(e => Note(e.Tick, $"The last of the {e.Species.Plural.ToLowerInvariant()} has perished. They are gone from the land.", 3, null));
+            bus.Subscribe<ExtinctionEvent>(OnExtinct);
+            bus.Subscribe<KindAroseEvent>(OnKindArose);
             bus.Subscribe<CreatureArrivedEvent>(e => Note(e.Tick, Capitalise(e.How) + ".", 2, e.Creature.Position));
             bus.Subscribe<OutbreakEvent>(e => Note(e.Tick, $"Plague broke out! {e.PatientZero.Label} of {SettlementName(e.PatientZero)} fell ill first.", 3, e.PatientZero.Position));
             bus.Subscribe<DivineActEvent>(e => Note(e.Tick, e.Description, 3, e.Location));
@@ -140,6 +141,23 @@ namespace FantasySim.Simulation.History
             }
             else if (IsRare(child.Species))
                 Note(e.Tick, $"A {child.Species.Name.ToLowerInvariant()} named {child.Name} was born to {e.Mother.Name}.", 3, child.Position);
+        }
+
+        private void OnExtinct(ExtinctionEvent e)
+        {
+            string plural = e.Species.Plural.ToLowerInvariant();
+            if (!e.HasKin) Note(e.Tick, $"The last of the {plural} has perished. They are gone from the land.", 3, null);
+            else if (e.Species.Parent == null) Note(e.Tick, $"The last {e.Species.Name.ToLowerInvariant()} of the old kind has died. Only their changed descendants remain.", 3, null);
+            else Note(e.Tick, $"The last of the {plural} has perished. Only their cousins remain.", e.Species.IsSapient ? 3 : 2, null);
+        }
+
+        private void OnKindArose(KindAroseEvent e)
+        {
+            string plural = e.Kind.Plural.ToLowerInvariant(), parents = e.Kind.Parent!.Plural.ToLowerInvariant();
+            Note(e.Tick, e.Homeland != null
+                ? $"The {parents} of {e.Homeland.Name} have lived so long {e.Shape.Life} that their children are no longer like other {parents}. They are {e.Shape.Look}, and people call them the {plural}."
+                : $"Hunters speak of a new kind of {e.Kind.Root.Name.ToLowerInvariant()} {e.Shape.Haunt}. They call them {plural}.",
+                e.Homeland != null ? 3 : 2, e.Homeland?.Center);
         }
 
         private static bool IsRare(SpeciesDefinition s) => s.PopulationCap > 0 && s.PopulationCap <= 12;

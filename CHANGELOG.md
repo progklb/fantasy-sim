@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 (2026-12-22)
+
+Peoples and beasts change with the land they live on.
+
+- **Adaptation.** Every newborn is shaped a little by where and how its parents live: cold, hills, water, forest, marsh, open
+  plains, ley lines, war or hunger. In villages that keep to themselves this adds up. Newcomers water it down.
+- **New peoples.** When the children of a village are different enough, they become a people of their own, such as Frost
+  Goblins or Cave Orcs, with their own ability scores, gifts and crafts. A new people can split again.
+- **New beasts.** Rabbits, deer and other common animals split into kinds such as Rock Deer.
+- **Kinship.** Kinds of one line can still marry and live together, but trust each other a little less than their own.
+  They keep their ancestors' names, friendships and feuds.
+- The chronicle and the saga tell how each new people came to be, and when one dies out.
+- New standalone library `FantasySim.Evolution`.
+- Snapshots include every kind with its ancestry and typical abilities, what is shaping each village, and `RootSpecies` for
+  each creature. The live view has a family tree page (`e`), and the headless report lists the new kinds.
+- `SimulationConfig.EvolutionSpeed` sets how fast it goes. 0 switches it off.
+- Wolves, bears and other rare beasts no longer fill the chronicle by "dying out" several times a year.
+- Worlds from 0.5.0 seeds play out differently in this version.
+
 ## 0.5.0 (2026-12-22)
 
 Villages work for a living, and depend on each other.

@@ -35,7 +35,7 @@ namespace FantasySim.Simulation.Social
             if (IsKin(a, b)) return true;
             if (a.SettlementId != 0 && a.SettlementId == b.SettlementId) return true;
             if (a.GangId != 0 && a.GangId == b.GangId) return true;
-            if (a.Species == b.Species && a.Species.Social == SocialStyle.Pack) return true;
+            if (a.Species.IsRelatedTo(b.Species) && a.Species.Social == SocialStyle.Pack) return true;
             return a.Relationships.Opinion(b.Id) >= 40f;
         }
 
@@ -43,12 +43,12 @@ namespace FantasySim.Simulation.Social
         public static bool IsPrey(Creature hunter, Creature prey)
         {
             var h = hunter.Species; var p = prey.Species;
-            if (!h.CanEatMeat || prey.IsUndead || h == p) return false;
+            if (!h.CanEatMeat || prey.IsUndead || h.IsRelatedTo(p)) return false;
             if (p.IsSapient && h.IsSapient) return false;          // no cannibalism among the civilised
-            if (h.IsSapient && p.Id == "unicorn") return false;    // a sacred taboo
+            if (h.IsSapient && p.Is("unicorn")) return false;    // a sacred taboo
             if (h.IsSapient && (p.IsPredator || p.PopulationCap > 0)) return false; // people hunt game, not monsters
             float reach = h.Social == SocialStyle.Pack ? 2.5f : 1.6f;
-            if (h.Id == "dragon") reach = 10f;
+            if (h.Is("dragon")) reach = 10f;
             return p.SizeFactor <= h.SizeFactor * reach;
         }
 
@@ -104,7 +104,7 @@ namespace FantasySim.Simulation.Social
             foreach (var n in sim.Creatures.Near(self.Position, 5, self))
             {
                 if (n == enemy || n.IsInfant(sim.Clock)) continue;
-                if (n.Species == enemy.Species && AreAllied(enemy, n)) theirs += n.CombatPower * 0.7f;
+                if (n.Species.IsRelatedTo(enemy.Species) && AreAllied(enemy, n)) theirs += n.CombatPower * 0.7f;
                 else if (n.IsAdult(sim.Clock) && !n.IsSleeping && AreAllied(self, n)) ours += n.CombatPower * 0.6f;
             }
             return ours / theirs;

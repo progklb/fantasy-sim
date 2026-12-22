@@ -24,6 +24,9 @@ namespace FantasySim.Simulation
         /// <summary>Chance per day that a plague breaks out somewhere crowded.</summary>
         public float PlagueChancePerDay { get; set; } = 0.004f;
 
+        /// <summary>How strongly the land shapes the newborn. 0 keeps every species as it is, 1 lets a new people form within a few decades.</summary>
+        public float EvolutionSpeed { get; set; } = 1f;
+
         /// <summary>Number of chronicle entries kept in memory (older ones are dropped).</summary>
         public int ChronicleCapacity { get; set; } = 5000;
 

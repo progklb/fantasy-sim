@@ -52,6 +52,14 @@ namespace FantasySim.Cli
                 Console.WriteLine($"  {(r.Name == null ? "" : Capital(r.Name) + ", ")}{a} to {b}: {r.Trips} {(r.Trips == 1 ? "caravan" : "caravans")}, mostly {r.MainGood}{(r.Name != null && !r.IsRoad ? " (overgrown)" : "")}.");
             }
             foreach (var g in end.Gangs) Console.WriteLine($"  {Capital(g.Name)}, led by {g.LeaderName}, still haunt the roads{(g.Robberies == 0 ? "" : g.Robberies == 1 ? " after one robbery" : $" after {g.Robberies} robberies")}.");
+            var arisen = end.Kinds.Where(k => k.ParentId != null).ToList();
+            if (arisen.Count > 0) Console.WriteLine("New kinds:");
+            foreach (var k in arisen)
+            {
+                string from = end.Kinds.First(x => x.Id == k.ParentId).Plural.ToLowerInvariant();
+                Console.WriteLine($"  {k.Plural}, split from the {from}{(k.Homeland == null ? "" : " of " + k.Homeland)} in year {k.SinceYear}: {k.Look}. {(k.Population == 0 ? "All gone now." : k.Population + " alive.")}");
+                if (k.IsSapient) Console.WriteLine($"    STR {k.Abilities[0]}, DEX {k.Abilities[1]}, CON {k.Abilities[2]}, INT {k.Abilities[3]}, WIS {k.Abilities[4]}, CHA {k.Abilities[5]}");
+            }
             if (end.Artifacts.Count > 0) Console.WriteLine("Treasures:");
             foreach (var a in end.Artifacts)
             {

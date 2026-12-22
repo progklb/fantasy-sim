@@ -133,18 +133,18 @@ namespace FantasySim.Simulation.Combat
         {
             if (!killer.IsNamed || killer.Epithet != null) return;
             string? epithet = null, reason = null;
-            switch (victim.Species.Id)
+            switch (victim.Species.Root.Id)
             {
                 case "dragon": epithet = "the Dragonslayer"; reason = "slew the dragon " + victim.Name; break;
                 case "troll": epithet = "the Trollbane"; reason = "felled the troll " + victim.Name; break;
                 case "bear": if (killer.Species.IsSapient && killer.Kills >= 5) { epithet = "Bearsbane"; reason = "killed a great bear"; } break;
                 case "unicorn": epithet = "the Accursed"; reason = "slew a unicorn"; break;
             }
-            if (epithet == null && killer.Species.IsSapient && victim.Species.Id == "wolf" && killer.Kills >= 5)
+            if (epithet == null && killer.Species.IsSapient && victim.Species.Is("wolf") && killer.Kills >= 5)
             { epithet = "the Wolfslayer"; reason = "has slain many wolves"; }
             if (epithet == null && killer.Kills >= 10 && killer.Species.IsSapient)
             { epithet = killer.Personality.Altruism < 0.35f ? "the Butcher" : "the Valiant"; reason = "has slain ten foes"; }
-            if (epithet == null && killer.Species.Id == "dragon" && victim.Species.IsSapient && killer.Kills >= 5)
+            if (epithet == null && killer.Species.Is("dragon") && victim.Species.IsSapient && killer.Kills >= 5)
             { epithet = "the Terror"; reason = "has devoured many people"; }
             if (epithet == null) return;
             killer.Epithet = epithet;

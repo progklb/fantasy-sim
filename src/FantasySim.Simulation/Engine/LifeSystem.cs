@@ -97,7 +97,7 @@ namespace FantasySim.Simulation.Engine
             {
                 _sim.Creatures.Near(c.Position, 1, _scratch, c);
                 int huddle = 0;
-                foreach (var o in _scratch) if (o.Species == c.Species || o.Id == c.PartnerId) huddle++;
+                foreach (var o in _scratch) if (o.Species.IsRelatedTo(c.Species) || o.Id == c.PartnerId) huddle++;
                 felt += Math.Min(3, huddle) * 1.5f;
             }
 

@@ -46,7 +46,7 @@ namespace FantasySim.Simulation.Social
         public Settlement? Find(int id) => _settlements.TryGetValue(id, out var s) ? s : null;
 
         public Settlement? NearestOfSpecies(GridPoint p, SpeciesDefinition species, int radius)
-            => All.Where(s => s.SpeciesId == species.Id && s.Center.StepsTo(p) <= radius)
+            => All.Where(s => _sim.Species.AreRelated(s.SpeciesId, species.Id) && s.Center.StepsTo(p) <= radius)
                   .OrderBy(s => s.Center.StepsTo(p)).FirstOrDefault();
 
         internal void OnStructureBuilt(Structure s, Creature builder)
@@ -120,7 +120,7 @@ namespace FantasySim.Simulation.Social
         {
             var vacant = _sim.World.Structures.Nearest(c.Position, 20, s => s.Kind == StructureKind.Hut && s.IsComplete
                 && (s.OwnerId.IsNone || _sim.Creatures.Get(s.OwnerId) == null)
-                && (s.SettlementId == 0 || Get(s.SettlementId)?.SpeciesId == c.Species.Id || s.SettlementId == c.SettlementId));
+                && (s.SettlementId == 0 || Get(s.SettlementId) is Settlement village && _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) || s.SettlementId == c.SettlementId));
             if (vacant == null) return null;
             vacant.OwnerId = c.Id;
             c.HomeId = vacant.Id;

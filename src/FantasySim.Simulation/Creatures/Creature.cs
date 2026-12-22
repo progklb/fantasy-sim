@@ -47,6 +47,10 @@ namespace FantasySim.Simulation.Creatures
         public Sex Sex { get; }
         public Genome Genome { get; }
         public int Generation { get; }
+        /// <summary>The village it was born in, or 0 for beasts, founders and strangers from beyond the map.</summary>
+        public int BirthVillageId { get; internal set; }
+        /// <summary>For beasts, the kind of land that shaped it in the womb, or null. See <see cref="Lineages.LandShape"/>.</summary>
+        public string? BirthLand { get; internal set; }
         /// <summary>The hero it was named after, if any.</summary>
         public string? Namesake { get; internal set; }
 

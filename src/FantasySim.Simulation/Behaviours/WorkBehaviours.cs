@@ -114,8 +114,8 @@ namespace FantasySim.Simulation.Behaviours
                 var water = map.FindNearest(t.Position, 6, w => TerrainInfo.IsDrinkable(w.Terrain));
                 if (water != null) s += 4f - t.Position.StepsTo(water.Position) * 0.5f; else s -= 3f;
                 s += t.Fertility * 2f;
-                if (t.Terrain == Terrain.Hills && self.Species.Id == "dwarf") s += 2f;
-                if (t.Terrain == Terrain.Forest && self.Species.Id == "elf") s += 2f;
+                if (t.Terrain == Terrain.Hills && self.Species.Is("dwarf")) s += 2f;
+                if (t.Terrain == Terrain.Forest && self.Species.Is("elf")) s += 2f;
                 if (s > bestScore) { bestScore = s; best = t; }
             }
             return best?.Position;

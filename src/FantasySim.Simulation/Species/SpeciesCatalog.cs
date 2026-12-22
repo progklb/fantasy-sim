@@ -47,19 +47,39 @@ namespace FantasySim.Simulation.Species
         public float Relation(SpeciesDefinition a, SpeciesDefinition b)
         {
             if (a.Id == b.Id) return 0.5f;
-            return _relations.TryGetValue((a.Id, b.Id), out var v) ? v : 0f;
+            if (_relations.TryGetValue((a.Id, b.Id), out var v)) return v;
+            if (a.IsRelatedTo(b)) return 0.3f; // cousins, but not quite one of us
+            return _relations.TryGetValue((a.Root.Id, b.Root.Id), out v) ? v : 0f;
         }
 
         /// <summary>The species of offspring between two parents, or null if they cannot breed.</summary>
         public SpeciesDefinition? OffspringSpecies(SpeciesDefinition mother, SpeciesDefinition father, Rng rng)
         {
             if (mother.Id == father.Id) return mother;
-            if (_hybrids.TryGetValue((mother.Id, father.Id), out var id)) return _species[id];
-            return null;
+            if (mother.IsRelatedTo(father)) return rng.Chance(0.5f) ? mother : father;
+            if (!_hybrids.TryGetValue((mother.Root.Id, father.Root.Id), out var id)) return null;
+            // A half-elf and a frost elf have a frost elf child.
+            return mother.Root.Id == id ? mother : father.Root.Id == id ? father : _species[id];
         }
 
         public bool CanInterbreed(SpeciesDefinition a, SpeciesDefinition b)
-            => a.Id == b.Id || _hybrids.ContainsKey((a.Id, b.Id));
+            => a.IsRelatedTo(b) || _hybrids.ContainsKey((a.Root.Id, b.Root.Id));
+
+        /// <summary>The first of its line, e.g. "goblin" for a frost goblin. Unknown ids are returned as they are.</summary>
+        public string RootId(string id) => TryGet(id)?.Root.Id ?? id;
+
+        /// <summary>Are these the same people, or cousins?</summary>
+        public bool AreRelated(string a, string b) => a == b || RootId(a) == RootId(b);
+
+        /// <summary>A copy that can gain new kinds without changing this one. Every world evolves its own.</summary>
+        public SpeciesCatalog Copy()
+        {
+            var copy = new SpeciesCatalog();
+            foreach (var kv in _species) copy._species[kv.Key] = kv.Value;
+            foreach (var kv in _hybrids) copy._hybrids[kv.Key] = kv.Value;
+            foreach (var kv in _relations) copy._relations[kv.Key] = kv.Value;
+            return copy;
+        }
 
         /// <summary>The classic fantasy bestiary used by default.</summary>
         public static SpeciesCatalog CreateDefault()

@@ -57,8 +57,8 @@ namespace FantasySim.Simulation.Social
         // ---------------- What customs do ----------------
 
         /// <summary>True if this person will not eat that animal. Real starvation overrides any taboo.</summary>
-        internal static bool Shuns(Creature self, string speciesId)
-            => self.Species.IsSapient && self.Customs.Observes(Custom.Taboo(speciesId)) && self.Needs.Satisfaction(StandardNeeds.Hunger) > 0.12f;
+        internal bool Shuns(Creature self, string speciesId)
+            => self.Species.IsSapient && self.Customs.Observes(Custom.Taboo(_sim.Species.RootId(speciesId))) && self.Needs.Satisfaction(StandardNeeds.Hunger) > 0.12f;
 
         /// <summary>Called when someone eats meat. Villages remember what was on the table, and neighbours notice broken taboos.</summary>
         internal void OnMeatEaten(Creature eater, string speciesId)
@@ -66,6 +66,7 @@ namespace FantasySim.Simulation.Social
             var village = VillageOf(eater);
             if (village == null) return;
             village.LastMeat = speciesId;
+            speciesId = _sim.Species.RootId(speciesId); // rabbit is rabbit, whatever hills it came from
             var taboo = Custom.Taboo(speciesId);
             if (!village.Culture.Keeps(taboo)) return;
 
@@ -137,7 +138,7 @@ namespace FantasySim.Simulation.Social
 
             // Killed by game animals: the beast is cursed, or sacred, and best left alone.
             if (e.Killer != null && !e.Killer.Species.IsSapient && !e.Killer.Species.IsPredator && Disposition.IsPrey(c, e.Killer) && _rng.Chance(0.6f))
-                Inspire(village, Custom.Taboo(e.Killer.Species.Id), 0.4f, $"since one killed {c.FullName}");
+                Inspire(village, Custom.Taboo(e.Killer.Species.Root.Id), 0.4f, $"since one killed {c.FullName}");
 
             if (c.Calling > Calling.Commoner && (c.Id == village.LeaderId && c.Renown > 6f || c.Level >= 6))
                 Inspire(village, Custom.Honour(c.Calling.ToString()), 0.2f, "in memory of " + c.FullName);

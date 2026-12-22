@@ -19,6 +19,7 @@ namespace FantasySim.Simulation.Engine
     {
         private readonly Simulation _sim;
         private readonly HashSet<string> _extinct = new HashSet<string>();
+        private readonly Dictionary<string, long> _mourned = new Dictionary<string, long>();
 
         internal PopulationSystem(Simulation sim) { _sim = sim; }
 
@@ -145,14 +146,19 @@ namespace FantasySim.Simulation.Engine
             foreach (var s in _sim.Species.All)
             {
                 counts.TryGetValue(s.Id, out int n);
-                if (n == 0 && s.InitialPopulation > 0 && !_extinct.Contains(s.Id))
+                int line = n; // with cousins of other kinds
+                foreach (var kv in counts) if (kv.Key != s.Id && _sim.Species.AreRelated(kv.Key, s.Id)) line += kv.Value;
+                if (n == 0 && (s.InitialPopulation > 0 || s.Parent != null) && !_extinct.Contains(s.Id))
                 {
                     _extinct.Add(s.Id);
-                    _sim.Events.Publish(new ExtinctionEvent(_sim.Clock.Tick, s));
+                    // Wolves and bears come and go. That is news once in a while, not every season.
+                    if (!s.IsSapient && _mourned.TryGetValue(s.Id, out long last) && _sim.Clock.Tick - last < 8 * _sim.Clock.TicksPerYear) continue;
+                    _mourned[s.Id] = _sim.Clock.Tick;
+                    _sim.Events.Publish(new ExtinctionEvent(_sim.Clock.Tick, s, line > 0));
                 }
                 if (n > 0) _extinct.Remove(s.Id);
 
-                if (_sim.Config.EnableMigration && s.MinViablePopulation > 0 && n < s.MinViablePopulation && _sim.Rng.Chance(0.08f))
+                if (_sim.Config.EnableMigration && s.MinViablePopulation > 0 && line < s.MinViablePopulation && _sim.Rng.Chance(0.08f))
                     Migrate(s);
             }
 
@@ -216,7 +222,7 @@ namespace FantasySim.Simulation.Engine
                 // Join the strongest nearby packmate, or lead.
                 Creature? best = null;
                 foreach (var o in _sim.Creatures.Near(c.Position, 12, c))
-                    if (o.Species == c.Species && o.LeaderId.IsNone && o.CombatPower > c.CombatPower && (best == null || o.CombatPower > best.CombatPower)) best = o;
+                    if (o.Species.IsRelatedTo(c.Species) && o.LeaderId.IsNone && o.CombatPower > c.CombatPower && (best == null || o.CombatPower > best.CombatPower)) best = o;
                 c.LeaderId = best?.Id ?? EntityId.None;
             }
         }

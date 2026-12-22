@@ -34,7 +34,7 @@ namespace FantasySim.Simulation.Lore
             var bus = sim.Events;
             bus.Subscribe<CreatureDiedEvent>(e =>
             {
-                if (e.Killer != null && e.Killer.Species.IsSapient && e.Creature.Species.Id == "wolf")
+                if (e.Killer != null && e.Killer.Species.IsSapient && e.Creature.Species.Is("wolf"))
                     _wolves[e.Killer.Id] = (_wolves.TryGetValue(e.Killer.Id, out var n) ? n : 0) + 1;
             });
             bus.Subscribe<EpithetEvent>(OnEpithet);
@@ -144,7 +144,7 @@ namespace FantasySim.Simulation.Lore
             foreach (var t in Book.KnownTo(child.SettlementId).Where(t => t.Fame > 25f).OrderByDescending(t => t.Fame))
             {
                 var hero = _sim.FindCreature(t.HeroId);
-                if (hero != null && hero.Species == child.Species && hero.Sex == child.Sex && hero.Epithet != "the Oathbreaker" && hero.Id != child.FatherId && hero.Id != child.MotherId) return hero;
+                if (hero != null && hero.Species.IsRelatedTo(child.Species) && hero.Sex == child.Sex && hero.Epithet != "the Oathbreaker" && hero.Id != child.FatherId && hero.Id != child.MotherId) return hero;
             }
             return null;
         }

@@ -51,6 +51,7 @@ Live mode keys:
   r rain         o bounty     m famine         w wildfire  x meteor on the largest village
   u summon a unicorn          d raise skeletons            q quit
   a answer the loudest prayer l lore: ages, treasures and tales
-  t trade: prices, caravans, roads and robbers";
+  t trade: prices, caravans, roads and robbers
+  e evolution: the family tree of peoples and beasts";
     }
 }

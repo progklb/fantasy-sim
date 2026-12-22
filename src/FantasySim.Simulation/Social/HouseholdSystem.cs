@@ -113,7 +113,7 @@ namespace FantasySim.Simulation.Social
             int region = _sim.World.Map.RegionOf(c.Position);
             foreach (var s in _settlements.All)
             {
-                if (s == except || s.Population < minPopulation || s.SpeciesId != c.Species.Id && !IsHalfKin(c, s) && !Welcomes(s, c)) continue;
+                if (s == except || s.Population < minPopulation || !_sim.Species.AreRelated(s.SpeciesId, c.Species.Id) && !IsHalfKin(c, s) && !Welcomes(s, c)) continue;
                 int distance = s.Center.StepsTo(c.Position);
                 if (distance > TravelRange || _sim.World.Map.RegionOf(s.Center) != region) continue;
                 float score = (4f + s.Population) / (20f + distance);

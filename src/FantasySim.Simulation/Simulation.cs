@@ -10,6 +10,7 @@ using FantasySim.Simulation.Divine;
 using FantasySim.Simulation.Engine;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.History;
+using FantasySim.Simulation.Lineages;
 using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
@@ -59,6 +60,8 @@ namespace FantasySim.Simulation
         public CaravanSystem Caravans { get; }
         /// <summary>Robbers on the trade routes.</summary>
         public BanditSystem Bandits { get; }
+        /// <summary>How peoples and beasts change with the land they live on, and who descends from whom.</summary>
+        public EvolutionSystem Evolution { get; }
         /// <summary>Named things and who has them.</summary>
         public ArtifactSystem Artifacts { get; }
         /// <summary>The stories people tell.</summary>
@@ -81,7 +84,7 @@ namespace FantasySim.Simulation
             Config = config;
             Rng = new Rng(config.Seed);
             Clock = new SimClock(config.DaysPerSeason, startTick: 6); // dawn of day one
-            Species = config.Species ?? SpeciesCatalog.CreateDefault();
+            Species = config.Species?.Copy() ?? SpeciesCatalog.CreateDefault();
             World = GameWorld.Generate(config.World, Rng);
             Creatures = new CreatureRegistry(World.Map.Width, World.Map.Height);
             Factory = new CreatureFactory(Ids, Rng.Fork(10), Clock);
@@ -99,6 +102,7 @@ namespace FantasySim.Simulation
             Trade = new TradeSystem(this, Rng.Fork(17));
             Caravans = new CaravanSystem(this, Rng.Fork(18));
             Bandits = new BanditSystem(this, Rng.Fork(19));
+            Evolution = new EvolutionSystem(this, Rng.Fork(20));
             Census = new Census(this);
             Saga = new SagaKeeper(this);
             Tales = new TaleSystem(this, Rng.Fork(15));
@@ -272,6 +276,7 @@ namespace FantasySim.Simulation
             Artifacts.DailyUpdate();
             Tales.DailyUpdate();
             Population.DailyUpdate();
+            Evolution.DailyUpdate();
             Census.DailyUpdate();
             Divine.DailyUpdate();
             // Prune old dead from memory for very long runs (keep notable ones).

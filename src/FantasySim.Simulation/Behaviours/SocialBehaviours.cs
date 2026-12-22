@@ -38,7 +38,7 @@ namespace FantasySim.Simulation.Behaviours
             foreach (var o in c.Senses.Nearby)
             {
                 if (o.IsSleeping || o.IsUndead || !o.Needs.Has(StandardNeeds.Social)) continue;
-                if (o.Species != self.Species && (!self.Species.IsSapient || !o.Species.IsSapient)) continue;
+                if (!o.Species.IsRelatedTo(self.Species) && (!self.Species.IsSapient || !o.Species.IsSapient)) continue;
                 float regard = self.Species.IsSapient ? Disposition.Regard(c.Sim, self, o) : 0.5f;
                 if (regard < -0.2f) continue;
                 float s = (1.2f + regard) / (2f + self.Position.StepsTo(o.Position));
@@ -146,7 +146,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 if (!IsWilling(c, self, o, partnered: false)) continue;
                 float attraction = 0.5f + o.Abilities.Modifier(Ability.Charisma) * 0.1f + self.Personality.Compatibility(o.Personality) * 0.5f;
-                if (o.Species != self.Species) attraction *= 0.4f;
+                if (o.Species != self.Species) attraction *= o.Species.IsRelatedTo(self.Species) ? 0.6f : 0.4f;
                 float s = attraction / (2f + self.Position.StepsTo(o.Position));
                 if (s > bestScore) { bestScore = s; best = o; }
             }
@@ -162,10 +162,10 @@ namespace FantasySim.Simulation.Behaviours
             var female = self.Sex == Sex.Female ? self : o;
             if (female.Pregnancy != null || female.Status.Has(StatusKind.Recovering)) return false;
             if (o.Needs.Satisfaction(StandardNeeds.Libido) > 0.85f) return false;
-            if (!self.Species.IsSapient) return o.Species == self.Species;
+            if (!self.Species.IsSapient) return o.Species.IsRelatedTo(self.Species);
             if (partnered) return true;
             if (!o.PartnerId.IsNone && o.PartnerId != self.Id && o.Personality.Altruism > 0.35f) return false;
-            float need = o.Species == self.Species ? 10f : 35f;
+            float need = o.Species == self.Species ? 10f : o.Species.IsRelatedTo(self.Species) ? 15f : 35f;
             return o.Relationships.Opinion(self.Id) >= need && self.Relationships.Opinion(o.Id) >= need;
         }
 
@@ -275,7 +275,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 // Herd cohesion: follow the oldest nearby conspecific.
                 foreach (var o in c.Senses.Nearby)
-                    if (o.Species == self.Species && o.BirthTick < self.BirthTick && (_leader == null || o.BirthTick < _leader.BirthTick)) _leader = o;
+                    if (o.Species.IsRelatedTo(self.Species) && o.BirthTick < self.BirthTick && (_leader == null || o.BirthTick < _leader.BirthTick)) _leader = o;
                 _distance = 4;
             }
             return _leader != null && _leader.IsAlive && _leader != self;

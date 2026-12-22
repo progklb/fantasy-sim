@@ -16,7 +16,7 @@ dotnet test
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
 `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
-loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `?` help, `q` quit.
+loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts), `?` help, `q` quit.
 
 ## Architecture
 
@@ -33,6 +33,7 @@ FantasySim.Magic      Mana pools, spell definitions, spellbooks with cooldowns, 
 FantasySim.Beliefs    Customs, folk culture, personal faith, cults and prayers
 FantasySim.Diplomacy  Trust, grudges, pacts, wars and the judgement of rulers
 FantasySim.Economy    Goods, markets with prices from supply and need, barter, craft mastery, shared land
+FantasySim.Evolution  Adaptation to surroundings, gene pools, family trees of kinds
 FantasySim.Legends    Named artifacts, tales that grow in the telling, history divided into ages
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
@@ -86,6 +87,11 @@ better at it, so geography and talent slowly turn villages into specialists (dwa
 Caravans barter one village's plenty for another's. Their feet wear roads into the land, the roads draw robbers, and a
 neighbour's hard winter shows who is a friend.
 
+**Evolving species.** Newborns inherit their parents' genes, and the land pulls those genes a little: cold favours thick blood,
+hills favour strong backs, years of war favour hot tempers. Where people stay and marry among themselves the changes add up,
+and after a generation or so the village may be a people of its own, such as the Frost Goblins, with a name, stats and a place in
+the family tree. Real evolution would take far longer. Here the pull is strong on purpose, so that it happens within a story.
+
 **War and diplomacy.** Neighbouring villages build trust through kinship, shared customs, marriages and common enemies,
 and hold grudges over killings, thefts, schisms and quarrels. The quarrels are real: the simulation records who uses which land, so a
 fight over fishing waters starts because two villages fish the same shore. Each leader weighs these by temperament and may swear an
@@ -132,6 +138,7 @@ sim.Divine.Bless(id);  sim.Divine.Smite(id);  sim.Divine.Meteor(point);  sim.Div
 sim.Divine.Bounty(7);  sim.Divine.Famine(14); sim.Divine.Spawn("unicorn", point, 2);
 foreach (var w in sim.Diplomacy.Ledger.Wars) { /* who is fighting, and why */ }
 foreach (var g in sim.Trade.Of(villageId).Market.Goods) { /* stock, price and mastery of each good */ }
+foreach (var k in sim.Evolution.NewKinds) { /* kind, what shaped it, where and when */ }
 foreach (var age in sim.Saga.Tell()) { /* age.Title, age.FromYear, age.Tell() */ }
 foreach (var p in sim.Religion.Prayers) { /* what people are asking you for */ }
 sim.Divine.Custom(s => /* anything */);

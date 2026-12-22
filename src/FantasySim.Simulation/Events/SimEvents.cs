@@ -128,7 +128,9 @@ namespace FantasySim.Simulation.Events
     public sealed class ExtinctionEvent : SimEvent
     {
         public Species.SpeciesDefinition Species { get; }
-        public ExtinctionEvent(long tick, Species.SpeciesDefinition species) : base(tick) { Species = species; }
+        /// <summary>True if cousins of another kind live on.</summary>
+        public bool HasKin { get; }
+        public ExtinctionEvent(long tick, Species.SpeciesDefinition species, bool hasKin = false) : base(tick) { Species = species; HasKin = hasKin; }
     }
 
     public sealed class OutbreakEvent : SimEvent

@@ -26,7 +26,7 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help, _lore, _trade;
+        private bool _help, _lore, _trade, _kinds;
 
         public LiveRunner(Simulation.Simulation sim)
         {
@@ -76,11 +76,12 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; _lore = _trade = false; break;
-                    case 'l': _lore = !_lore; _help = _trade = false; break;
-                    case 't': _trade = !_trade; _help = _lore = false; break;
+                    case '?': _help = !_help; _lore = _trade = _kinds = false; break;
+                    case 'l': _lore = !_lore; _help = _trade = _kinds = false; break;
+                    case 't': _trade = !_trade; _help = _lore = _kinds = false; break;
+                    case 'e': _kinds = !_kinds; _help = _lore = _trade = false; break;
                     case 'f': FollowNext(c => c.Species.IsSapient); break;
-                    case 'g': FollowNext(c => !c.Species.IsSapient && c.Species.Id != "rabbit"); break;
+                    case 'g': FollowNext(c => !c.Species.IsSapient && !c.Species.Is("rabbit")); break;
                     case 'b': if (target != null) { divine.Bless(target.Id); _status = $"You bless {target.FullName}."; } break;
                     case 's': if (target != null) { divine.Smite(target.Id); _status = $"Lightning strikes {target.FullName}!"; } break;
                     case 'c': if (target != null) { divine.Curse(target.Id); _status = $"You curse {target.FullName}."; } break;
@@ -176,6 +177,7 @@ namespace FantasySim.Cli
             }
             else if (_lore) AddLore(p, snap);
             else if (_trade) AddTrade(p, snap);
+            else if (_kinds) AddKinds(p, snap);
             else
             {
                 var c = snap.Creatures.FirstOrDefault(x => x.Id == _followed);
@@ -269,6 +271,30 @@ namespace FantasySim.Cli
             foreach (var r in snap.Routes.Take(6))
                 p.Add($"  {(r.Name == null ? "" : r.Name + ": ")}{Village(r.SettlementA)} - {Village(r.SettlementB)}, {r.Trips} trips{(r.Danger > 0.5f ? ", dangerous" : "")}");
             foreach (var g in snap.Gangs) p.Add($"Robbers: {g.Name}, {g.MemberIds.Count} strong, led by {g.LeaderName}{(g.Robberies == 0 ? "" : $", robberies: {g.Robberies}")}");
+        }
+
+        /// <summary>The family tree of every kind that has changed, and what is changing the villages now.</summary>
+        private static void AddKinds(List<string> p, SimulationSnapshot snap)
+        {
+            p.Add("Family tree:");
+            var changed = snap.Kinds.Where(k => k.ParentId == null && snap.Kinds.Any(c => c.ParentId == k.Id)).OrderByDescending(k => k.IsSapient).ToList();
+            if (changed.Count == 0) p.Add("  every kind is still as it was in the beginning");
+            foreach (var k in changed) AddBranch(p, snap, k, 1);
+            p.Add("The land is shaping the children of:");
+            foreach (var s in snap.Settlements.Where(s => s.ShapedBy.Count > 0).OrderByDescending(s => s.Population).Take(8))
+                p.Add($"  {s.Name} ({s.Species}): {string.Join(", ", s.ShapedBy)}");
+        }
+
+        private static void AddBranch(List<string> p, SimulationSnapshot snap, KindSnapshot k, int depth)
+        {
+            string indent = new string(' ', depth * 2);
+            p.Add($"{indent}{k.Plural} {(k.Population == 0 ? "(gone)" : k.Population.ToString())}{(k.SinceYear == 0 ? "" : $", year {k.SinceYear}{(k.Homeland == null ? "" : ", from " + k.Homeland)}")}");
+            if (k.IsSapient)
+            {
+                string[] names = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+                p.Add($"{indent}  " + string.Join(" ", k.Abilities.Select((v, i) => $"{names[i]} {v}")));
+            }
+            foreach (var c in snap.Kinds.Where(c => c.ParentId == k.Id)) AddBranch(p, snap, c, depth + 1);
         }
 
         /// <summary>How a village stands with its neighbours, in words. Uneventful relations are left out.</summary>

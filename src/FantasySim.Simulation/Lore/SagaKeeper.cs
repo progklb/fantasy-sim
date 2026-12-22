@@ -66,7 +66,13 @@ namespace FantasySim.Simulation.Lore
                 _lastPlagueYear = _sim.Clock.Year;
                 Add(4f, "plague came to " + (_sim.Settlements.Get(e.PatientZero.SettlementId)?.Name ?? "the land") + ".", "the Plague Years");
             });
-            bus.Subscribe<ExtinctionEvent>(e => { if (e.Species.IsSapient) Add(9f, $"the last of the {e.Species.Plural.ToLowerInvariant()} died.", "the End of the " + e.Species.Plural, true); });
+            bus.Subscribe<KindAroseEvent>(e =>
+            {
+                string plural = e.Kind.Plural.ToLowerInvariant();
+                if (e.Homeland != null) Add(6f, $"the {e.Kind.Parent!.Plural.ToLowerInvariant()} of {e.Homeland.Name} had become a people of their own, the {plural}.", "the Coming of the " + e.Kind.Plural, true);
+                else Add(1.5f, $"{plural} were first seen.");
+            });
+            bus.Subscribe<ExtinctionEvent>(e => { if (e.Species.IsSapient) Add(e.HasKin ? 6f : 9f, $"the last of the {e.Species.Plural.ToLowerInvariant()} died.", "the End of the " + e.Species.Plural, true); });
             bus.Subscribe<EpithetEvent>(e =>
             {
                 if (!e.Creature.Species.IsSapient || e.Epithet == "the Oathbreaker") return;

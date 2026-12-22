@@ -63,6 +63,10 @@ namespace FantasySim.Simulation.Species
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public string Plural { get; set; } = "";
+        /// <summary>The kind it split off from, or null for the first kinds.</summary>
+        public SpeciesDefinition? Parent { get; private set; }
+        /// <summary>The first of its line: a frost goblin's root is the goblin.</summary>
+        public SpeciesDefinition Root => Parent == null ? this : Parent.Root;
         /// <summary>Single character hint for text renderers.</summary>
         public char Symbol { get; set; } = '?';
 
@@ -109,11 +113,11 @@ namespace FantasySim.Simulation.Species
         /// <summary>Chance (0..1) that an individual is born with the gift of magic.</summary>
         public float MagicAffinity { get; set; }
 
-        /// <summary>Mean personality traits for the species, keyed by gene name.</summary>
-        public Dictionary<string, float> Temperament { get; } = new Dictionary<string, float>();
+        /// <summary>What is typical of the species, by gene. Mostly personality; genes not listed average 0.5.</summary>
+        public Dictionary<string, float> Temperament { get; private set; } = new Dictionary<string, float>();
 
         /// <summary>What the people are good at making or gathering, by good id. 1 is ordinary, 1.5 is a gift for it.</summary>
-        public Dictionary<string, float> Aptitudes { get; } = new Dictionary<string, float>();
+        public Dictionary<string, float> Aptitudes { get; private set; } = new Dictionary<string, float>();
         public float AptitudeFor(string goodId) => Aptitudes.TryGetValue(goodId, out var v) ? v : 1f;
 
         public Terrain[] PreferredTerrain { get; set; } = Array.Empty<Terrain>();
@@ -146,6 +150,22 @@ namespace FantasySim.Simulation.Species
 
         /// <summary>Will hunt sapient people for food (trolls, dragons).</summary>
         public bool Maneater { get; set; }
+
+        /// <summary>Is it this species, or descended from it?</summary>
+        public bool Is(string id) => Id == id || Parent != null && Parent.Is(id);
+        /// <summary>Do they share an ancestor? Kinds of one line still recognise each other.</summary>
+        public bool IsRelatedTo(SpeciesDefinition other) => other == this || Root == other.Root;
+
+        /// <summary>A new kind that starts out exactly like this one. It never arrives from elsewhere: it is born here or not at all.</summary>
+        public SpeciesDefinition Branch(string id, string name, string plural)
+        {
+            var k = (SpeciesDefinition)MemberwiseClone();
+            k.Id = id; k.Name = name; k.Plural = plural; k.Parent = this;
+            k.InitialPopulation = k.MinViablePopulation = 0;
+            k.Temperament = new Dictionary<string, float>(Temperament);
+            k.Aptitudes = new Dictionary<string, float>(Aptitudes);
+            return k;
+        }
 
         public bool Has(Trait t) => (Traits & t) == t;
 

@@ -47,6 +47,8 @@ namespace FantasySim.Simulation.Api
         public IReadOnlyList<ArtifactSnapshot> Artifacts { get; private set; } = new List<ArtifactSnapshot>();
         /// <summary>The tales people tell, most loved first.</summary>
         public IReadOnlyList<TaleSnapshot> Tales { get; private set; } = new List<TaleSnapshot>();
+        /// <summary>Every kind of creature there has ever been and what it descends from. Ancestors come before descendants.</summary>
+        public IReadOnlyList<KindSnapshot> Kinds { get; private set; } = new List<KindSnapshot>();
         public IReadOnlyDictionary<string, int> Population { get; private set; } = new Dictionary<string, int>();
         /// <summary>Per-tile data, row-major (index = y * Width + x). Only filled when requested.</summary>
         public IReadOnlyList<TileSnapshot>? Tiles { get; private set; }
@@ -80,6 +82,7 @@ namespace FantasySim.Simulation.Api
                     Worship = s.Worship,
                     Defiance = s.Defiance,
                     Trouble = s.Trouble?.ToString(),
+                    ShapedBy = sim.Evolution.PressuresOn(s.Id)?.Strongest(2, 0.2f).Select(p => p.Key).ToList() ?? new List<string>(),
                     Economy = sim.Trade.Of(s.Id) is VillageEconomy economy ? new EconomySnapshot(economy) : null,
                     Rite = s.Gathering != null && s.Gathering.IsOn(clock.Tick) ? s.Gathering.Rite.Subject : null,
                 }).ToList(),
@@ -101,6 +104,7 @@ namespace FantasySim.Simulation.Api
                 Tales = sim.Tales.Book.Tales.OrderByDescending(t => t.Fame).Select(t => new TaleSnapshot(t)).ToList(),
                 Population = sim.Census.CountsNow(),
             };
+            snap.Kinds = sim.Evolution.Tree.All.Select(l => new KindSnapshot(sim, l, snap.Population.TryGetValue(l.Id, out var n) ? n : 0)).ToList();
             if (includeTiles)
             {
                 snap.Tiles = map.AllTiles.Select(t => new TileSnapshot(
@@ -117,6 +121,8 @@ namespace FantasySim.Simulation.Api
         public int Id { get; }
         public string Name { get; }
         public string Species { get; }
+        /// <summary>The first species of its line: "goblin" for a frost goblin. Handy for sprites and colours.</summary>
+        public string RootSpecies { get; }
         public char Symbol { get; }
         public bool IsSapient { get; }
         public int X { get; }
@@ -163,6 +169,7 @@ namespace FantasySim.Simulation.Api
             Id = c.Id.Value;
             Name = c.Label;
             Species = c.Species.Id;
+            RootSpecies = c.Species.Root.Id;
             Symbol = c.Species.Symbol;
             IsSapient = c.Species.IsSapient;
             X = c.Position.X;
@@ -197,6 +204,43 @@ namespace FantasySim.Simulation.Api
         }
 
         internal static CreatureSnapshot From(Simulation sim, Creature c) => new CreatureSnapshot(sim, c);
+    }
+
+    /// <summary>A species, or a kind that split off from one.</summary>
+    public sealed class KindSnapshot
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Plural { get; }
+        /// <summary>The kind it split off from, or null for the first kinds.</summary>
+        public string? ParentId { get; }
+        public bool IsSapient { get; }
+        public int Population { get; }
+        public int PeakPopulation { get; }
+        /// <summary>The year it became a kind of its own, or 0 if it was always there.</summary>
+        public int SinceYear { get; }
+        /// <summary>What changed it, e.g. "cold", or null.</summary>
+        public string? Shape { get; }
+        /// <summary>What it looks like, for kinds that arose here.</summary>
+        public string? Look { get; }
+        /// <summary>The village where it began, if it is a people.</summary>
+        public string? Homeland { get; }
+        /// <summary>Typical ability scores: STR, DEX, CON, INT, WIS, CHA.</summary>
+        public int[] Abilities { get; }
+        public IReadOnlyList<string> Traits { get; }
+
+        internal KindSnapshot(Simulation sim, FantasySim.Evolution.Lineage line, int population)
+        {
+            var s = sim.Species[line.Id];
+            var record = sim.Evolution.RecordOf(line.Id);
+            Id = s.Id; Name = s.Name; Plural = s.Plural; ParentId = s.Parent?.Id; IsSapient = s.IsSapient;
+            Population = population;
+            PeakPopulation = System.Math.Max(line.Peak, population);
+            SinceYear = record?.Year ?? 0;
+            Shape = record?.Shape.Id; Look = record?.Shape.Look; Homeland = record?.HomelandName;
+            Abilities = CreatureFactory.TypicalAbilities(s).ToArray();
+            Traits = s.Traits == Species.Trait.None ? new List<string>() : s.Traits.ToString().Split(',').Select(t => t.Trim()).ToList();
+        }
     }
 
     public sealed class StructureSnapshot
@@ -235,6 +279,8 @@ namespace FantasySim.Simulation.Api
         public float AgeYears { get; }
         /// <summary>The village its founders came from, or 0.</summary>
         public int ParentId { get; internal set; }
+        /// <summary>What is changing the children born here, strongest first: cold, deep, shore, wood, marsh, open, ley, war or hunger.</summary>
+        public IReadOnlyList<string> ShapedBy { get; internal set; } = new List<string>();
         public IReadOnlyList<TraditionSnapshot> Traditions { get; internal set; } = new List<TraditionSnapshot>();
         /// <summary>Average worship and defiance of the residents, each 0..1.</summary>
         public float Worship { get; internal set; }

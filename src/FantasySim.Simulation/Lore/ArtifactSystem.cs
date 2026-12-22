@@ -151,7 +151,7 @@ namespace FantasySim.Simulation.Lore
                 case Calling.Wizard: case Calling.Cleric: case Calling.Druid: case Calling.Necromancer: return ArtifactKind.Staff;
                 case Calling.Bard: return ArtifactKind.Harp;
             }
-            switch (c.Species.Id)
+            switch (c.Species.Root.Id)
             {
                 case "dwarf": return ArtifactKind.Hammer;
                 case "orc": case "halforc": return ArtifactKind.Axe;
@@ -197,7 +197,7 @@ namespace FantasySim.Simulation.Lore
         private void MaybeForge(Settlement s)
         {
             if (s.Population < SmallestWorkshop || Registry.All.Count >= MostArtifacts) return;
-            if (!_rng.Chance(s.SpeciesId == "dwarf" ? 0.006f : 0.003f)) return;
+            if (!_rng.Chance(_sim.Species.RootId(s.SpeciesId) == "dwarf" ? 0.006f : 0.003f)) return;
             var smith = Residents(s).Where(c => c.IsAdult(_sim.Clock)).OrderByDescending(c => c.Skills.Bonus(Skill.Building, c.Abilities)).FirstOrDefault();
             var leader = _sim.Creatures.Get(s.LeaderId);
             if (smith == null) return;
@@ -228,7 +228,7 @@ namespace FantasySim.Simulation.Lore
                 if (!hoard) { a.AddFame(6f); Claim(a, dead.SettlementId, killer.SettlementId, 20f); }
                 return;
             }
-            if (killer != null && killer.IsAlive && killer.Species.Id == "dragon")
+            if (killer != null && killer.IsAlive && killer.Species.Is("dragon"))
             {
                 a.AddFame(10f);
                 Give(a, killer, ArtifactChange.Looted, $"the dragon {killer.Name} carried off {a.Name}, which had been {dead.Label}'s");
