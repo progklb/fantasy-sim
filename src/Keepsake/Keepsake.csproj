@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- netstandard2.1 keeps the library loadable inside Unity and Godot. It knows nothing about any particular game. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Keepsake</RootNamespace>
+  </PropertyGroup>
+</Project>
