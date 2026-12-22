@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FantasySim.Core/FantasySim.Core.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/Dice/Groundwork.Dice.csproj" />
   </ItemGroup>
 </Project>

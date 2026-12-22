@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FantasySim.Stats;
 using FantasySim.World.Map;
+using Groundwork.Dice;
 
 namespace FantasySim.Simulation.Species
 {
@@ -84,7 +85,7 @@ namespace FantasySim.Simulation.Species
         public int BaseHitPoints { get; set; } = 8;
         public int HitDieSides { get; set; } = 8;
         public int NaturalArmor { get; set; }
-        public Dice Attack { get; set; } = new Dice(1, 4);
+        public DiceRoll Attack { get; set; } = new DiceRoll(1, 4);
         public string AttackVerb { get; set; } = "strikes";
 
         /// <summary>Tiles per hour on open ground.</summary>

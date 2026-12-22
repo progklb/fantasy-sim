@@ -7,6 +7,7 @@ using FantasySim.Simulation.Species;
 using FantasySim.Stats;
 using FantasySim.World.Structures;
 using Groundwork.Foundation;
+using Groundwork.Needs;
 
 namespace FantasySim.Simulation.Engine
 {
@@ -177,9 +178,9 @@ namespace FantasySim.Simulation.Engine
 
         private static string CauseFor(Creature c)
         {
-            Needs.Need? worst = null;
+            Need? worst = null;
             foreach (var n in c.Needs)
-                if (n.Definition.HarmPerHour > 0f && n.IsCritical && (worst == null || n.Satisfaction < worst.Satisfaction)) worst = n;
+                if (n.Definition.HarmRate > 0f && n.IsCritical && (worst == null || n.Satisfaction < worst.Satisfaction)) worst = n;
             if (worst == null) return "wounds";
             var d = worst.Definition;
             if (d == StandardNeeds.Hunger) return "starvation";

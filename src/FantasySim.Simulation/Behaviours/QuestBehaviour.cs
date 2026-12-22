@@ -1,8 +1,8 @@
-using FantasySim.AI;
 using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {

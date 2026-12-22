@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.AI;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
 using FantasySim.World.Structures;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {

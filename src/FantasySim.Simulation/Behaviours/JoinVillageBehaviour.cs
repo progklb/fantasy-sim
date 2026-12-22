@@ -1,5 +1,5 @@
-using FantasySim.AI;
 using FantasySim.Simulation.Social;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {

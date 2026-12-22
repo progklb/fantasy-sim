@@ -1,11 +1,11 @@
 using System;
-using FantasySim.AI;
 using FantasySim.Needs;
 using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using Groundwork.Foundation;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {
@@ -30,7 +30,7 @@ namespace FantasySim.Simulation.Behaviours
             // Desperation overrides fear: a starving creature takes risks.
             float desperate = 0f;
             foreach (var n in self.Needs)
-                if (n.Definition.HarmPerHour > 0f) desperate = Math.Max(desperate, n.Urgency);
+                if (n.Definition.HarmRate > 0f) desperate = Math.Max(desperate, n.Urgency);
             fear *= 1f - desperate * 0.7f;
             // Fear fades if the danger is not actually closing in.
             if (c.Senses.Threat != null && c.Senses.Threat.TargetId != self.Id && c.Senses.Threat.Position.StepsTo(self.Position) > 3) fear *= 0.6f;

@@ -6,6 +6,8 @@ using FantasySim.World;
 using FantasySim.World.Map;
 using FantasySim.World.Structures;
 using Groundwork.Foundation;
+using Groundwork.Pathfinding;
+using Groundwork.Needs;
 
 namespace FantasySim.Simulation.Behaviours
 {
@@ -114,7 +116,8 @@ namespace FantasySim.Simulation.Behaviours
             if (!byRoad && Map.InBounds(greedy) && CanEnter(Map[greedy]) && !(Map[greedy].Terrain == Terrain.ShallowWater && greedy != target && c.Position.StepsTo(target) > 2))
                 return greedy;
 
-            var path = World.Pathfinder.FindPath(c.Position, target, t => CanEnter(t));
+            // Even a path that stops short is worth following, as it leads closer.
+            var path = World.Pathfinder.Find(new LandFor(this), c.Position, target).Steps;
             if (path.Count == 0) return null;
             c.Path.AddRange(path);
             return c.Path[0];
@@ -186,5 +189,20 @@ namespace FantasySim.Simulation.Behaviours
         }
 
         public void SetActivity(string text) => Self.Activity = text;
+
+        /// <summary>The map as this creature sees it, for finding a way.</summary>
+        private sealed class LandFor : IGridTerrain
+        {
+            private readonly CreatureContext _traveller;
+            private readonly WorldMap _map;
+
+            public int Width => _map.Width;
+            public int Height => _map.Height;
+
+            public LandFor(CreatureContext traveller) { _traveller = traveller; _map = traveller.Map; }
+
+            public bool CanEnter(GridPoint point) => _traveller.CanEnter(_map[point]);
+            public float MoveCost(GridPoint point) => _map[point].MoveCost;
+        }
     }
 }

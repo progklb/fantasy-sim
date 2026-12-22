@@ -7,6 +7,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Lore

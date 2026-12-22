@@ -7,6 +7,7 @@ using FantasySim.Simulation.Social;
 using FantasySim.Stats;
 using FantasySim.World.Climate;
 using FantasySim.World.Structures;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Arcana
@@ -50,12 +51,12 @@ namespace FantasySim.Simulation.Arcana
             {
                 case "firebolt":
                     if (target == null) break;
-                    _sim.Combat.DealDamage(caster, target, new Dice(2, 10).Roll(rng) + Math.Max(0, mod), "burned by " + caster.Label + "'s firebolt");
+                    _sim.Combat.DealDamage(caster, target, new DiceRoll(2, 10).Roll(rng) + Math.Max(0, mod), "burned by " + caster.Label + "'s firebolt");
                     if (rng.Chance(0.2f)) _sim.World.Ecology.Ignite(target.Position, now, _sim.Events, "a stray firebolt");
                     break;
                 case "drain":
                     if (target == null) break;
-                    int drained = new Dice(2, 6).Roll(rng) + Math.Max(0, mod);
+                    int drained = new DiceRoll(2, 6).Roll(rng) + Math.Max(0, mod);
                     _sim.Combat.DealDamage(caster, target, drained, "drained of life by " + caster.Label);
                     caster.Heal(drained);
                     break;
@@ -73,7 +74,7 @@ namespace FantasySim.Simulation.Arcana
                     break;
                 case "cure":
                     if (target == null) break;
-                    target.Heal(new Dice(2, 8).Roll(rng) + Math.Max(1, mod));
+                    target.Heal(new DiceRoll(2, 8).Roll(rng) + Math.Max(1, mod));
                     break;
                 case "bless":
                     (target ?? caster).Status.Apply(StatusKind.Blessed, now + _sim.Clock.TicksPerDay * 2);

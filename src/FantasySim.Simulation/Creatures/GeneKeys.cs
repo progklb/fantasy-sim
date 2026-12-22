@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using FantasySim.Genetics;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
+using Groundwork.Genetics;
 
 namespace FantasySim.Simulation.Creatures
 {

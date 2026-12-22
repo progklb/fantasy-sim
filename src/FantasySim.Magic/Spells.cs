@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FantasySim.Stats;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Magic

@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
 using FantasySim.Evolution;
-using FantasySim.Genetics;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using Groundwork.Foundation;
+using Groundwork.Genetics;
 
 namespace FantasySim.Simulation.Lineages
 {

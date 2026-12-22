@@ -1,13 +1,15 @@
 using System;
 using FantasySim.Core;
-using FantasySim.Genetics;
 using FantasySim.Magic;
 using FantasySim.Needs;
 using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
+using Groundwork.Dice;
 using Groundwork.Foundation;
+using Groundwork.Genetics;
+using Groundwork.Needs;
 
 namespace FantasySim.Simulation.Creatures
 {
@@ -36,7 +38,7 @@ namespace FantasySim.Simulation.Creatures
             {
                 foreach (Ability a in Enum.GetValues(typeof(Ability)))
                 {
-                    int roll = Dice.Roll4d6DropLowest(_rng);
+                    int roll = new DiceRoll(4, 6).RollDropLowest(_rng);
                     float g = species.TemperamentOf(GeneKeys.ForAbility(a)) + (roll - 12.24f) / species.AbilitySpread;
                     genome.Set(new Gene(GeneKeys.ForAbility(a), g + _rng.Gaussian(0, 0.03f), g + _rng.Gaussian(0, 0.03f)));
                 }

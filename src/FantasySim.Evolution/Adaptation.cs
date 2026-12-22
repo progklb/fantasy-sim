@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.Genetics;
 using Groundwork.Foundation;
+using Groundwork.Genetics;
 
 namespace FantasySim.Evolution
 {

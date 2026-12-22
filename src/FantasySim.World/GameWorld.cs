@@ -4,9 +4,10 @@ using FantasySim.World.Climate;
 using FantasySim.World.Flora;
 using FantasySim.World.Generation;
 using FantasySim.World.Map;
-using FantasySim.World.Navigation;
 using FantasySim.World.Structures;
+using Groundwork.Events;
 using Groundwork.Foundation;
+using Groundwork.Pathfinding;
 
 namespace FantasySim.World
 {
@@ -28,7 +29,8 @@ namespace FantasySim.World
         public WeatherSystem Weather { get; }
         public EcologySystem Ecology { get; }
         public StructureRegistry Structures { get; }
-        public Pathfinder Pathfinder { get; }
+        /// <summary>Creatures ask for paths all the time, so each search is kept small.</summary>
+        public GridPathfinder Pathfinder { get; }
 
         public GameWorld(WorldMap map, Rng rng)
         {
@@ -36,7 +38,7 @@ namespace FantasySim.World
             Weather = new WeatherSystem(rng.Fork(1));
             Ecology = new EcologySystem(map, rng.Fork(2));
             Structures = new StructureRegistry(map);
-            Pathfinder = new Pathfinder(map);
+            Pathfinder = new GridPathfinder(map.Width, map.Height) { NodeBudget = 1500 };
         }
 
         public static GameWorld Generate(WorldGenSettings settings, Rng rng)

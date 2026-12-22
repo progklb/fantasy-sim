@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Stats;
 using FantasySim.World.Map;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Species
@@ -134,7 +135,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "rabbit", Name = "Rabbit", Plural = "Rabbits", Symbol = 'r', Diet = Diet.Grazer, Size = CreatureSize.Tiny,
                 Social = SocialStyle.Herd, Traits = Trait.Burrower, AbilityBase = new AbilityScores(2, 16, 8, 2, 12, 5),
-                BaseHitPoints = 2, HitDieSides = 4, Attack = new Dice(1, 2), AttackVerb = "nips", Speed = 4f,
+                BaseHitPoints = 2, HitDieSides = 4, Attack = new DiceRoll(1, 2), AttackVerb = "nips", Speed = 4f,
                 LifespanYears = 4, MaturityYears = 0.4f, GestationDays = 4, LitterMin = 1, LitterMax = 4, Fertility = 0.35f, PopulationCap = 700,
                 BirthRecoveryDays = 6, ComfortMin = -10f, Metabolism = 1.1f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 10,
                 PreferredTerrain = new[] { Terrain.Grassland, Terrain.Hills }
@@ -144,7 +145,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "deer", Name = "Deer", Plural = "Deer", Symbol = 'd', Diet = Diet.Grazer, Size = CreatureSize.Medium,
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(11, 15, 11, 2, 14, 5),
-                BaseHitPoints = 8, HitDieSides = 8, Attack = new Dice(1, 4), AttackVerb = "kicks", Speed = 4.5f,
+                BaseHitPoints = 8, HitDieSides = 8, Attack = new DiceRoll(1, 4), AttackVerb = "kicks", Speed = 4.5f,
                 LifespanYears = 12, MaturityYears = 1f, GestationDays = 6, LitterMin = 1, LitterMax = 2, Fertility = 0.45f,
                 BirthRecoveryDays = 8, ComfortMin = -15f, BreedingDrive = 2f, InitialPopulation = 40, MinViablePopulation = 8, PopulationCap = 150,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Grassland }
@@ -154,7 +155,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "boar", Name = "Boar", Plural = "Boars", Symbol = 'b', Diet = Diet.Grazer, Size = CreatureSize.Medium,
                 Social = SocialStyle.Herd, AbilityBase = new AbilityScores(13, 10, 13, 2, 9, 5), NaturalArmor = 1,
-                BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(1, 6), AttackVerb = "gores", Speed = 3.5f,
+                BaseHitPoints = 11, HitDieSides = 8, Attack = new DiceRoll(1, 6), AttackVerb = "gores", Speed = 3.5f,
                 LifespanYears = 12, MaturityYears = 1.5f, GestationDays = 6, LitterMin = 2, LitterMax = 4, Fertility = 0.4f,
                 BirthRecoveryDays = 20, ComfortMin = -12f, BreedingDrive = 1f, InitialPopulation = 16, MinViablePopulation = 5, PopulationCap = 80,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Swamp }
@@ -164,7 +165,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "wolf", Name = "Wolf", Plural = "Wolves", Symbol = 'w', Diet = Diet.Carnivore, Size = CreatureSize.Medium,
                 Social = SocialStyle.Pack, Traits = Trait.Darkvision, AbilityBase = new AbilityScores(12, 15, 12, 3, 12, 6), NaturalArmor = 1,
-                BaseHitPoints = 11, HitDieSides = 8, Attack = new Dice(2, 4), AttackVerb = "bites", Speed = 5f,
+                BaseHitPoints = 11, HitDieSides = 8, Attack = new DiceRoll(2, 4), AttackVerb = "bites", Speed = 5f,
                 LifespanYears = 12, MaturityYears = 2f, GestationDays = 6, LitterMin = 1, LitterMax = 3, Fertility = 0.25f,
                 BirthRecoveryDays = 28, ComfortMin = -30f, Metabolism = 0.7f, InitialPopulation = 8, MinViablePopulation = 4, PopulationCap = 20,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Tundra, Terrain.Hills }
@@ -174,7 +175,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "bear", Name = "Bear", Plural = "Bears", Symbol = 'B', Diet = Diet.Omnivore, Size = CreatureSize.Large,
                 Social = SocialStyle.Solitary, Traits = Trait.Hibernates, AbilityBase = new AbilityScores(19, 10, 16, 2, 13, 7), NaturalArmor = 2,
-                BaseHitPoints = 30, HitDieSides = 10, Attack = new Dice(2, 6), AttackVerb = "mauls", Speed = 3.5f,
+                BaseHitPoints = 30, HitDieSides = 10, Attack = new DiceRoll(2, 6), AttackVerb = "mauls", Speed = 3.5f,
                 LifespanYears = 25, MaturityYears = 4f, GestationDays = 10, LitterMin = 1, LitterMax = 2, Fertility = 0.3f,
                 BirthRecoveryDays = 40, ComfortMin = -35f, Metabolism = 0.8f, InitialPopulation = 5, MinViablePopulation = 2, PopulationCap = 12,
                 PreferredTerrain = new[] { Terrain.Forest, Terrain.Hills }
@@ -186,7 +187,7 @@ namespace FantasySim.Simulation.Species
                 Id = "troll", Name = "Troll", Maneater = true, Plural = "Trolls", Symbol = 'T', Diet = Diet.Carnivore, Size = CreatureSize.Large,
                 Social = SocialStyle.Solitary, Traits = Trait.Regeneration | Trait.Nocturnal | Trait.SunlightWeakness | Trait.Darkvision,
                 AbilityBase = new AbilityScores(18, 12, 18, 6, 8, 6), NaturalArmor = 3, BaseHitPoints = 50, HitDieSides = 10,
-                Attack = new Dice(2, 6), AttackVerb = "claws", Speed = 3f, LifespanYears = 150, MaturityYears = 20, GestationDays = 30,
+                Attack = new DiceRoll(2, 6), AttackVerb = "claws", Speed = 3f, LifespanYears = 150, MaturityYears = 20, GestationDays = 30,
                 Fertility = 0.08f, BirthRecoveryDays = 90, ComfortMin = -15f, Metabolism = 0.25f, InitialPopulation = 2,
                 MinViablePopulation = 1, PopulationCap = 4, PreferredTerrain = new[] { Terrain.Hills, Terrain.Swamp }
             }.WithTemperament(("aggression", 0.74f), ("bravery", 0.8f), ("sociability", 0.1f)));
@@ -195,7 +196,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = "unicorn", Name = "Unicorn", Plural = "Unicorns", Symbol = 'U', Diet = Diet.Grazer, Size = CreatureSize.Large,
                 Social = SocialStyle.Herd, Traits = Trait.HealingAura | Trait.Hardy, AbilityBase = new AbilityScores(16, 15, 15, 11, 17, 16),
-                NaturalArmor = 2, BaseHitPoints = 40, HitDieSides = 10, Attack = new Dice(1, 8, 2), AttackVerb = "impales", Speed = 5f,
+                NaturalArmor = 2, BaseHitPoints = 40, HitDieSides = 10, Attack = new DiceRoll(1, 8, 2), AttackVerb = "impales", Speed = 5f,
                 LifespanYears = 300, MaturityYears = 10, GestationDays = 25, Fertility = 0.15f, BirthRecoveryDays = 60, ComfortMin = -20f,
                 MagicAffinity = 1f, InitialPopulation = 4, MinViablePopulation = 0, PopulationCap = 12,
                 PreferredTerrain = new[] { Terrain.Forest }
@@ -206,7 +207,7 @@ namespace FantasySim.Simulation.Species
                 Id = "dragon", Name = "Dragon", Maneater = true, Plural = "Dragons", Symbol = 'X', Diet = Diet.Carnivore, Size = CreatureSize.Huge,
                 Social = SocialStyle.Solitary, Traits = Trait.Flying | Trait.FireBreath | Trait.Darkvision | Trait.Hoarder | Trait.Hardy,
                 AbilityBase = new AbilityScores(23, 10, 21, 16, 13, 19), NaturalArmor = 8, BaseHitPoints = 180, HitDieSides = 12,
-                Attack = new Dice(2, 10, 4), AttackVerb = "rends", Speed = 8f, LifespanYears = 1000, MaturityYears = 60,
+                Attack = new DiceRoll(2, 10, 4), AttackVerb = "rends", Speed = 8f, LifespanYears = 1000, MaturityYears = 60,
                 GestationDays = 80, Fertility = 0.05f, ComfortMin = -30f, Metabolism = 0.07f, MagicAffinity = 0.5f,
                 InitialPopulation = 1, MinViablePopulation = 0, PopulationCap = 2,
                 PreferredTerrain = new[] { Terrain.Hills, Terrain.Mountain }
@@ -217,7 +218,7 @@ namespace FantasySim.Simulation.Species
                 Id = "skeleton", Name = "Skeleton", Plural = "Skeletons", Symbol = 's', Diet = Diet.None, Size = CreatureSize.Medium,
                 Social = SocialStyle.Solitary, Traits = Trait.Undead | Trait.Darkvision | Trait.Hardy,
                 AbilityBase = new AbilityScores(10, 12, 10, 3, 6, 3), NaturalArmor = 2, BaseHitPoints = 13, HitDieSides = 8,
-                Attack = new Dice(1, 6), AttackVerb = "slashes", Speed = 2.5f, LifespanYears = 0.5f, MaturityYears = 0f,
+                Attack = new DiceRoll(1, 6), AttackVerb = "slashes", Speed = 2.5f, LifespanYears = 0.5f, MaturityYears = 0f,
                 ComfortMin = -200f, ComfortMax = 200f, InitialPopulation = 0
             }.WithTemperament(("aggression", 1f), ("bravery", 1f), ("sociability", 0f)));
 
@@ -274,7 +275,7 @@ namespace FantasySim.Simulation.Species
             {
                 Id = id, Name = name, Plural = plural, Symbol = symbol, IsSapient = true, Diet = Diet.Omnivore, Size = size,
                 Social = SocialStyle.Community, Traits = traits, AbilityBase = abilities, AbilitySpread = 16,
-                BaseHitPoints = 8, HitDieSides = 8, Attack = new Dice(1, 4), AttackVerb = "hits", Speed = speed,
+                BaseHitPoints = 8, HitDieSides = 8, Attack = new DiceRoll(1, 4), AttackVerb = "hits", Speed = speed,
                 LifespanYears = life, MaturityYears = maturity, GestationDays = gestation, Fertility = fertility,
                 LitterMin = 1, LitterMax = litterMax, BirthRecoveryDays = gestation * 0.8f, ComfortMin = comfort,
                 MagicAffinity = magic, PreferredTerrain = terrain, InitialPopulation = initial, MinViablePopulation = minViable,

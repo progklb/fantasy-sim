@@ -1,6 +1,6 @@
-using FantasySim.AI;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Species;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {

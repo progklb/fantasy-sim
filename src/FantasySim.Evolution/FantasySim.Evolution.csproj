@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FantasySim.Core/FantasySim.Core.csproj" />
-    <ProjectReference Include="../FantasySim.Genetics/FantasySim.Genetics.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/Genetics/Groundwork.Genetics.csproj" />
   </ItemGroup>
 </Project>

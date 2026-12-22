@@ -1,5 +1,7 @@
 using FantasySim.Core;
 using FantasySim.Stats;
+using Groundwork.Dice;
+using Groundwork.Events;
 using Groundwork.Foundation;
 using Xunit;
 
@@ -13,7 +15,7 @@ public class CoreTests
         var bus = new EventBus();
         int typed = 0, all = 0;
         var sub = bus.Subscribe<TestEvent>(_ => typed++);
-        bus.SubscribeAll(_ => all++);
+        bus.Subscribe<ISimEvent>(_ => all++);
         bus.Publish(new TestEvent());
         sub.Dispose();
         bus.Publish(new TestEvent());
@@ -29,14 +31,14 @@ public class CoreTests
     [InlineData("3d4-1", 3, 4, -1)]
     public void Dice_Parse(string text, int count, int sides, int bonus)
     {
-        var d = Dice.Parse(text);
+        var d = DiceRoll.Parse(text);
         Assert.Equal((count, sides, bonus), (d.Count, d.Sides, d.Bonus));
     }
 
     [Fact]
     public void Dice_RollsStayInRange()
     {
-        var rng = new Rng(7); var d = new Dice(3, 6, 2);
+        var rng = new Rng(7); var d = new DiceRoll(3, 6, 2);
         for (int i = 0; i < 500; i++) Assert.InRange(d.Roll(rng), d.Min, d.Max);
     }
 

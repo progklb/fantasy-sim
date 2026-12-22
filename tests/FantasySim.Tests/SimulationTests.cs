@@ -1,8 +1,9 @@
 using FantasySim.Core;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Events;
-using Xunit;
+using Groundwork.Dice;
 using Sim = FantasySim.Simulation.Simulation;
+using Xunit;
 
 namespace FantasySim.Tests;
 
@@ -112,7 +113,7 @@ public class SimulationTests
             Id = "griffin", Name = "Griffin", Plural = "Griffins", Symbol = 'G',
             Diet = FantasySim.Simulation.Species.Diet.Carnivore, Size = FantasySim.Simulation.Species.CreatureSize.Large,
             Traits = FantasySim.Simulation.Species.Trait.Flying,
-            AbilityBase = new FantasySim.Stats.AbilityScores(16, 15, 14, 3, 13, 8), Attack = new FantasySim.Stats.Dice(2, 6),
+            AbilityBase = new FantasySim.Stats.AbilityScores(16, 15, 14, 3, 13, 8), Attack = new Groundwork.Dice.DiceRoll(2, 6),
             InitialPopulation = 3, PopulationCap = 8, PreferredTerrain = new[] { FantasySim.World.Map.Terrain.Mountain, FantasySim.World.Map.Terrain.Hills },
         });
         catalog.SetRelation("griffin", "human", -0.3f);

@@ -7,6 +7,7 @@ using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Combat
@@ -30,7 +31,7 @@ namespace FantasySim.Simulation.Combat
             var rng = _sim.Rng;
             long now = _sim.Clock.Tick;
 
-            int roll = Dice.D20.Roll(rng);
+            int roll = DiceRoll.D20.Roll(rng);
             bool crit = roll == 20;
             bool hit = crit || (roll != 1 && roll + attacker.AttackBonus >= defender.ArmorClass);
             int damage = 0;
@@ -62,7 +63,7 @@ namespace FantasySim.Simulation.Combat
             foreach (var victim in _scratch.ToArray())
             {
                 if (victim == dragon) continue;
-                int dmg = new Dice(6, 6).Roll(rng);
+                int dmg = new DiceRoll(6, 6).Roll(rng);
                 // Dexterity save for half.
                 if (Checks.Roll(rng, victim.Abilities.Modifier(Ability.Dexterity), 15).Success) dmg /= 2;
                 victim.Damage(dmg);

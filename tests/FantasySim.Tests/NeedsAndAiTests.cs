@@ -1,5 +1,6 @@
-using FantasySim.AI;
 using FantasySim.Needs;
+using Groundwork.Needs;
+using Groundwork.UtilityAI;
 using Xunit;
 
 namespace FantasySim.Tests;

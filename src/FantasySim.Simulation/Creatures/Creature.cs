@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using FantasySim.AI;
 using FantasySim.Beliefs;
 using FantasySim.Core;
-using FantasySim.Genetics;
 using FantasySim.Legends;
 using FantasySim.Magic;
 using FantasySim.Needs;
@@ -12,6 +10,9 @@ using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Stats;
 using Groundwork.Foundation;
+using Groundwork.Genetics;
+using Groundwork.Needs;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Creatures
 {

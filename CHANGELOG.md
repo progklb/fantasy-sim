@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 (2026-12-22)
+
+Nothing changes in the game. Saves from 0.7.0 and 0.7.1 still load, and the same seeds give the same worlds.
+
+- The utility AI, genetics, needs, dice, event bus and pathfinding moved to
+  [Groundwork](https://github.com/progklb/groundwork) 0.15.0, so other games can use them. `FantasySim.AI` and
+  `FantasySim.Genetics` are gone.
+- Run `git submodule update --init` after pulling.
+
 ## 0.7.1 (2026-12-22)
 
 Nothing changes in the game. Saves from 0.7.0 still load, and the same seeds give the same worlds.

@@ -8,8 +8,8 @@
     <ProjectReference Include="../FantasySim.Core/FantasySim.Core.csproj" />
     <ProjectReference Include="../FantasySim.Stats/FantasySim.Stats.csproj" />
     <ProjectReference Include="../FantasySim.Needs/FantasySim.Needs.csproj" />
-    <ProjectReference Include="../FantasySim.AI/FantasySim.AI.csproj" />
-    <ProjectReference Include="../FantasySim.Genetics/FantasySim.Genetics.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/UtilityAI/Groundwork.UtilityAI.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/Genetics/Groundwork.Genetics.csproj" />
     <ProjectReference Include="../FantasySim.World/FantasySim.World.csproj" />
     <ProjectReference Include="../FantasySim.Magic/FantasySim.Magic.csproj" />
     <ProjectReference Include="../FantasySim.Beliefs/FantasySim.Beliefs.csproj" />

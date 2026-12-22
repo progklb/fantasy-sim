@@ -1,4 +1,4 @@
-using FantasySim.AI;
+using Groundwork.UtilityAI;
 
 namespace FantasySim.Simulation.Behaviours
 {

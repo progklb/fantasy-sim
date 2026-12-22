@@ -1,5 +1,5 @@
-using FantasySim.Genetics;
 using Groundwork.Foundation;
+using Groundwork.Genetics;
 using Xunit;
 
 namespace FantasySim.Tests;

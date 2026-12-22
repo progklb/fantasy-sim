@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Groundwork.Dice;
 using Groundwork.Foundation;
 
 namespace FantasySim.Stats
@@ -75,7 +76,7 @@ namespace FantasySim.Stats
         public static AbilityScores Roll4d6DropLowest(Rng rng)
         {
             var r = new int[Count];
-            for (int i = 0; i < Count; i++) r[i] = Dice.Roll4d6DropLowest(rng);
+            for (int i = 0; i < Count; i++) r[i] = new DiceRoll(4, 6).RollDropLowest(rng);
             return new AbilityScores(r);
         }
 

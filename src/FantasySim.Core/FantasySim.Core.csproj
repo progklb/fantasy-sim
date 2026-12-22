@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../shared/groundwork/src/Foundation/Groundwork.Foundation.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/Events/Groundwork.Events.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,5 @@
 using System;
-using FantasySim.Genetics;
+using Groundwork.Genetics;
 
 namespace FantasySim.Simulation.Creatures
 {
