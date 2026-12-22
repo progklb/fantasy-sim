@@ -127,3 +127,9 @@ and registering it in `BrainFactory`. Add a spell in `SpellCatalog` with an effe
 Probe runs during development showed the main levers: need decay rates in `StandardNeeds`, species
 fertility, litter size, recovery and caps in `SpeciesCatalog`, behaviour weights, and the hostility thresholds
 in `Disposition`. A 96×48 world runs about a year per 2–3 seconds headless on a laptop core.
+
+## Versioning
+
+The whole solution shares one version, set in `Directory.Build.props`. New features bump the middle number
+(0.1.0 to 0.2.0) and fixes bump the last (0.1.0 to 0.1.1). Each version gets an entry in `CHANGELOG.md` and
+a git tag such as `v0.1.0`.
