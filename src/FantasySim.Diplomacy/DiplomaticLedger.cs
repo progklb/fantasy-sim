@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Core;
 
 namespace FantasySim.Diplomacy
 {
@@ -10,7 +11,7 @@ namespace FantasySim.Diplomacy
     /// </summary>
     public sealed class DiplomaticLedger
     {
-        private readonly Dictionary<(int, int), Relation> _relations = new Dictionary<(int, int), Relation>();
+        private readonly OrderedMap<(int, int), Relation> _relations = new OrderedMap<(int, int), Relation>();
         private readonly List<War> _wars = new List<War>();
 
         public IEnumerable<Relation> Relations => _relations.Values;

@@ -18,7 +18,7 @@ namespace FantasySim.Simulation.Engine
     public sealed class PopulationSystem
     {
         private readonly Simulation _sim;
-        private readonly HashSet<string> _extinct = new HashSet<string>();
+        private readonly List<string> _extinct = new List<string>();
         private readonly Dictionary<string, long> _mourned = new Dictionary<string, long>();
 
         internal PopulationSystem(Simulation sim) { _sim = sim; }

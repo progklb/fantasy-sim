@@ -17,7 +17,7 @@ namespace FantasySim.Cli
 
         public void Run()
         {
-            Console.WriteLine($"Seed {_sim.Config.Seed}, {_sim.World.Map.Width}x{_sim.World.Map.Height} world, {_years} years.");
+            Console.WriteLine($"Seed {_sim.Config.Seed}, {_sim.World.Map.Width}x{_sim.World.Map.Height} world, {_years} years{(_sim.Tick > _sim.Clock.TicksPerDay ? $" from {_sim.Clock}" : "")}.");
             Console.WriteLine(_sim.Census.Summary());
             _sim.Chronicle.EntryAdded += e => { if (e.Importance >= 3) Console.WriteLine("  " + e); };
             var sw = Stopwatch.StartNew();

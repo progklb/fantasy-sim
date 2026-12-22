@@ -24,7 +24,8 @@ namespace FantasySim.AI
     /// </summary>
     public abstract class UtilityAction<TContext> : IUtilityAction<TContext>
     {
-        private readonly List<IConsideration<TContext>> _considerations = new List<IConsideration<TContext>>();
+        /// <summary>Rules, not state: a subclass always sets these up in its constructor.</summary>
+        [NonSerialized] private readonly List<IConsideration<TContext>> _considerations = new List<IConsideration<TContext>>();
 
         public abstract string Name { get; }
 

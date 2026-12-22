@@ -11,7 +11,7 @@ namespace FantasySim.Simulation.Engine
     public sealed class CreatureRegistry
     {
         private const int CellSize = 8;
-        private readonly Dictionary<EntityId, Creature> _byId = new Dictionary<EntityId, Creature>();
+        private readonly OrderedMap<EntityId, Creature> _byId = new OrderedMap<EntityId, Creature>();
         private readonly List<Creature> _list = new List<Creature>();
         private readonly List<Creature>[] _cells;
         private readonly int _cols, _rows;

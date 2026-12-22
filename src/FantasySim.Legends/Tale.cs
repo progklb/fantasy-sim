@@ -17,7 +17,7 @@ namespace FantasySim.Legends
             "for a wager", "under a blood-red moon", "after three days without food", "and asked for no reward",
         };
 
-        private readonly HashSet<int> _knownBy = new HashSet<int>();
+        private readonly List<int> _knownBy = new List<int>();
         private readonly string _pattern;
         private readonly string _one, _many;
 
@@ -76,7 +76,12 @@ namespace FantasySim.Legends
         }
 
         /// <summary>Returns true if the community had not heard it before.</summary>
-        public bool SpreadTo(int community) => _knownBy.Add(community);
+        public bool SpreadTo(int community)
+        {
+            if (_knownBy.Contains(community)) return false;
+            _knownBy.Add(community);
+            return true;
+        }
 
         internal void Forget(int community) => _knownBy.Remove(community);
         internal void Fade(float share) => Fame *= 1f - share;

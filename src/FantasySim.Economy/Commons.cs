@@ -22,7 +22,7 @@ namespace FantasySim.Economy
     public sealed class Commons
     {
         private readonly int _patch;
-        private readonly Dictionary<(string Use, int X, int Y), Dictionary<int, float>> _visits = new Dictionary<(string, int, int), Dictionary<int, float>>();
+        private readonly OrderedMap<(string Use, int X, int Y), OrderedMap<int, float>> _visits = new OrderedMap<(string, int, int), OrderedMap<int, float>>();
 
         /// <param name="patch">Side of one patch of land, in tiles.</param>
         public Commons(int patch = 3) { _patch = Math.Max(1, patch); }
@@ -32,7 +32,7 @@ namespace FantasySim.Economy
         {
             if (community == 0) return;
             var key = (use, FloorDiv(place.X), FloorDiv(place.Y));
-            if (!_visits.TryGetValue(key, out var who)) _visits[key] = who = new Dictionary<int, float>();
+            if (!_visits.TryGetValue(key, out var who)) _visits[key] = who = new OrderedMap<int, float>();
             who.TryGetValue(community, out var v);
             who[community] = v + amount;
         }

@@ -12,6 +12,10 @@ namespace FantasySim.Cli
         public int Height { get; private set; } = 48;
         public bool ShowHelp { get; private set; }
         public string? ChronicleFile { get; private set; }
+        public string? SaveName { get; private set; }
+        public string? LoadName { get; private set; }
+        public string? SaveFolder { get; private set; }
+        public bool ListSaves { get; private set; }
 
         public static Options Parse(string[] args)
         {
@@ -28,6 +32,10 @@ namespace FantasySim.Cli
                     case "--width": o.Width = int.Parse(Next()); break;
                     case "--height": o.Height = int.Parse(Next()); break;
                     case "--chronicle": o.ChronicleFile = Next(); break;
+                    case "--save": o.SaveName = Next(); break;
+                    case "--load": o.LoadName = Next(); break;
+                    case "--saves": o.ListSaves = true; break;
+                    case "--save-folder": o.SaveFolder = Next(); break;
                     case "-h": case "--help": o.ShowHelp = true; break;
                     default: throw new ArgumentException($"Unknown option {a}");
                 }
@@ -44,6 +52,10 @@ Usage: fantasysim [options]
   --chronicle FILE Write the full chronicle to FILE at the end
   --width N        Map width (default 96)
   --height N       Map height (default 48)
+  --load NAME      Carry on with a saved world (its own seed and size apply)
+  --save NAME      Save the world under this name at the end; also the name the v key uses
+  --saves          List the saved worlds
+  --save-folder D  Keep saves in folder D instead of the usual place
 
 Live mode keys:
   space pause    +/- speed    f follow next person    g follow a random beast
@@ -51,6 +63,7 @@ Live mode keys:
   r rain         o bounty     m famine         w wildfire  x meteor on the largest village
   u summon a unicorn          d raise skeletons            q quit
   a answer the loudest prayer l lore: ages, treasures and tales
+  v save the world            z go back to the last save
   t trade: prices, caravans, roads and robbers
   e evolution: the family tree of peoples and beasts";
     }

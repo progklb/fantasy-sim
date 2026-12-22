@@ -9,7 +9,7 @@ namespace FantasySim.World.Structures
     /// <summary>Owns all structures and keeps the tile → structure index in sync.</summary>
     public sealed class StructureRegistry
     {
-        private readonly Dictionary<EntityId, Structure> _byId = new Dictionary<EntityId, Structure>();
+        private readonly OrderedMap<EntityId, Structure> _byId = new OrderedMap<EntityId, Structure>();
         private readonly WorldMap _map;
 
         public StructureRegistry(WorldMap map) { _map = map; }

@@ -1,24 +1,56 @@
 using System;
+using System.Linq;
 using FantasySim.Cli;
 using FantasySim.Simulation;
+using FantasySim.Simulation.Saving;
+using Keepsake;
 
 Options options;
 try { options = Options.Parse(args); }
 catch (Exception e) { Console.Error.WriteLine(e.Message); Console.Error.WriteLine(Options.Usage); return 1; }
 if (options.ShowHelp) { Console.WriteLine(Options.Usage); return 0; }
 
-var config = SimulationConfig.Default(options.Seed);
-config.World.Width = options.Width;
-config.World.Height = options.Height;
-var sim = Simulation.Create(config);
+var store = options.SaveFolder == null ? WorldSave.DefaultStore() : new SaveStore(options.SaveFolder, WorldSave.Game);
+if (options.ListSaves) { ListSaves(store); return 0; }
 
-bool interactive = !options.Headless && !Console.IsOutputRedirected && !Console.IsInputRedirected;
-if (interactive) new LiveRunner(sim).Run();
-else new HeadlessRunner(sim, options.Years).Run();
-
-if (options.ChronicleFile != null)
+try
 {
-    System.IO.File.WriteAllLines(options.ChronicleFile, System.Linq.Enumerable.Select(sim.Chronicle.Entries, e => e.ToString()));
-    Console.WriteLine($"Chronicle written to {options.ChronicleFile}");
+    Simulation sim;
+    if (options.LoadName != null)
+    {
+        sim = store.Load(options.LoadName, out bool fromBackup);
+        if (fromBackup) Console.WriteLine($"The save \"{options.LoadName}\" is damaged, so the one before it was loaded.");
+    }
+    else
+    {
+        var config = SimulationConfig.Default(options.Seed);
+        config.World.Width = options.Width;
+        config.World.Height = options.Height;
+        sim = Simulation.Create(config);
+    }
+
+    bool interactive = !options.Headless && !Console.IsOutputRedirected && !Console.IsInputRedirected;
+    if (interactive) sim = new LiveRunner(sim, store, options.SaveName ?? options.LoadName ?? $"Seed {sim.Config.Seed}").Run();
+    else new HeadlessRunner(sim, options.Years).Run();
+
+    if (options.SaveName != null) Console.WriteLine($"World saved as \"{options.SaveName}\" in {store.Save(options.SaveName, sim).Path}");
+    if (options.ChronicleFile != null)
+    {
+        System.IO.File.WriteAllLines(options.ChronicleFile, sim.Chronicle.Entries.Select(e => e.ToString()));
+        Console.WriteLine($"Chronicle written to {options.ChronicleFile}");
+    }
+    return 0;
 }
-return 0;
+catch (SaveException e) { Console.Error.WriteLine(e.Message); return 1; }
+
+static void ListSaves(SaveStore store)
+{
+    var saves = store.List();
+    if (saves.Count == 0) { Console.WriteLine($"No saved worlds in {store.Folder}."); return; }
+    foreach (var s in saves)
+    {
+        if (s.Info == null) { Console.WriteLine($"  {s.Name,-20} damaged, or not a world"); continue; }
+        string Detail(string key) => s.Info.Details.TryGetValue(key, out var v) ? v : "?";
+        Console.WriteLine($"  {s.Name,-20} seed {Detail("Seed")}, year {Detail("Year")}, {Detail("Season").ToLowerInvariant()}: {Detail("People")} people in {Detail("Villages")} villages. Saved {s.Info.SavedAt.ToLocalTime():yyyy-MM-dd HH:mm}, {s.Bytes / 1048576.0:0.0} MB");
+    }
+}

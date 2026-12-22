@@ -17,5 +17,6 @@
     <ProjectReference Include="../FantasySim.Economy/FantasySim.Economy.csproj" />
     <ProjectReference Include="../FantasySim.Evolution/FantasySim.Evolution.csproj" />
     <ProjectReference Include="../FantasySim.Legends/FantasySim.Legends.csproj" />
+    <ProjectReference Include="../Keepsake/Keepsake.csproj" />
   </ItemGroup>
 </Project>

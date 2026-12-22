@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Core;
 
 namespace FantasySim.Beliefs
 {
@@ -29,8 +30,8 @@ namespace FantasySim.Beliefs
         /// <summary>A tradition dies out below this. Lower than the threshold for adopting one, so traditions don't flicker.</summary>
         private const float LapseBelow = 0.2f;
 
-        private readonly Dictionary<Custom, Tradition> _traditions = new Dictionary<Custom, Tradition>();
-        private readonly Dictionary<Custom, string> _stories = new Dictionary<Custom, string>();
+        private readonly OrderedMap<Custom, Tradition> _traditions = new OrderedMap<Custom, Tradition>();
+        private readonly OrderedMap<Custom, string> _stories = new OrderedMap<Custom, string>();
 
         public CustomSet Customs { get; private set; } = new CustomSet();
         public IEnumerable<Tradition> Traditions => _traditions.Values.OrderByDescending(t => t.Strength);

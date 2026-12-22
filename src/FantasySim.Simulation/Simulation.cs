@@ -29,7 +29,7 @@ namespace FantasySim.Simulation
     {
         private readonly List<Creature> _pendingAdd = new List<Creature>();
         private readonly List<Creature> _updateOrder = new List<Creature>();
-        private readonly Dictionary<EntityId, Creature> _graveyard = new Dictionary<EntityId, Creature>();
+        private readonly OrderedMap<EntityId, Creature> _graveyard = new OrderedMap<EntityId, Creature>();
         private readonly List<Carcass> _carcasses = new List<Carcass>();
         private readonly Queue<IDivineCommand> _commands = new Queue<IDivineCommand>();
         private Season _lastSeason;
@@ -79,7 +79,7 @@ namespace FantasySim.Simulation
         internal ReproductionSystem Reproduction { get; }
         internal PopulationSystem Population { get; }
 
-        private Simulation(SimulationConfig config)
+        internal Simulation(SimulationConfig config)
         {
             Config = config;
             Rng = new Rng(config.Seed);
@@ -216,7 +216,7 @@ namespace FantasySim.Simulation
 
         internal void RemoveCarcass(Carcass c) => _carcasses.Remove(c);
 
-        private void RunCommands()
+        internal void RunCommands()
         {
             while (true)
             {

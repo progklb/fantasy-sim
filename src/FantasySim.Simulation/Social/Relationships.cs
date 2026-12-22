@@ -25,7 +25,7 @@ namespace FantasySim.Simulation.Social
     /// <summary>A creature's opinions of the others it has met.</summary>
     public sealed class Relationships
     {
-        private readonly Dictionary<EntityId, Relationship> _map = new Dictionary<EntityId, Relationship>();
+        private readonly OrderedMap<EntityId, Relationship> _map = new OrderedMap<EntityId, Relationship>();
         public int MaxTracked { get; set; } = 40;
 
         public IEnumerable<Relationship> All => _map.Values;

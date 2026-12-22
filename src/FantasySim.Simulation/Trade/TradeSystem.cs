@@ -30,7 +30,7 @@ namespace FantasySim.Simulation.Trade
 
         private readonly Simulation _sim;
         private readonly Rng _rng;
-        private readonly Dictionary<int, VillageEconomy> _villages = new Dictionary<int, VillageEconomy>();
+        private readonly OrderedMap<int, VillageEconomy> _villages = new OrderedMap<int, VillageEconomy>();
 
         /// <summary>Who has lately been living from which land.</summary>
         public Commons Commons { get; } = new Commons();

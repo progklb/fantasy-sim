@@ -30,7 +30,7 @@ namespace FantasySim.Simulation.Trade
         public IReadOnlyDictionary<Good, float> Cargo => Packs;
         public float Load => Packs.Sum(k => k.Value * k.Key.Bulk);
 
-        internal Dictionary<Good, float> Packs { get; } = new Dictionary<Good, float>();
+        internal OrderedMap<Good, float> Packs { get; } = new OrderedMap<Good, float>();
         internal List<EntityId> MemberIds { get; } = new List<EntityId>();
         internal long PhaseSince { get; set; }
         internal HashSet<GridPoint> Trail { get; } = new HashSet<GridPoint>();

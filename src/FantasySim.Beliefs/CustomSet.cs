@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FantasySim.Core;
 
 namespace FantasySim.Beliefs
 {
@@ -13,7 +14,7 @@ namespace FantasySim.Beliefs
         public const float Observed = 0.35f;
         private const float Forgotten = 0.03f;
 
-        private readonly Dictionary<Custom, float> _strengths = new Dictionary<Custom, float>();
+        private readonly OrderedMap<Custom, float> _strengths = new OrderedMap<Custom, float>();
 
         public int Count => _strengths.Count;
         public IEnumerable<KeyValuePair<Custom, float>> All => _strengths;

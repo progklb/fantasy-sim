@@ -30,7 +30,7 @@ namespace FantasySim.Simulation.Social
         private readonly Rng _rng;
         private readonly Dictionary<int, List<Creature>> _fighters = new Dictionary<int, List<Creature>>();
         private readonly Dictionary<Relation, long> _lastQuarrel = new Dictionary<Relation, long>();
-        private readonly Dictionary<int, (int Attacker, int Defender)> _armiesAtStart = new Dictionary<int, (int, int)>();
+        private readonly OrderedMap<int, (int Attacker, int Defender)> _armiesAtStart = new OrderedMap<int, (int, int)>();
 
         /// <summary>Relations, pacts and wars, by settlement id.</summary>
         public DiplomaticLedger Ledger { get; } = new DiplomaticLedger();

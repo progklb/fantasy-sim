@@ -9,14 +9,16 @@ ships with it; a Unity (or any other) front end reads the same public snapshot A
 
 ```
 dotnet run --project src/FantasySim.Cli -c Release              # live map
-dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --seed 7
+dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --seed 7 --save old-world
+dotnet run --project src/FantasySim.Cli -c Release -- --load old-world
 dotnet test
 ```
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
 `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
-loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts), `?` help, `q` quit.
+loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
+`v` save, `z` go back to the last save, `?` help, `q` quit.
 
 ## Architecture
 
@@ -38,6 +40,7 @@ FantasySim.Legends    Named artifacts, tales that grow in the telling, history d
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
 FantasySim.Cli        Terminal front end (reads only the public snapshot API)
+Keepsake              Save files for any game: whole object graphs, named saves, backups, upgrades of old saves
 ```
 
 `Core`, `Stats`, `Needs` and `AI` have no dependencies at all. `AI` is generic over a context type, so the same
@@ -144,10 +147,29 @@ foreach (var p in sim.Religion.Prayers) { /* what people are asking you for */ }
 sim.Divine.Custom(s => /* anything */);
 ```
 
+### Saving
+
+```csharp
+var saves = WorldSave.DefaultStore();                  // or new SaveStore(folder, WorldSave.Game)
+saves.Save("before the war", sim);
+foreach (var s in saves.List()) { /* s.Name, s.Info.SavedAt, s.Info.Details["Year"] */ }
+var again = saves.Load("before the war", out bool fromBackup);
+```
+
+Loading gives you a new `Simulation`, so subscribe to its events again. Loading the same save twice gives two worlds that go
+their own ways as soon as you treat them differently.
+
+Saves hold every field of every object, so new state is saved without extra work. Three rules keep that true:
+- Code cannot be saved. Subscribe to events and set up considerations in constructors, and do not keep delegates or
+  half-finished LINQ queries in fields.
+- Use an `OrderedMap` for anything you both remove from and walk through.
+- When you rename a type or field, add it to the list in `WorldSave` so that older saves still load. New and removed fields
+  take care of themselves.
+
 Unity notes:
 - Copy the DLLs (or the source folders) into `Assets/Plugins`; nothing references `System.Console` outside the CLI.
 - Snapshots are immutable data, so you can capture on a worker thread and render on the main thread.
-- The simulation is deterministic for a given seed and command sequence, which makes replays and save files easy.
+- The simulation is deterministic for a given seed and command sequence, which makes replays easy.
 - Use `SimClock.Daylight`, `Snapshot.Weather` and tile temperatures to drive lighting and particles.
 
 ## Extending

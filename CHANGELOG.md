@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 (2026-12-22)
+
+Worlds can be saved and loaded.
+
+- **Save and load.** A loaded world carries on exactly as the original would have, down to the last dice roll. A world of
+  twelve years takes about 3 MB and a second or so.
+- **In the terminal.** `v` saves and `z` goes back to the last save. `--save NAME`, `--load NAME` and `--saves` do the same
+  from the command line, and `--save-folder` keeps saves somewhere else.
+- **Safe files.** A save only replaces the old one once it is complete, the one before it is kept as a backup, and a damaged
+  file is noticed and the backup used instead.
+- New standalone library `Keepsake`, which does the saving. It knows nothing about Fantasy Sim, so other games can use it.
+- New `OrderedMap` in `FantasySim.Core`, a dictionary that always keeps the order things were added in.
+- Fixed: people rebuilding their house were struck off their village until it was finished, so a village could seem to
+  lose most of its people for a day.
+- Fixed: the simulation could crash when a thief set out for a treasure in a village that had just been abandoned.
+- Worlds from 0.6.0 seeds play out differently in this version.
+
 ## 0.6.0 (2026-12-22)
 
 Peoples and beasts change with the land they live on.

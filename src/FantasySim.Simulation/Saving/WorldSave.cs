@@ -1,0 +1,91 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using FantasySim.AI;
+using FantasySim.Beliefs;
+using FantasySim.Core;
+using FantasySim.Diplomacy;
+using FantasySim.Economy;
+using FantasySim.Evolution;
+using FantasySim.Genetics;
+using FantasySim.Legends;
+using FantasySim.Magic;
+using FantasySim.Needs;
+using FantasySim.Stats;
+using FantasySim.World;
+using Keepsake;
+
+namespace FantasySim.Simulation.Saving
+{
+    /// <summary>
+    /// Turns a whole world into a save and back. A loaded world carries on exactly as the original would have. Whoever was
+    /// listening to the original's events has to subscribe to the loaded world again.
+    /// </summary>
+    public static class WorldSave
+    {
+        public const string Game = "FantasySim";
+
+        /// <summary>The version of the simulation, as written in every save.</summary>
+        public static string Version { get; } = typeof(WorldSave).Assembly.GetName().Version!.ToString(3);
+
+        /// <summary>When a type or field that is part of a world gets a new name, add it here with Renamed(before, now).</summary>
+        private static readonly Lazy<GraphSettings> Settings = new Lazy<GraphSettings>(() => new GraphSettings(new[]
+        {
+            typeof(Simulation), typeof(Rng), typeof(Dice), typeof(NeedSet), typeof(UtilityBrain<>), typeof(Genome), typeof(SpellDefinition), typeof(FolkCulture),
+            typeof(GameWorld), typeof(DiplomaticLedger), typeof(Tale), typeof(Market), typeof(FamilyTree)
+        }.Select(t => t.Assembly).ToArray()));
+
+        /// <summary>The usual save folder on this computer.</summary>
+        public static SaveStore DefaultStore() => SaveStore.ForGame(Game);
+
+        /// <summary>What a list of saves shows about this world.</summary>
+        public static SaveInfo Describe(Simulation sim, string title = "")
+        {
+            var info = new SaveInfo { Game = Game, GameVersion = Version, Title = title };
+            info.Details["Seed"] = sim.Config.Seed.ToString();
+            info.Details["Year"] = sim.Clock.Year.ToString();
+            info.Details["Season"] = sim.Clock.Season.ToString();
+            info.Details["People"] = sim.Creatures.All.Count(c => c.IsAlive && c.Species.IsSapient).ToString();
+            info.Details["Villages"] = sim.Settlements.All.Count().ToString();
+            return info;
+        }
+
+        public static void Write(Simulation sim, Stream to, string title = "") => SaveFile.Write(to, Describe(sim, title), s => WriteWorld(sim, s));
+
+        public static Simulation Read(Stream from)
+        {
+            Simulation? sim = null;
+            SaveFile.Read(from, (info, s) => sim = ReadWorld(info, s), Game);
+            return sim!;
+        }
+
+        public static SaveSlot Save(this SaveStore store, string name, Simulation sim) => store.Save(name, Describe(sim, name), s => WriteWorld(sim, s));
+
+        /// <summary>Loads a world. If the save is damaged, the one before it is used.</summary>
+        public static Simulation Load(this SaveStore store, string name, out bool fromBackup)
+        {
+            Simulation? sim = null;
+            store.Load(name, (info, s) => sim = ReadWorld(info, s), out fromBackup);
+            return sim!;
+        }
+
+        private static void WriteWorld(Simulation sim, Stream to)
+        {
+            // Commands are code and cannot be saved, so any still waiting are carried out first.
+            sim.RunCommands();
+            GraphWriter.Write(to, sim.Config, Settings.Value);
+            GraphWriter.Write(to, sim, Settings.Value);
+        }
+
+        private static Simulation ReadWorld(SaveInfo info, Stream from)
+        {
+            if (System.Version.TryParse(info.GameVersion, out var made) && made > new Version(Version))
+                throw new SaveException($"This world was saved by version {info.GameVersion}, which is newer than this one ({Version}).");
+            // The systems are built and connected as usual, and then given back what they knew.
+            var sim = new Simulation(GraphReader.Read<SimulationConfig>(from, Settings.Value));
+            GraphReader.Fill(from, sim, Settings.Value);
+            return sim;
+        }
+    }
+}

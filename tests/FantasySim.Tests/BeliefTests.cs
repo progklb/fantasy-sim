@@ -129,13 +129,14 @@ public class BeliefTests
         // People who see the gods send a plague turn against them and will not pray, so restore their faith once it has landed.
         foreach (var c in People()) c.Belief.Set(0.4f, 0.1f);
         for (int day = 0; day < 6 && !sim.Religion.Prayers.Any(p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing); day++) sim.RunDays(1);
-        Assert.Contains(sim.Religion.Prayers, p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing);
+        var prayer = Assert.Single(sim.Religion.Prayers, p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing);
 
         float before = People().Average(c => c.Belief.Worship);
         sim.Divine.Bless(People()[0].Id);
         sim.Step();
         Assert.Contains(PrayerOutcome.AnsweredByGods, outcomes);
-        Assert.DoesNotContain(sim.Religion.Prayers, p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing);
+        // That prayer is over. Others who are still sick may already have begun another.
+        Assert.DoesNotContain(prayer, sim.Religion.Prayers);
         Assert.True(People().Average(c => c.Belief.Worship) > before);
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -8,6 +9,9 @@ using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Api;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.History;
+using FantasySim.Simulation.Saving;
+using Keepsake;
 
 namespace FantasySim.Cli
 {
@@ -18,7 +22,9 @@ namespace FantasySim.Cli
     internal sealed class LiveRunner
     {
         private static readonly int[] HoursPerFrame = { 1, 2, 4, 8, 24, 72, 168 };
-        private readonly Simulation.Simulation _sim;
+        private readonly SaveStore _store;
+        private readonly string _saveName;
+        private Simulation.Simulation _sim;
         private readonly MapRenderer _renderer = new MapRenderer();
         private readonly Queue<string> _log = new Queue<string>();
         private readonly Random _random = new Random();
@@ -28,18 +34,48 @@ namespace FantasySim.Cli
         private string _status = "Press f to follow someone. Press ? for help.";
         private bool _help, _lore, _trade, _kinds;
 
-        public LiveRunner(Simulation.Simulation sim)
+        public LiveRunner(Simulation.Simulation sim, SaveStore store, string saveName)
         {
+            _store = store;
+            _saveName = saveName;
             _sim = sim;
-            _sim.Chronicle.EntryAdded += e =>
-            {
-                if (e.Importance < 2) return;
-                _log.Enqueue(e.ToString());
-                while (_log.Count > 200) _log.Dequeue();
-            };
+            Watch(sim);
         }
 
-        public void Run()
+        /// <summary>Shows this world from now on, starting with its latest news.</summary>
+        private void Watch(Simulation.Simulation sim)
+        {
+            _sim = sim;
+            _log.Clear();
+            foreach (var e in sim.Chronicle.Entries) Log(e);
+            sim.Chronicle.EntryAdded += Log;
+        }
+
+        private void Log(ChronicleEntry e)
+        {
+            if (e.Importance < 2) return;
+            _log.Enqueue(e.ToString());
+            while (_log.Count > 200) _log.Dequeue();
+        }
+
+        private void Save()
+        {
+            try { _store.Save(_saveName, _sim); _status = $"Saved as \"{_saveName}\"."; }
+            catch (Exception e) when (e is SaveException || e is IOException || e is UnauthorizedAccessException) { _status = "Could not save: " + e.Message; }
+        }
+
+        private void Load()
+        {
+            try
+            {
+                Watch(_store.Load(_saveName, out bool fromBackup));
+                _status = fromBackup ? "The last save is damaged. Back to the one before it." : $"Back to {_sim.Clock}.";
+            }
+            catch (Exception e) when (e is SaveException || e is IOException || e is UnauthorizedAccessException) { _status = "Could not load: " + e.Message; }
+        }
+
+        /// <summary>Runs until the player quits, and returns the world as they left it.</summary>
+        public Simulation.Simulation Run()
         {
             Console.Write("\u001b[?1049h\u001b[?25l"); // alternate screen, hide cursor
             Console.OutputEncoding = Encoding.UTF8;
@@ -61,6 +97,7 @@ namespace FantasySim.Cli
                 Console.Write("\u001b[0m\u001b[?25h\u001b[?1049l");
             }
             Console.WriteLine($"Left the world in {_sim.Clock}. {_sim.Census.Summary()}");
+            return _sim;
         }
 
         private bool HandleInput()
@@ -80,6 +117,8 @@ namespace FantasySim.Cli
                     case 'l': _lore = !_lore; _help = _trade = _kinds = false; break;
                     case 't': _trade = !_trade; _help = _lore = _kinds = false; break;
                     case 'e': _kinds = !_kinds; _help = _lore = _trade = false; break;
+                    case 'v': Save(); break;
+                    case 'z': Load(); return true;
                     case 'f': FollowNext(c => c.Species.IsSapient); break;
                     case 'g': FollowNext(c => !c.Species.IsSapient && !c.Species.Is("rabbit")); break;
                     case 'b': if (target != null) { divine.Bless(target.Id); _status = $"You bless {target.FullName}."; } break;
