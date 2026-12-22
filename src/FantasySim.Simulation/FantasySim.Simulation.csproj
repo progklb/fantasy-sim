@@ -14,5 +14,6 @@
     <ProjectReference Include="../FantasySim.Magic/FantasySim.Magic.csproj" />
     <ProjectReference Include="../FantasySim.Beliefs/FantasySim.Beliefs.csproj" />
     <ProjectReference Include="../FantasySim.Diplomacy/FantasySim.Diplomacy.csproj" />
+    <ProjectReference Include="../FantasySim.Legends/FantasySim.Legends.csproj" />
   </ItemGroup>
 </Project>
