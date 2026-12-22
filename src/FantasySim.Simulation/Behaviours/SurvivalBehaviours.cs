@@ -95,6 +95,13 @@ namespace FantasySim.Simulation.Behaviours
             var r = c.MoveTowards(_target.Value);
             if (r == MoveResult.Blocked) { self.Memory.Forget(MemoryKind.Food, _target.Value); _target = null; return ActionStatus.Failed; }
             if (r != MoveResult.Arrived) return Moving(r);
+            // Remembered food is trusted unseen, so it may be gone by the time we get there.
+            if (!Edible(self, c.Map[_target.Value]))
+            {
+                self.Memory.Forget(MemoryKind.Food, _target.Value);
+                _target = null;
+                return ActionStatus.Running;
+            }
 
             var plant = c.Map[_target.Value].Plant!;
             float skill = 1f + self.Skills.Rank(Skill.Foraging) * 0.06f;
@@ -169,6 +176,12 @@ namespace FantasySim.Simulation.Behaviours
             c.SetActivity("gathering food");
             var r = c.MoveTowards(_target.Value);
             if (r != MoveResult.Arrived) return Moving(r);
+            if (!edible(c.Map[_target.Value]))
+            {
+                self.Memory.Forget(MemoryKind.Food, _target.Value);
+                _target = null;
+                return ActionStatus.Running;
+            }
             var plant = c.Map[_target.Value].Plant!;
             float skill = 1f + self.Skills.Rank(Skill.Foraging) * 0.06f;
             float taken = plant.Harvest(Math.Min(2f, plant.Biomass));

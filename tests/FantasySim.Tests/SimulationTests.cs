@@ -86,6 +86,24 @@ public class SimulationTests
     }
 
     [Fact]
+    public void Foragers_CopeWhenRememberedFoodIsGone()
+    {
+        var sim = Sim.Create(SmallWorld(7));
+        var map = sim.World.Map;
+        foreach (var tile in map.AllTiles) tile.SetPlant(null);
+        foreach (var c in sim.Creatures.All.Where(c => c.Species.CanEatPlants))
+        {
+            // Close enough to reach within a single step, but far enough that the memory is trusted unseen.
+            var spot = map.TilesInRadius(c.Position, 3).FirstOrDefault(t => map.IsWalkable(t.Position) && t.Position.StepsTo(c.Position) == 2);
+            if (spot == null) continue;
+            c.Memory.Remember(FantasySim.Simulation.Creatures.MemoryKind.Food, spot.Position, sim.Tick);
+            c.Needs[FantasySim.Needs.StandardNeeds.Hunger].Set(0.2f);
+        }
+        sim.RunDays(1);
+        Assert.True(sim.Creatures.All.Any());
+    }
+
+    [Fact]
     public void CustomSpecies_CanBeAdded()
     {
         var catalog = FantasySim.Simulation.Species.SpeciesCatalog.CreateDefault();
