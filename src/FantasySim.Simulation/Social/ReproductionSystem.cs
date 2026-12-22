@@ -36,9 +36,10 @@ namespace FantasySim.Simulation.Social
                     var jilted = _sim.Creatures.Get(x.PartnerId);
                     if (jilted != null && jilted.Position.StepsTo(x.Position) < 8)
                     {
+                        bool alreadyKnew = jilted.Relationships.Opinion(y.Id) <= -40f;
                         jilted.Relationships.Adjust(x.Id, -35f, now);
                         jilted.Relationships.Adjust(y.Id, -50f, now);
-                        _sim.Chronicle.Note(now, $"{jilted.Label} discovered that {x.Label} was unfaithful with {y.Label}.", 2, x.Position);
+                        if (!alreadyKnew) _sim.Chronicle.Note(now, $"{jilted.Label} discovered that {x.Label} was unfaithful with {y.Label}.", 2, x.Position);
                     }
                 }
             }

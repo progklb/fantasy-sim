@@ -15,7 +15,8 @@ dotnet test
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
 `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
-`m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `?` help, `q` quit.
+`m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
+loudest prayer, `?` help, `q` quit.
 
 ## Architecture
 
@@ -29,6 +30,7 @@ FantasySim.Needs      Need definitions, decay, urgency curves, harm when critica
 FantasySim.AI         Generic utility AI: considerations, response curves, compensation, momentum
 FantasySim.Genetics   Diploid genes with dominance modes, crossover, mutation, genetic distance
 FantasySim.Magic      Mana pools, spell definitions, spellbooks with cooldowns, casting rolls
+FantasySim.Beliefs    Customs, folk culture, personal faith, cults and prayers
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
 FantasySim.Cli        Terminal front end (reads only the public snapshot API)
@@ -45,7 +47,7 @@ plant growth and weather odds.
 **Creatures** are built from a species template plus individual variation:
 - Ability scores (STR DEX CON INT WIS CHA) rolled 4d6-drop-lowest on top of racial bases.
 - A genome (size, speed, vigour, fertility, longevity, magic gift…) inherited from both parents with mutation.
-- A personality (aggression, bravery, sociability, curiosity, industry, piety, greed), partly genetic.
+- A personality (aggression, bravery, sociability, curiosity, industry, altruism, libido), set by its genes.
 - A calling chosen from their stats on coming of age: commoner, warrior, ranger, rogue, wizard, cleric, druid,
   bard or necromancer. Callings change behaviour weights, unlock spells and level up with experience.
 
@@ -56,12 +58,24 @@ when critical. Warmth depends on felt temperature (weather, season, shelter, cam
 brave, is food known…) and the brain picks the best, with momentum to stop dithering and a cooldown after
 failure so nobody tries the impossible forever. Behaviours include forage, hunt, scavenge, drink, sleep,
 seek warmth, gather wood, build, store food, steal, socialise, court, share food, follow, flee, attack,
-heal, explore and cast spells.
+heal, explore, cast spells, join a village, celebrate, pray, preach and desecrate shrines.
 
 **Society.** Creatures remember each other. Opinions rise through talk, gifts and shared danger and fall
 through theft and violence. Couples bond and set up home; homeless people build huts; huts cluster into
 villages with leaders, longhouses, farms, wells, shrines and wizard towers. Racial attitudes (elves and orcs,
 dwarves and goblins…) colour every meeting, and mixed couples can have half-elf and half-orc children.
+
+**Culture.** Customs live in people. A village's culture is whatever its residents hold in common: food taboos,
+one calling honoured above the rest, yearly rites (harvest feast, midwinter vigil, spring dance, day of the dead,
+trial of youth) and virtues (hospitality, thrift, valour). Children inherit them, newcomers absorb them, and events
+plant new ones: after a plague a village may swear off whatever it ate last. Customs change behaviour, from what
+people hunt to who leads them and which calling the young choose.
+
+**Religion.** Everyone has *faith* (how sure they are that the gods exist) and *devotion* (from hatred to love).
+People judge each divine act by whom it helped or hurt, so smiting a troll near a village wins friends and smiting
+a neighbour makes enemies. Villages in trouble pray for food, rain, healing or protection. Answering counts for more than an
+unasked gift, and silence is remembered. The passionate become prophets and found cults that worship or defy the
+gods, rebels tear down shrines, killing a prophet makes a martyr, and a divided village may split in two.
 
 **Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.
@@ -94,6 +108,7 @@ void Update()                                          // e.g. a MonoBehaviour
 // Play god: commands are queued and applied at the start of the next step, so they are safe from any thread.
 sim.Divine.Bless(id);  sim.Divine.Smite(id);  sim.Divine.Meteor(point);  sim.Divine.SendRain(48);
 sim.Divine.Bounty(7);  sim.Divine.Famine(14); sim.Divine.Spawn("unicorn", point, 2);
+foreach (var p in sim.Religion.Prayers) { /* what people are asking you for */ }
 sim.Divine.Custom(s => /* anything */);
 ```
 
@@ -126,7 +141,7 @@ and registering it in `BrainFactory`. Add a spell in `SpellCatalog` with an effe
 
 Probe runs during development showed the main levers: need decay rates in `StandardNeeds`, species
 fertility, litter size, recovery and caps in `SpeciesCatalog`, behaviour weights, and the hostility thresholds
-in `Disposition`. A 96×48 world runs about a year per 2–3 seconds headless on a laptop core.
+in `Disposition`. A 96×48 world runs about a year per 2–4 seconds headless on a laptop core.
 
 ## Versioning
 

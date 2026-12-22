@@ -129,7 +129,7 @@ namespace FantasySim.Simulation.History
             string cause = e.Cause.StartsWith("slain") || e.Cause.StartsWith("burned") || e.Cause.StartsWith("drained") ? "was " + e.Cause : "died of " + e.Cause;
             if (e.Cause == "turned to stone by the sun") cause = "was turned to stone by the sun";
             if (e.Cause == "crumbled to dust" || e.Cause.StartsWith("unbound")) cause = e.Cause;
-            Note(e.Tick, $"{who}, {cause} aged {age:0}{InPlace(c)}.", importance, c.Position);
+            Note(e.Tick, $"{who}{(c.Species.IsSapient ? "," : "")} {cause} aged {age:0}{InPlace(c)}.", importance, c.Position);
         }
 
         private void OnCalling(CallingEvent e)

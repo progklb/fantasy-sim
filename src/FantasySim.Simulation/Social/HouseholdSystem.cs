@@ -152,7 +152,10 @@ namespace FantasySim.Simulation.Social
         /// <summary>Crowded villages send out settlers to found a daughter village on good land.</summary>
         private void ConsiderColony(Settlement s)
         {
-            if (s.Population < CrowdedPopulation || _sim.Clock.Season == Season.Winter || !_sim.Rng.Chance(ColonyChancePerDay)) return;
+            if (s.Population < CrowdedPopulation || _sim.Clock.Season == Season.Winter) return;
+            // The more crowded it is, the sooner people go and the more of them.
+            if (!_sim.Rng.Chance(ColonyChancePerDay * s.Population / CrowdedPopulation)) return;
+            int most = System.Math.Max(8, s.Population / 5);
             var founders = new List<Creature>();
             foreach (var c in _sim.Creatures.All)
             {
@@ -162,7 +165,7 @@ namespace FantasySim.Simulation.Social
                 if (!_sim.Rng.Chance(0.25f + 0.5f * c.Personality.Curiosity)) continue;
                 founders.Add(c);
                 if (partner != null && partner.SettlementId == s.Id) founders.Add(partner);
-                if (founders.Count >= 8) break;
+                if (founders.Count >= most) break;
             }
             if (founders.Count >= 5) SendSettlers(s, founders, announce: true);
         }

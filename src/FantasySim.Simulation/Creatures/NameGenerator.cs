@@ -67,9 +67,9 @@ namespace FantasySim.Simulation.Creatures
                 Start = new[] { "Bil", "Fro", "Mer", "Pip", "Sam", "Ros", "Lob", "Dai", "Prim", "Pen", "Tob", "Wil" },
                 Middle = new[] { "a", "i", "o", "ry" },
                 FemaleEnd = new[] { "ie", "y", "rose", "belle", "lily", "a" },
-                MaleEnd = new[] { "bo", "do", "ry", "wise", "ac", "lo" },
-                FamilyA = new[] { "Under", "Good", "Tea", "Green", "Bram", "Took", "Brandy", "Honey", "Bur" },
-                FamilyB = new[] { "hill", "barrel", "leaf", "foot", "bottle", "buck", "wick", "row" },
+                MaleEnd = new[] { "bo", "do", "ry", "wen", "ac", "lo" },
+                FamilyA = new[] { "Under", "Good", "Tea", "Green", "Bram", "Thistle", "Brandy", "Honey", "Bur" },
+                FamilyB = new[] { "hill", "barrel", "leaf", "foot", "bottle", "brook", "wick", "row" },
             };
             _styles["goblin"] = new Style
             {
