@@ -268,7 +268,7 @@ namespace FantasySim.Cli
             p.Add("Routes:");
             foreach (var r in snap.Routes.Take(6))
                 p.Add($"  {(r.Name == null ? "" : r.Name + ": ")}{Village(r.SettlementA)} - {Village(r.SettlementB)}, {r.Trips} trips{(r.Danger > 0.5f ? ", dangerous" : "")}");
-            foreach (var g in snap.Gangs) p.Add($"Robbers: {g.Name}, {g.MemberIds.Count} strong, led by {g.LeaderName}, {g.Robberies} robberies");
+            foreach (var g in snap.Gangs) p.Add($"Robbers: {g.Name}, {g.MemberIds.Count} strong, led by {g.LeaderName}{(g.Robberies == 0 ? "" : $", robberies: {g.Robberies}")}");
         }
 
         /// <summary>How a village stands with its neighbours, in words. Uneventful relations are left out.</summary>

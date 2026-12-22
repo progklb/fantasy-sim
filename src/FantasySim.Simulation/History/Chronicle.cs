@@ -106,7 +106,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<GangFormedEvent>(e => Note(e.Tick, $"{e.Leader.Label} and {e.Gang.Members.Count - 1} others{(e.Origin == null ? "" : " turned their backs on " + e.Origin.Name + " and")} took to robbery {OnRoute(e.Route)}. They call themselves {e.Gang.Name}.", 3, e.Gang.Hideout));
             bus.Subscribe<RobberyEvent>(OnRobbery);
             bus.Subscribe<GangBrokenEvent>(e => Note(e.Tick, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
-                : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : 2, e.Gang.Hideout));
+                : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : e.Gang.Robberies == 1 ? 2 : 1, e.Gang.Hideout));
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 

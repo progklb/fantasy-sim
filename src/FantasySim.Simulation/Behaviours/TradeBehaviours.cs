@@ -38,6 +38,8 @@ namespace FantasySim.Simulation.Behaviours
         {
             var self = c.Self;
             if (!self.Species.IsSapient || !c.IsAdult || self.Pregnancy != null || c.Satisfaction(StandardNeeds.Hunger) < 0.4f) return false;
+            // The sick and the hurt stay in bed, or go and pray.
+            if (self.Status.Has(StatusKind.Diseased) || self.HealthFraction < 0.5f) return false;
             var village = c.Sim.Settlements.Get(self.SettlementId);
             if (village == null || village.Center.StepsTo(self.Position) > TradeSystem.WorkRange + 6) return false;
             return self.Burden != null || c.Sim.Trade.Of(village.Id)?.Jobs.Count > 0;

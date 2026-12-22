@@ -63,7 +63,7 @@ namespace FantasySim.Simulation.Trade
 
         internal void DailyUpdate()
         {
-            foreach (var r in _routes.Values) r.Danger *= 0.985f;
+            foreach (var r in _routes.Values) { r.Danger *= 0.985f; r.Traffic *= 0.97f; }
             ForgetOldRoads();
             foreach (var s in _sim.Settlements.All.ToList())
             {
@@ -237,6 +237,7 @@ namespace FantasySim.Simulation.Trade
             var route = x.Route;
             bool first = route.Trips == 0;
             route.Trips++;
+            route.Traffic++;
             route.LastTripTick = now;
             route.Trail = x.Trail.ToArray();
             foreach (var lot in given.Concat(received))
@@ -273,7 +274,7 @@ namespace FantasySim.Simulation.Trade
 
         private void NameRoad(TradeRoute route)
         {
-            if (route.IsRoad || route.Trips < 3 || route.Trail.Count < 6) return;
+            if (route.IsRoad || route.Trips < 5 || route.Trail.Count < 6) return;
             var map = _sim.World.Map;
             int land = route.Trail.Count(p => !map[p].IsWater);
             if (land == 0 || route.Trail.Count(p => map[p].IsRoad) < land * 0.6f) return;

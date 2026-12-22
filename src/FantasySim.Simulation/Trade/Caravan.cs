@@ -62,6 +62,8 @@ namespace FantasySim.Simulation.Trade
         /// <summary>How much people fear robbers on it. Fades with time.</summary>
         public float Danger { get; internal set; }
         public long LastTripTick { get; internal set; }
+        /// <summary>How busy it has been lately: one per arrival, fading over the following season or two.</summary>
+        public float Traffic { get; internal set; }
         /// <summary>The tiles the last caravan crossed.</summary>
         public IReadOnlyCollection<GridPoint> Trail { get; internal set; } = Array.Empty<GridPoint>();
         internal Dictionary<Good, float> Carried { get; } = new Dictionary<Good, float>();

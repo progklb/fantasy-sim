@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 (2026-12-22)
+
+Villages work for a living, and depend on each other.
+
+- **Livelihoods.** People fish, fell timber, mine ore, forge tools, pick herbs and trap furs for a common store. They work at
+  whatever is worth most, and each village gets better at what it does often, so it ends up known for something. Tools
+  speed up work and arm fighters, herbs heal the sick, furs keep out the cold and timber mends roofs.
+- **Prices and shortages.** Prices follow from what is in store against what is needed. Fishing grounds, woods and iron veins
+  can run out.
+- **Caravans.** Villages swap what they have for what they lack. Trade builds trust, and kind villages send food to starving
+  neighbours. Mean ones are remembered for it.
+- **Roads.** Paths that are walked often turn into roads, get a name, and are quicker to travel. Unused ones grow over.
+- **Robbers.** Hungry, homeless and selfish people form gangs beside busy routes. Caravans hand over their goods or fight.
+- **Real quarrels.** Villages no longer fall out over causes picked from a list. They quarrel over land and water they both
+  use, over grain withheld in a famine, and over insults to the gods.
+- New buildings: smithies and markets. Longhouses are now really built, with timber from the common store.
+- Fixed: a village whose middle fell in a lake or on a mountain was cut off from diplomacy.
+- New standalone library `FantasySim.Economy`.
+- Snapshots include each village's economy, caravans, trade routes, gangs, ore, fish and roads. The live view has a trade
+  page (`t`), draws roads, and marks caravans and robbers. The headless report lists the trade routes.
+- Worlds from 0.4.0 seeds play out differently in this version, and hold about a quarter more people.
+
 ## 0.4.0 (2026-12-22)
 
 Things get names, and deeds become stories.

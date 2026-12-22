@@ -67,7 +67,7 @@ namespace FantasySim.Simulation.Social
             if (neighbours.Count == 0) return;
 
             var all = neighbours.Append(s).ToList();
-            var center = new GridPoint((int)all.Average(x => x.Position.X), (int)all.Average(x => x.Position.Y));
+            var center = MiddleOf(all);
             var settlement = new Settlement(_nextId++, UniqueName(), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
             _settlements[settlement.Id] = settlement;
             foreach (var x in all) Attach(settlement, x);
@@ -173,7 +173,14 @@ namespace FantasySim.Simulation.Social
             if (species.Count > 0) s.SpeciesId = species.OrderByDescending(kv => kv.Value).First().Key;
             var structs = s.StructureIds.Select(id => _sim.World.Structures.Get(id)).Where(x => x != null).ToList();
             if (structs.Count > 0)
-                s.Center = new GridPoint((int)structs.Average(x => x!.Position.X), (int)structs.Average(x => x!.Position.Y));
+                s.Center = MiddleOf(structs!);
+        }
+
+        /// <summary>The middle of a group of buildings, moved to dry ground people can stand on if it falls in a lake or on a cliff.</summary>
+        private GridPoint MiddleOf(IReadOnlyCollection<Structure> buildings)
+        {
+            var middle = new GridPoint((int)buildings.Average(x => x.Position.X), (int)buildings.Average(x => x.Position.Y));
+            return _sim.World.Map.FindNearest(middle, Radius, t => t.IsPassable && !t.IsWater)?.Position ?? middle;
         }
 
         private void ElectLeader(Settlement s)

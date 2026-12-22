@@ -124,7 +124,10 @@ public class BeliefTests
         var village = sim.Settlements.All.OrderByDescending(s => s.Population).First();
         Creature[] People() => sim.Creatures.All.Where(c => c.SettlementId == village.Id).ToArray();
 
-        foreach (var c in People()) { c.Belief.Set(0.4f, 0.1f); sim.Divine.Plague(c.Id); }
+        foreach (var c in People()) sim.Divine.Plague(c.Id);
+        sim.Step();
+        // People who see the gods send a plague turn against them and will not pray, so restore their faith once it has landed.
+        foreach (var c in People()) c.Belief.Set(0.4f, 0.1f);
         for (int day = 0; day < 6 && !sim.Religion.Prayers.Any(p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing); day++) sim.RunDays(1);
         Assert.Contains(sim.Religion.Prayers, p => p.CommunityId == village.Id && p.Kind == PrayerKind.Healing);
 

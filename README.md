@@ -16,7 +16,7 @@ dotnet test
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
 `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
-loudest prayer, `l` lore (ages, treasures and tales), `?` help, `q` quit.
+loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `?` help, `q` quit.
 
 ## Architecture
 
@@ -32,6 +32,7 @@ FantasySim.Genetics   Diploid genes with dominance modes, crossover, mutation, g
 FantasySim.Magic      Mana pools, spell definitions, spellbooks with cooldowns, casting rolls
 FantasySim.Beliefs    Customs, folk culture, personal faith, cults and prayers
 FantasySim.Diplomacy  Trust, grudges, pacts, wars and the judgement of rulers
+FantasySim.Economy    Goods, markets with prices from supply and need, barter, craft mastery, shared land
 FantasySim.Legends    Named artifacts, tales that grow in the telling, history divided into ages
 FantasySim.World      Terrain generation, rivers, caves, ley lines, flora, weather, fire, structures, A*
 FantasySim.Simulation Creatures, species, behaviours, combat, society, settlements, history, divine API
@@ -60,11 +61,11 @@ when critical. Warmth depends on felt temperature (weather, season, shelter, cam
 brave, is food known…) and the brain picks the best, with momentum to stop dithering and a cooldown after
 failure so nobody tries the impossible forever. Behaviours include forage, hunt, scavenge, drink, sleep,
 seek warmth, gather wood, build, store food, steal, socialise, court, share food, follow, flee, attack,
-heal, explore, cast spells, join a village, celebrate, pray, preach, desecrate shrines, march to war and go looking for lost treasures.
+heal, explore, cast spells, join a village, celebrate, pray, preach, desecrate shrines, work for the village, travel with a caravan, lie in wait for one, march to war and go looking for lost treasures.
 
 **Society.** Creatures remember each other. Opinions rise through talk, gifts and shared danger and fall
 through theft and violence. Couples bond and set up home; homeless people build huts; huts cluster into
-villages with leaders, longhouses, farms, wells, shrines and wizard towers. Racial attitudes (elves and orcs,
+villages with leaders, longhouses, farms, wells, shrines, smithies, markets and wizard towers. Racial attitudes (elves and orcs,
 dwarves and goblins…) colour every meeting, and mixed couples can have half-elf and half-orc children.
 
 **Culture.** Customs live in people. A village's culture is whatever its residents hold in common: food taboos,
@@ -79,8 +80,15 @@ a neighbour makes enemies. Villages in trouble pray for food, rain, healing or p
 unasked gift, and silence is remembered. The passionate become prophets and found cults that worship or defy the
 gods, rebels tear down shrines, killing a prophet makes a martyr, and a divided village may split in two.
 
+**Trade.** Each village keeps a common store of food, timber, ore, tools, herbs and furs. A price is only the balance between what
+is there and what is needed. People do the work that is worth most, at home or to a neighbour, and practice makes the village
+better at it, so geography and talent slowly turn villages into specialists (dwarves mine and forge, elves gather herbs).
+Caravans barter one village's plenty for another's. Their feet wear roads into the land, the roads draw robbers, and a
+neighbour's hard winter shows who is a friend.
+
 **War and diplomacy.** Neighbouring villages build trust through kinship, shared customs, marriages and common enemies,
-and hold grudges over killings, thefts, schisms and quarrels. Each leader weighs these by temperament and may swear an
+and hold grudges over killings, thefts, schisms and quarrels. The quarrels are real: the simulation records who uses which land, so a
+fight over fishing waters starts because two villages fish the same shore. Each leader weighs these by temperament and may swear an
 alliance, demand tribute, declare war or betray a friend. Allies are called to help, and not all of them come. At war,
 the ablest villagers muster behind a captain, march and raid. The defenders decide together whether to stand or
 run. Winners carry food home, wars end in truce or tribute, and tributaries nurse their anger until they dare refuse.
@@ -123,6 +131,7 @@ void Update()                                          // e.g. a MonoBehaviour
 sim.Divine.Bless(id);  sim.Divine.Smite(id);  sim.Divine.Meteor(point);  sim.Divine.SendRain(48);
 sim.Divine.Bounty(7);  sim.Divine.Famine(14); sim.Divine.Spawn("unicorn", point, 2);
 foreach (var w in sim.Diplomacy.Ledger.Wars) { /* who is fighting, and why */ }
+foreach (var g in sim.Trade.Of(villageId).Market.Goods) { /* stock, price and mastery of each good */ }
 foreach (var age in sim.Saga.Tell()) { /* age.Title, age.FromYear, age.Tell() */ }
 foreach (var p in sim.Religion.Prayers) { /* what people are asking you for */ }
 sim.Divine.Custom(s => /* anything */);

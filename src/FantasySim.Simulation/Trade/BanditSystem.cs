@@ -45,7 +45,7 @@ namespace FantasySim.Simulation.Trade
     /// </summary>
     public sealed class BanditSystem
     {
-        private const int AmbushRange = 5;
+        private const int AmbushRange = 7;
         private const int SmallestGang = 3, LargestGang = 6;
 
         private readonly Simulation _sim;
@@ -81,12 +81,9 @@ namespace FantasySim.Simulation.Trade
         {
             foreach (var g in _gangs.ToList()) Live(g);
             if (_gangs.Count >= 3) return;
-            foreach (var route in _sim.Caravans.Routes.ToList())
-            {
-                if (route.Trips < 2 || _sim.Clock.Tick - route.LastTripTick > _sim.Clock.TicksPerYear / 2 || route.Trail.Count < 10) continue;
-                if (_gangs.Any(g => g.Route == route) || !_rng.Chance(0.06f)) continue;
-                TryForm(route);
-            }
+            // Robbers go where the goods are.
+            var route = _sim.Caravans.Routes.Where(r => r.Traffic > 1.2f && r.Trail.Count >= 10 && _gangs.All(g => g.Route != r)).OrderByDescending(r => r.Traffic).ThenBy(r => r.A).ThenBy(r => r.B).FirstOrDefault();
+            if (route != null && _rng.Chance(0.03f * route.Traffic)) TryForm(route);
         }
 
         private void TryForm(TradeRoute route)
@@ -181,7 +178,7 @@ namespace FantasySim.Simulation.Trade
             g.Larder *= 0.95f;
             if (g.FightingCaravanId != 0) return;
             if (g.MemberIds.Count < 2) Break(g, beaten: false);
-            else if (_sim.Clock.Tick - g.LastRobberyTick > _sim.Clock.TicksPerYear * 0.75f && _rng.Chance(0.1f)) Break(g, beaten: false);
+            else if (_sim.Clock.Tick - g.LastRobberyTick > _sim.Clock.TicksPerYear && _rng.Chance(0.1f)) Break(g, beaten: false);
         }
 
         /// <summary>Called every hour.</summary>
@@ -206,7 +203,7 @@ namespace FantasySim.Simulation.Trade
         }
 
         private List<Creature> Ready(Gang g)
-            => g.MemberIds.Select(id => _sim.Creatures.Get(id)).Where(c => c != null && c.IsAlive && c.HealthFraction > 0.45f && c.Position.StepsTo(g.Hideout) <= 7).Select(c => c!).ToList();
+            => g.MemberIds.Select(id => _sim.Creatures.Get(id)).Where(c => c != null && c.IsAlive && c.HealthFraction > 0.45f && c.Position.StepsTo(g.Hideout) <= 11).Select(c => c!).ToList();
 
         private List<Creature> Standing(Caravan x, GridPoint place)
             => x.MemberIds.Select(id => _sim.Creatures.Get(id)).Where(c => c != null && c.IsAlive && c.HealthFraction > 0.4f && c.Position.StepsTo(place) <= 12).Select(c => c!).ToList();

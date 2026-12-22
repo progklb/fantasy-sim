@@ -49,9 +49,9 @@ namespace FantasySim.Cli
             foreach (var r in end.Routes.Take(12))
             {
                 string a = _sim.Settlements.Find(r.SettlementA)?.Name ?? "?", b = _sim.Settlements.Find(r.SettlementB)?.Name ?? "?";
-                Console.WriteLine($"  {(r.Name == null ? "" : Capital(r.Name) + ", ")}{a} to {b}: {r.Trips} caravans, mostly {r.MainGood}{(r.Name != null && !r.IsRoad ? " (overgrown)" : "")}.");
+                Console.WriteLine($"  {(r.Name == null ? "" : Capital(r.Name) + ", ")}{a} to {b}: {r.Trips} {(r.Trips == 1 ? "caravan" : "caravans")}, mostly {r.MainGood}{(r.Name != null && !r.IsRoad ? " (overgrown)" : "")}.");
             }
-            foreach (var g in end.Gangs) Console.WriteLine($"  {Capital(g.Name)}, led by {g.LeaderName}, still haunt the roads after {g.Robberies} robberies.");
+            foreach (var g in end.Gangs) Console.WriteLine($"  {Capital(g.Name)}, led by {g.LeaderName}, still haunt the roads{(g.Robberies == 0 ? "" : g.Robberies == 1 ? " after one robbery" : $" after {g.Robberies} robberies")}.");
             if (end.Artifacts.Count > 0) Console.WriteLine("Treasures:");
             foreach (var a in end.Artifacts)
             {
