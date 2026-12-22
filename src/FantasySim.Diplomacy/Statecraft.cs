@@ -60,13 +60,13 @@ namespace FantasySim.Diplomacy
 
             if (s.Pact == Pact.Alliance)
             {
-                bool treacherous = ruler.Honour < 0.4f && ruler.Aggression > 0.45f;
-                bool tempted = s.WealthRatio > 1.3f || s.OurGrudge > 40f;
-                return treacherous && tempted && strongEnough && s.StrengthRatio > 1.3f ? Policy.Betray : Policy.Nothing;
+                bool treacherous = ruler.Honour < 0.45f && ruler.Aggression > 0.4f;
+                bool tempted = s.WealthRatio > 1.2f || s.OurGrudge > 30f;
+                return treacherous && tempted && strongEnough && s.StrengthRatio > 1.1f ? Policy.Betray : Policy.Nothing;
             }
 
             if (strongEnough && s.Trust < 10f && s.OurGrudge >= WarThreshold(ruler, s.MartialCulture)) return Policy.DeclareWar;
-            if (s.Trust >= 25f || s.CommonEnemy && s.Trust >= 5f) return Policy.OfferAlliance;
+            if (s.Trust >= 16f || s.CommonEnemy && s.Trust >= 5f) return Policy.OfferAlliance;
             if (!s.BusyFighting && ruler.Aggression > 0.5f && ruler.Honour < 0.6f && s.Trust < 5f && s.StrengthRatio > 1.8f) return Policy.DemandTribute;
             return Policy.Nothing;
         }

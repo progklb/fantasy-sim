@@ -237,7 +237,7 @@ namespace FantasySim.Cli
                     "Tribute" => r.TributaryId == s.Id ? "pays tribute to " : "takes tribute from ",
                     _ => grudge > 20f ? "resents " : null,
                 };
-                if (stance != null) yield return stance + other + (grudge > 20f ? $" over {(isA ? r.ReasonOfA : r.ReasonOfB)}" : "");
+                if (stance != null) yield return stance + other + (grudge <= 20f ? "" : $"{(r.Pact == "War" || r.Pact == "None" ? " over " : ", still bitter about ")}{(isA ? r.ReasonOfA : r.ReasonOfB)}");
             }
         }
 

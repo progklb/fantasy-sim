@@ -198,7 +198,7 @@ namespace FantasySim.Simulation.Social
             switch (p)
             {
                 case Policy.DeclareWar: return 0.2f;
-                case Policy.Betray: return 0.03f;
+                case Policy.Betray: return 0.06f;
                 case Policy.DemandTribute: return 0.02f;
                 default: return 0.12f;
             }
