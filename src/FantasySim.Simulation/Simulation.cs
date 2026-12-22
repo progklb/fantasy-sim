@@ -43,6 +43,10 @@ namespace FantasySim.Simulation
         public CreatureRegistry Creatures { get; }
         public IReadOnlyList<Carcass> Carcasses => _carcasses;
         public SettlementSystem Settlements { get; }
+        /// <summary>Village customs and how they spread.</summary>
+        public CultureSystem Culture { get; }
+        /// <summary>Faith, prayer and cults: how mortals see the gods.</summary>
+        public ReligionSystem Religion { get; }
         public Chronicle Chronicle { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
@@ -70,6 +74,8 @@ namespace FantasySim.Simulation
             Population = new PopulationSystem(this);
             Settlements = new SettlementSystem(this);
             Chronicle = new Chronicle(this, config.ChronicleCapacity);
+            Culture = new CultureSystem(this, Rng.Fork(11));
+            Religion = new ReligionSystem(this, Rng.Fork(12));
             Census = new Census(this);
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
@@ -225,6 +231,8 @@ namespace FantasySim.Simulation
                 c.Inventory.Spoil(0.02f);
             }
             Settlements.DailyUpdate();
+            Culture.DailyUpdate();
+            Religion.DailyUpdate();
             Population.DailyUpdate();
             Census.DailyUpdate();
             Divine.DailyUpdate();

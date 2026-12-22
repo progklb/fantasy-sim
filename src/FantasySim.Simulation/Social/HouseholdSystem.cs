@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
@@ -112,7 +113,7 @@ namespace FantasySim.Simulation.Social
             int region = _sim.World.Map.RegionOf(c.Position);
             foreach (var s in _settlements.All)
             {
-                if (s == except || s.Population < minPopulation || s.SpeciesId != c.Species.Id && !IsHalfKin(c, s)) continue;
+                if (s == except || s.Population < minPopulation || s.SpeciesId != c.Species.Id && !IsHalfKin(c, s) && !Welcomes(s, c)) continue;
                 int distance = s.Center.StepsTo(c.Position);
                 if (distance > TravelRange || _sim.World.Map.RegionOf(s.Center) != region) continue;
                 float score = (4f + s.Population) / (20f + distance);
@@ -125,6 +126,11 @@ namespace FantasySim.Simulation.Social
         private bool IsHalfKin(Creature c, Settlement s)
             => _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && _sim.Species.CanInterbreed(c.Species, other)
                && _sim.Species.Relation(c.Species, other) >= 0f;
+
+        /// <summary>Hospitable villages take in friendly strangers of any race.</summary>
+        private bool Welcomes(Settlement s, Creature c)
+            => s.Culture.Customs.Observes(Custom.Virtue(Virtues.Hospitality))
+               && _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && _sim.Species.Relation(c.Species, other) >= 0f;
 
         private void ConsiderMoving(Settlement s)
         {
@@ -158,9 +164,13 @@ namespace FantasySim.Simulation.Social
                 if (partner != null && partner.SettlementId == s.Id) founders.Add(partner);
                 if (founders.Count >= 8) break;
             }
-            if (founders.Count < 5) return;
+            if (founders.Count >= 5) SendSettlers(s, founders, announce: true);
+        }
+
+        internal Settlement? SendSettlers(Settlement s, IReadOnlyList<Creature> founders, bool announce)
+        {
             var site = FindColonySite(s, _sim.Species[s.SpeciesId]);
-            if (site == null) return;
+            if (site == null) return null;
 
             var leader = founders.OrderByDescending(c => c.Renown + c.Personality.Bravery * 3f + c.Level).First();
             var colony = _settlements.FoundColony(s, site.Value, leader);
@@ -173,7 +183,9 @@ namespace FantasySim.Simulation.Social
             }
             colony.LeaderId = leader.Id;
             leader.Renown += 2f;
-            _sim.Events.Publish(new SettlementFoundedEvent(_sim.Clock.Tick, colony, leader));
+            if (announce) _sim.Events.Publish(new SettlementFoundedEvent(_sim.Clock.Tick, colony, leader));
+            else colony.Culture.InheritFrom(s.Culture);
+            return colony;
         }
 
         private GridPoint? FindColonySite(Settlement s, SpeciesDefinition species)

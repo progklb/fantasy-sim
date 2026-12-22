@@ -43,7 +43,11 @@ namespace FantasySim.Simulation.Creatures
             var sex = species.Has(Trait.Undead) ? Sex.None : (_rng.Chance(0.5f) ? Sex.Female : Sex.Male);
             long birth = _clock.Tick - _clock.YearsToTicks(ageYears);
             var c = Build(species, sex, genome, position, birth, EntityId.None, EntityId.None, 0);
-            if (species.IsSapient) c.FamilyName = familyName ?? Names.FamilyName(species.Id, _rng);
+            if (species.IsSapient)
+            {
+                c.FamilyName = familyName ?? Names.FamilyName(species.Id, _rng);
+                c.Belief.Set(_rng.Range(0.05f, 0.3f), _rng.Gaussian(0.1f, 0.15f));
+            }
             return c;
         }
 
@@ -152,6 +156,9 @@ namespace FantasySim.Simulation.Creatures
         {
             c.Calling = calling;
             c.RecalculateHitPoints();
+            // Priests are believers first.
+            if (calling == Calling.Cleric) c.Belief.Set(Math.Max(c.Belief.Faith, 0.6f), Math.Max(c.Belief.Devotion, 0.45f));
+            else if (calling == Calling.Druid) c.Belief.Set(Math.Max(c.Belief.Faith, 0.45f), Math.Max(c.Belief.Devotion, 0.25f));
             if (CallingInfo.IsCaster(calling))
             {
                 int mod = c.Abilities.Modifier(CallingInfo.PrimaryAbility(calling));

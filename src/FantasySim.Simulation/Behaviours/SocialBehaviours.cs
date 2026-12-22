@@ -1,5 +1,6 @@
 using System;
 using FantasySim.AI;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Needs;
 using FantasySim.Simulation.Arcana;
@@ -85,6 +86,10 @@ namespace FantasySim.Simulation.Behaviours
                 a.Activity = "arguing with " + b.Name;
                 return;
             }
+            // People get on better with those who share their ways.
+            compat = MathUtil.Clamp01(compat + (CustomSet.Similarity(a.Customs, b.Customs) - 0.5f) * 0.4f);
+            c.Sim.Religion.Discuss(a, b);
+
             float charm = a.Abilities.Modifier(Ability.Charisma) + a.Skills.Rank(Skill.Persuasion) * 0.5f;
             float deltaB = 2f + compat * 4f + charm + racial * 3f;
             float deltaA = 2f + compat * 4f + b.Abilities.Modifier(Ability.Charisma) + racial * 3f;
@@ -204,6 +209,7 @@ namespace FantasySim.Simulation.Behaviours
                 if (hunger < 0.4f) continue;
                 float bond = Disposition.IsKin(self, o) ? 1f : Math.Max(0f, self.Relationships.Opinion(o.Id) / 100f);
                 if (o.SettlementId != 0 && o.SettlementId == self.SettlementId) bond = Math.Max(bond, 0.3f);
+                if (self.Customs.Observes(Custom.Virtue(Virtues.Hospitality))) bond = Math.Max(bond, 0.45f);
                 float s = hunger * bond;
                 if (s > best) { best = s; _recipient = o; }
             }

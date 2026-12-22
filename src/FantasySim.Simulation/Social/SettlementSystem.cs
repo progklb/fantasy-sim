@@ -84,6 +84,10 @@ namespace FantasySim.Simulation.Social
             return colony;
         }
 
+        /// <summary>Sends a group out of a village to found a new one. Returns null if there is nowhere good to go.</summary>
+        internal Settlement? SendSettlers(Settlement from, IReadOnlyList<Creature> settlers, bool announce = true)
+            => _households.SendSettlers(from, settlers, announce);
+
         private void Attach(Settlement settlement, Structure s)
         {
             s.SettlementId = settlement.Id;
@@ -178,7 +182,8 @@ namespace FantasySim.Simulation.Social
             foreach (var c in _sim.Creatures.All)
             {
                 if (c.SettlementId != s.Id || !c.IsAdult(_sim.Clock)) continue;
-                float score = c.Renown + c.Level * 2f + c.Abilities.Modifier(Ability.Charisma) * 3f + c.AgeYears(_sim.Clock) * 0.05f;
+                float score = c.Renown + c.Level * 2f + c.Abilities.Modifier(Ability.Charisma) * 3f + c.AgeYears(_sim.Clock) * 0.05f
+                    + CultureSystem.Esteem(s, c);
                 if (score > bestScore) { bestScore = score; best = c; }
             }
             if (best == null || best.Id == s.LeaderId) return;

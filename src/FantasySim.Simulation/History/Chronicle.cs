@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
@@ -70,6 +71,15 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<FireStartedEvent>(e => Note(e.Tick, $"A wildfire started near {Describe(e.Position)} ({e.Cause}).", 2, e.Position));
             bus.Subscribe<FireBurnedOutEvent>(e => { if (e.TilesBurned > 10) Note(e.Tick, $"The wildfire burned out after consuming {e.TilesBurned} acres.", 2, null); });
             bus.Subscribe<SpellCastEvent>(OnSpell);
+            bus.Subscribe<TraditionEvent>(OnTradition);
+            bus.Subscribe<RiteHeldEvent>(OnRite);
+            bus.Subscribe<CultFoundedEvent>(e => Note(e.Tick,
+                $"{e.Prophet.Label}{InPlace(e.Prophet)} began to preach {(e.Cult.Stance == Stance.Worship ? "the glory of the gods" : "against the gods")} and founded {e.Cult.Name}. Its followers {e.Cult.Tenet.Describe()}.", 3, e.Prophet.Position));
+            bus.Subscribe<ProphetSucceededEvent>(e => Note(e.Tick, $"{e.Successor.Label} took up the leadership of {e.Cult.Name}.", 2, e.Successor.Position));
+            bus.Subscribe<CultForgottenEvent>(e => Note(e.Tick, $"{Capitalise(e.Cult.Name)} {(e.Cult.PeakMembers > 1 ? $"faded away. At its height it had {e.Cult.PeakMembers} followers" : "ended without winning a single follower")}.", 2, null));
+            bus.Subscribe<PrayerEvent>(OnPrayer);
+            bus.Subscribe<SchismEvent>(e => Note(e.Tick,
+                $"{e.People} followers of {e.Cult.Name} left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 
@@ -141,6 +151,29 @@ namespace FantasySim.Simulation.History
             var k = e.Structure.Kind;
             if (k == StructureKind.Hut || k == StructureKind.Farm || k == StructureKind.Campfire) return;
             Note(e.Tick, $"{e.Builder.Label} completed a {e.Structure.Spec.Name}{InPlace(e.Builder)}.", 2, e.Structure.Position);
+        }
+
+        private void OnTradition(TraditionEvent e)
+        {
+            var t = e.Tradition;
+            string story = t.Origin == null ? "" : ", " + t.Origin;
+            if (e.Adopted) Note(e.Tick, $"The people of {e.Settlement.Name} now {t.Custom.Describe()}{story}.", 2, e.Settlement.Center);
+            else Note(e.Tick, $"In {e.Settlement.Name} the old ways are fading: people no longer {t.Custom.Describe().Replace("will not eat", "refuse to eat")}.", 2, e.Settlement.Center);
+        }
+
+        private void OnRite(RiteHeldEvent e)
+            => Note(e.Tick, $"{e.Gathering.Attendance} people of {e.Settlement.Name} gathered for the {e.Gathering.Rite.Subject}.", 1, e.Settlement.Center);
+
+        private void OnPrayer(PrayerEvent e)
+        {
+            string wish = Prayer.Describe(e.Prayer.Kind), place = e.Settlement.Name;
+            switch (e.Outcome)
+            {
+                case PrayerOutcome.Asked: Note(e.Tick, $"The people of {place} are praying for {wish}.", 2, e.Settlement.Center); break;
+                case PrayerOutcome.AnsweredByGods: Note(e.Tick, $"The gods answered the prayers of {place} for {wish}.", 3, e.Settlement.Center); break;
+                case PrayerOutcome.AnsweredByChance: Note(e.Tick, $"The troubles of {place} passed, and many thanked the gods for {wish}.", 1, e.Settlement.Center); break;
+                default: Note(e.Tick, $"{place} prayed for {wish}, and no answer came.", 2, e.Settlement.Center); break;
+            }
         }
 
         private readonly Dictionary<EntityId, HashSet<string>> _firstSpells = new Dictionary<EntityId, HashSet<string>>();

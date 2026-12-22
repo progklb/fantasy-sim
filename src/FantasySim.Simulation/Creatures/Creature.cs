@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FantasySim.AI;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Genetics;
 using FantasySim.Magic;
@@ -79,8 +80,15 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>Human-readable description of what the creature is doing right now.</summary>
         public string Activity { get; internal set; } = "idle";
         public bool IsSleeping { get; internal set; }
-        /// <summary>0..1 belief in the gods, raised by witnessing miracles.</summary>
-        public float Faith { get; internal set; }
+        /// <summary>What it thinks of the gods, shaped by what it has witnessed and heard.</summary>
+        public Belief Belief { get; } = new Belief();
+        /// <summary>0..1 certainty that the gods exist. See <see cref="Belief"/> for whether that is love or hatred.</summary>
+        public float Faith => Belief.Faith;
+        /// <summary>The cult it belongs to, or 0.</summary>
+        public int CultId { get; internal set; }
+        internal long LastPrayedTick { get; set; } = -100000;
+        /// <summary>The ways it was raised in and still keeps.</summary>
+        public CustomSet Customs { get; } = new CustomSet();
         /// <summary>Fame earned through deeds; used for leadership and chronicles.</summary>
         public float Renown { get; internal set; }
 

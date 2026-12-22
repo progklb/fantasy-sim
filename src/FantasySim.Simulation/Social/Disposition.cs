@@ -152,7 +152,7 @@ namespace FantasySim.Simulation.Social
             // Guardians: warriors and rangers drive predators away from their people, but do not pick fights they would lose.
             if (self.Species.IsSapient && other.Species.IsPredator && (self.Calling == Calling.Warrior || self.Calling == Calling.Ranger)
                 && self.SettlementId != 0 && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 10
-                && Odds(sim, self, other) > 1.3f)
+                && Odds(sim, self, other) > (self.Customs.Observes(Beliefs.Custom.Virtue(Beliefs.Virtues.Valour)) ? 1.05f : 1.3f))
                 return 0.6f;
 
             // Monster hunts: man-eaters near a village rouse a mob once enough neighbours stand together.

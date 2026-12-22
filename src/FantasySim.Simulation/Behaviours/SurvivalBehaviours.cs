@@ -1,5 +1,6 @@
 using System;
 using FantasySim.AI;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Needs;
 using FantasySim.Simulation.Arcana;
@@ -167,7 +168,8 @@ namespace FantasySim.Simulation.Behaviours
             var home = c.Home;
             float stored = home == null ? 0f : home.StoredFood / Math.Max(1f, home.Spec.FoodCapacity);
             float seasonal = c.Clock.Season == Season.Autumn ? 1f : c.Clock.Season == Season.Winter ? 0.6f : 0.5f;
-            return (1f - stored) * seasonal;
+            float thrift = 1f + 0.5f * c.Self.Customs.Strength(Custom.Virtue(Virtues.Thrift));
+            return Math.Min(1f, (1f - stored) * seasonal * thrift);
         }
 
         protected override bool IsAvailable(CreatureContext c)
@@ -221,7 +223,7 @@ namespace FantasySim.Simulation.Behaviours
             if (!c.Self.Species.CanEatMeat || c.Satisfaction(StandardNeeds.Hunger) > 0.8f) return false;
             _target = c.Sim.NearestCarcass(c.Self.Position, c.Senses.Radius);
             // Sapients don't eat their own kind's remains.
-            if (_target != null && c.Self.Species.IsSapient && _target.WasSapient) return false;
+            if (_target != null && c.Self.Species.IsSapient && (_target.WasSapient || CultureSystem.Shuns(c.Self, _target.SpeciesId))) return false;
             return _target != null;
         }
 
@@ -233,6 +235,7 @@ namespace FantasySim.Simulation.Behaviours
             if (r != MoveResult.Arrived) return Moving(r);
             float meals = _target.Eat(1f * c.Self.Species.SizeFactor);
             c.Sim.Life.Feed(c.Self, meals);
+            if (c.Self.Species.IsSapient) c.Sim.Culture.OnMeatEaten(c.Self, _target.SpeciesId);
             if (c.Self.Species.IsSapient && c.Satisfaction(StandardNeeds.Hunger) > 0.9f && !_target.IsGone)
                 c.Self.Inventory.AddFood(_target.Eat(Math.Min(2f, c.Self.Inventory.FreeSpace)));
             return c.Satisfaction(StandardNeeds.Hunger) > 0.95f || _target.IsGone ? ActionStatus.Succeeded : ActionStatus.Running;
@@ -294,7 +297,7 @@ namespace FantasySim.Simulation.Behaviours
             float bestScore = 0f;
             foreach (var o in c.Senses.Nearby)
             {
-                if (!Disposition.IsPrey(self, o) || Disposition.AreAllied(self, o)) continue;
+                if (!Disposition.IsPrey(self, o) || Disposition.AreAllied(self, o) || CultureSystem.Shuns(self, o.Species.Id)) continue;
                 // Only true monsters (or the starving) hunt people.
                 if (o.Species.IsSapient)
                 {

@@ -96,6 +96,7 @@ namespace FantasySim.Simulation.Engine
                         child.FamilyName = mother.FamilyName;
                     }
                 }
+                FoundingCustoms.Teach(clan, rng);
                 foreach (var c in clan) _sim.Spawn(c);
             }
         }
@@ -183,6 +184,7 @@ namespace FantasySim.Simulation.Engine
 
             int group = s.IsSapient ? rng.Range(2, 4) : rng.Range(2, 5);
             Creature? first = null;
+            var band = new List<Creature>();
             string? family = s.IsSapient ? _sim.Factory.Names.FamilyName(s.Id, rng) : null;
             for (int i = 0; i < group; i++)
             {
@@ -197,9 +199,11 @@ namespace FantasySim.Simulation.Engine
                 if (first != null) { c.Relationships.Adjust(first.Id, 35f, _sim.Clock.Tick, 0.5f); first.Relationships.Adjust(c.Id, 35f, _sim.Clock.Tick, 0.5f); }
                 if (s.Social == SocialStyle.Pack && first != null) c.LeaderId = first.Id;
                 first ??= c;
+                band.Add(c);
                 _sim.Spawn(c);
                 if (i == 0) _sim.Events.Publish(new CreatureArrivedEvent(_sim.Clock.Tick, c, $"a band of {group} {s.Plural.ToLowerInvariant()} migrated into the land"));
             }
+            if (s.IsSapient) FoundingCustoms.Teach(band, rng);
         }
 
         private void OrganisePacks()

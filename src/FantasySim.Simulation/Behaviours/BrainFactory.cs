@@ -37,6 +37,10 @@ namespace FantasySim.Simulation.Behaviours
             if (s.IsSapient)
             {
                 brain.Add(new JoinVillageBehaviour());
+                brain.Add(new CelebrateBehaviour());
+                brain.Add(new PrayBehaviour());
+                brain.Add(new PreachBehaviour());
+                brain.Add(new DesecrateBehaviour());
                 brain.Add(new EatBehaviour());
                 brain.Add(new GatherFoodBehaviour());
                 brain.Add(new GatherWoodBehaviour());

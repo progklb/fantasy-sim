@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.World;
 using FantasySim.World.Structures;
@@ -22,6 +23,24 @@ namespace FantasySim.Simulation.Social
         public int PeakPopulation { get; internal set; }
         public float StoredFood { get; internal set; }
         public bool IsAbandoned { get; internal set; }
+
+        /// <summary>The traditions its people hold in common.</summary>
+        public FolkCulture Culture { get; } = new FolkCulture();
+        /// <summary>The rite planned or under way today, if any.</summary>
+        public Gathering? Gathering { get; internal set; }
+        /// <summary>What people here would pray for right now, or null if times are good.</summary>
+        public PrayerKind? Trouble { get; internal set; }
+        /// <summary>Average worship and defiance of the residents, each 0..1.</summary>
+        public float Worship { get; internal set; }
+        public float Defiance { get; internal set; }
+        internal SeasonTally Tally { get; } = new SeasonTally();
+        internal string? LastMeat { get; set; }
+        internal Dictionary<PrayerKind, long> LastPlea { get; } = new Dictionary<PrayerKind, long>();
+        internal string? LastSign { get; set; }
+        internal long LastTabooScandal { get; set; } = -100000;
+        /// <summary>Violent deaths, fading over the following days.</summary>
+        internal float RecentlySlain { get; set; }
+
         internal List<EntityId> StructureIds { get; } = new List<EntityId>();
 
         public IReadOnlyList<EntityId> Structures => StructureIds;

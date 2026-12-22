@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+using FantasySim.Simulation.Species;
 using FantasySim.World.Climate;
 using FantasySim.World.Structures;
 
@@ -28,7 +31,8 @@ namespace FantasySim.Simulation.Divine
 
     /// <summary>
     /// The powers of a god. Every method queues a command, so it is safe to call from a UI thread.
-    /// Mortals who witness miracles gain faith (or fear).
+    /// Mortals judge every act by whom it helped or hurt (see <see cref="ReligionSystem"/>): miracles win worshippers,
+    /// cruelty makes rebels, and answering a prayer counts for more than any unasked gift.
     /// </summary>
     public sealed class DivineInterventions
     {
@@ -56,8 +60,7 @@ namespace FantasySim.Simulation.Divine
             c.Status.Remove(StatusKind.Diseased);
             c.Status.Remove(StatusKind.Cursed);
             c.Status.Apply(StatusKind.Blessed, sim.Clock.Tick + sim.Clock.TicksPerDay * sim.Clock.DaysPerSeason);
-            Witness(sim, c.Position, 0.15f);
-            Act(sim, $"A golden light descended upon {c.Label}. The gods have blessed them.", c.Position, good: true);
+            Act(sim, $"A golden light descended upon {c.Label}. The gods have blessed them.", c.Position, new DivineSign(true, "the Golden Light", c.Position, c, 0.25f, PrayerKind.Healing));
         });
 
         /// <summary>Awakens the gift of magic in a mortal.</summary>
@@ -66,7 +69,7 @@ namespace FantasySim.Simulation.Divine
             var c = sim.Creatures.Get(id); if (c == null || !c.Species.IsSapient) return;
             c.IsGifted = true;
             sim.Factory.ApplyCalling(c, calling);
-            Act(sim, $"{c.Label} awoke from a dream of stars, filled with arcane power. They are now a {calling.ToString().ToLowerInvariant()}.", c.Position, good: true);
+            Act(sim, $"{c.Label} awoke from a dream of stars, filled with arcane power. They are now a {calling.ToString().ToLowerInvariant()}.", c.Position, new DivineSign(true, "the Dream of Stars", c.Position, c, 0.2f, null));
         });
 
         /// <summary>Plants grow twice as fast for a number of days.</summary>
@@ -75,13 +78,13 @@ namespace FantasySim.Simulation.Divine
             sim.World.Ecology.GrowthMultiplier = 2f;
             _bountyUntil = sim.Clock.Tick + days * sim.Clock.TicksPerDay;
             foreach (var t in sim.World.Map.AllTiles) t.Plant?.Grow(t.Plant.Spec.MaxBiomass * 0.3f);
-            Act(sim, "The land bloomed with unnatural plenty. A season of bounty has begun.", null, good: true);
+            Act(sim, "The land bloomed with unnatural plenty. A season of bounty has begun.", null, new DivineSign(true, "the Great Bloom", null, null, 0.12f, PrayerKind.Food));
         });
 
         public void SendRain(int hours = 24) => Enqueue(sim =>
         {
             sim.World.Weather.Force(WeatherKind.Rain, hours, sim.Clock.Tick);
-            Act(sim, "The heavens opened and rain fell upon the land.", null, good: true);
+            Act(sim, "The heavens opened and rain fell upon the land.", null, new DivineSign(true, "the Opened Sky", null, null, 0.05f, PrayerKind.Rain));
         });
 
         /// <summary>Brings a dead creature back to life, if its body is not long gone.</summary>
@@ -94,8 +97,7 @@ namespace FantasySim.Simulation.Divine
             reborn.Epithet = "the Returned";
             if (dead.Species.IsSapient) sim.Factory.ApplyCalling(reborn, dead.Calling == Calling.None ? sim.Factory.ChooseCalling(reborn) : dead.Calling);
             sim.Spawn(reborn);
-            Witness(sim, dead.Position, 0.4f);
-            Act(sim, $"{dead.Name} rose from death, called back by the gods.", dead.Position, good: true);
+            Act(sim, $"{dead.Name} rose from death, called back by the gods.", dead.Position, new DivineSign(true, "the Returned", dead.Position, reborn, 0.6f, null));
         });
 
         /// <summary>Creates new creatures at a location.</summary>
@@ -108,7 +110,7 @@ namespace FantasySim.Simulation.Divine
                 if (species.IsSapient) sim.Factory.ApplyCalling(c, sim.Factory.ChooseCalling(c));
                 sim.Spawn(c);
             }
-            Act(sim, $"{count} {(count == 1 ? species.Name.ToLowerInvariant() : species.Plural.ToLowerInvariant())} appeared from nowhere at {at}.", at, good: true);
+            Act(sim, $"{count} {(count == 1 ? species.Name.ToLowerInvariant() : species.Plural.ToLowerInvariant())} appeared from nowhere at {at}.", at, new DivineSign(!species.IsPredator && !species.Has(Trait.Undead), "the Strangers", at, null, 0.2f, null));
         });
 
         // ---------------- Malevolent ----------------
@@ -117,9 +119,8 @@ namespace FantasySim.Simulation.Divine
         public void Smite(EntityId id) => Enqueue(sim =>
         {
             var c = sim.Creatures.Get(id); if (c == null) return;
-            Witness(sim, c.Position, 0.25f);
             sim.World.Ecology.Ignite(c.Position, sim.Clock.Tick, sim.Events, "divine lightning");
-            Act(sim, $"Lightning struck {c.Label} from a clear sky.", c.Position, good: false);
+            Act(sim, $"Lightning struck {c.Label} from a clear sky.", c.Position, new DivineSign(false, "the Lightning", c.Position, c, 0.35f, PrayerKind.Protection));
             sim.Combat.DealDamage(null, c, 40f + c.MaxHitPoints * 0.5f, "struck down by the gods");
         });
 
@@ -127,7 +128,7 @@ namespace FantasySim.Simulation.Divine
         {
             var c = sim.Creatures.Get(id); if (c == null) return;
             c.Status.Apply(StatusKind.Cursed, sim.Clock.Tick + sim.Clock.TicksPerYear);
-            Act(sim, $"A shadow fell over {c.Label}. They are cursed.", c.Position, good: false);
+            Act(sim, $"A shadow fell over {c.Label}. They are cursed.", c.Position, new DivineSign(false, "the Shadow", c.Position, c, 0.15f, null));
         });
 
         public void Plague(EntityId id) => Enqueue(sim =>
@@ -144,7 +145,7 @@ namespace FantasySim.Simulation.Divine
             sim.World.Ecology.GrowthMultiplier = 0.15f;
             _famineUntil = sim.Clock.Tick + days * sim.Clock.TicksPerDay;
             foreach (var t in sim.World.Map.AllTiles) t.Plant?.Harvest(t.Plant.Biomass * 0.6f);
-            Act(sim, "Blight swept the land. Crops withered and fruit rotted on the branch.", null, good: false);
+            Act(sim, "Blight swept the land. Crops withered and fruit rotted on the branch.", null, new DivineSign(false, "the Blight", null, null, 0.15f, null));
         });
 
         public void Wildfire(GridPoint at) => Enqueue(sim =>
@@ -152,13 +153,13 @@ namespace FantasySim.Simulation.Divine
             sim.World.Ecology.Ignite(at, sim.Clock.Tick, sim.Events, "the wrath of the gods");
             foreach (var n in at.Neighbours()) sim.World.Ecology.Ignite(n, sim.Clock.Tick, sim.Events, "the wrath of the gods");
             Wraths++;
+            sim.Religion.Witness(new DivineSign(false, "the Burning", at, null, 0.3f, null));
         });
 
         /// <summary>A meteor: devastates a radius, kills, burns and leaves ley energy behind.</summary>
         public void Meteor(GridPoint at, int radius = 3) => Enqueue(sim =>
         {
-            Act(sim, $"A star fell from the sky at {at}!", at, good: false);
-            Witness(sim, at, 0.3f);
+            Act(sim, $"A star fell from the sky at {at}!", at, new DivineSign(false, "the Fallen Star", at, null, 0.5f, null));
             foreach (var c in sim.Creatures.Near(at, radius).ToList())
                 sim.Combat.DealDamage(null, c, 60f - c.Position.StepsTo(at) * 12f, "killed by a falling star");
             foreach (var s in sim.World.Structures.Near(at, radius).ToList()) s.Damage(500f);
@@ -173,7 +174,7 @@ namespace FantasySim.Simulation.Divine
         public void ShiftClimate(float degrees) => Enqueue(sim =>
         {
             sim.World.Weather.ClimateShift += degrees;
-            Act(sim, degrees < 0 ? "A bitter chill crept into the world." : "The world grew warmer.", null, good: degrees > 0);
+            Act(sim, degrees < 0 ? "A bitter chill crept into the world." : "The world grew warmer.", null, new DivineSign(degrees > 0, "the Turned Season", null, null, 0.1f, null));
         });
 
         /// <summary>Queue any custom act.</summary>
@@ -183,16 +184,11 @@ namespace FantasySim.Simulation.Divine
 
         private void Enqueue(Action<Simulation> a) => _sim.Enqueue(new DivineCommand(a));
 
-        private void Act(Simulation sim, string text, GridPoint? at, bool good)
+        private void Act(Simulation sim, string text, GridPoint? at, DivineSign sign)
         {
-            if (good) Blessings++; else Wraths++;
+            if (sign.Kind) Blessings++; else Wraths++;
             sim.Events.Publish(new DivineActEvent(sim.Clock.Tick, text, at));
-        }
-
-        private static void Witness(Simulation sim, GridPoint at, float faith)
-        {
-            foreach (var w in sim.Creatures.Near(at, 10))
-                if (w.Species.IsSapient) w.Faith = Math.Min(1f, w.Faith + faith);
+            sim.Religion.Witness(sign);
         }
 
         private void ExpireEffects()

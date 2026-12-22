@@ -44,7 +44,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 if (settlement.Population >= 8 && !settlement.Has(c.World, StructureKind.Longhouse) && self.Personality.Industry > 0.5f)
                     return StructureKind.Longhouse;
-                if ((self.Calling == Calling.Cleric || self.Calling == Calling.Druid) && !settlement.Has(c.World, StructureKind.Shrine))
+                if ((self.Calling == Calling.Cleric || self.Calling == Calling.Druid || self.Belief.Worship > 0.35f) && self.Belief.Devotion > 0f && !settlement.Has(c.World, StructureKind.Shrine))
                     return StructureKind.Shrine;
                 if (settlement.Population >= 4 && !settlement.Has(c.World, StructureKind.Well)
                     && c.Map.FindNearest(settlement.Center, 4, t => TerrainInfo.IsDrinkable(t.Terrain)) == null)
