@@ -4,6 +4,7 @@ using System.Linq;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.World;
 using FantasySim.World.Flora;
@@ -56,7 +57,8 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<LevelUpEvent>(OnLevel);
             bus.Subscribe<EpithetEvent>(e => Note(e.Tick, $"{e.Creature.Name} {e.Creature.FamilyName} {e.Reason} and is now known as {e.Creature.FullName}.", 3, e.Creature.Position));
             bus.Subscribe<SettlementFoundedEvent>(e => Note(e.Tick,
-                $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}." : "."), 3, e.Settlement.Center));
+                $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}" : "")
+                + (sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent ? $", who led settlers out of {parent.Name}." : "."), 3, e.Settlement.Center));
             bus.Subscribe<SettlementAbandonedEvent>(e => Note(e.Tick, $"{e.Settlement.Name} was abandoned. At its height it was home to {e.Settlement.PeakPopulation}.", 3, e.Settlement.Center));
             bus.Subscribe<LeaderChangedEvent>(e => Note(e.Tick, $"{e.Leader.Label} became the leader of {e.Settlement.Name}.", 2, e.Settlement.Center));
             bus.Subscribe<ExtinctionEvent>(e => Note(e.Tick, $"The last of the {e.Species.Plural.ToLowerInvariant()} has perished. They are gone from the land.", 3, null));

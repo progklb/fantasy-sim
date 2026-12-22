@@ -88,7 +88,7 @@ namespace FantasySim.Simulation.Behaviours
         protected override bool IsAvailable(CreatureContext c)
         {
             var self = c.Self;
-            if (c.IsInfant) return false;
+            if (c.IsInfant || self.Species.IsSapient && !c.IsAdult) return false; // children run
             _enemy = null; _hostility = 0f;
             foreach (var o in c.Senses.Nearby)
             {
@@ -106,6 +106,9 @@ namespace FantasySim.Simulation.Behaviours
             var self = c.Self;
             if (_enemy == null || !_enemy.IsAlive) return ActionStatus.Succeeded;
             if (TicksRunning > 20 || _enemy.Position.StepsTo(self.Position) > c.Senses.Radius + 3) return ActionStatus.Failed;
+            // Beasts defend themselves; once an enemy breaks and runs, honour is satisfied.
+            if (!self.Species.IsSapient && !self.IsUndead && (_enemy.CurrentBehaviour == "Flee" || _enemy.Position.StepsTo(self.Position) > 3))
+                return ActionStatus.Succeeded;
             self.TargetId = _enemy.Id;
             self.IsSleeping = false;
             c.SetActivity("fighting " + _enemy.Label);

@@ -60,6 +60,9 @@ namespace FantasySim.Simulation.Social
             foreach (var o in _sim.Creatures.Near(mother.Position, 6)) if (o.Species == mother.Species) crowd++;
             float tolerance = mother.Species.IsSapient ? 30f : mother.Species.Size <= CreatureSize.Small ? 5f : 10f;
             fertility /= 1f + crowd / tolerance;
+            // Large villages feel the strain too, long before they split.
+            var village = _sim.Settlements.Get(mother.SettlementId);
+            if (village != null) fertility /= 1f + (float)Math.Pow(village.Population / 45f, 2);
             if (!_sim.Rng.Chance(fertility)) return;
 
             float gestationDays = childSpecies.GestationDays * _sim.Rng.Range(0.9f, 1.1f);
@@ -94,12 +97,13 @@ namespace FantasySim.Simulation.Social
             b.PartnerId = a.Id;
             a.Relationships.GetOrCreate(b.Id).Bond = Bond.Partner;
             b.Relationships.GetOrCreate(a.Id).Bond = Bond.Partner;
-            // Move in together: into a home one of them owns, otherwise leave the parents' house and set up anew.
+            // Move in together: into a home one of them owns, otherwise with either's family until they build their own.
             var homeA = _sim.World.Structures.Get(a.HomeId);
             var homeB = _sim.World.Structures.Get(b.HomeId);
-            var shared = homeA != null && homeA.OwnerId == a.Id ? homeA : homeB != null && homeB.OwnerId == b.Id ? homeB : null;
+            var shared = homeA != null && homeA.OwnerId == a.Id ? homeA : homeB != null && homeB.OwnerId == b.Id ? homeB : homeA ?? homeB;
             a.HomeId = shared?.Id ?? EntityId.None;
             b.HomeId = shared?.Id ?? EntityId.None;
+            if (shared != null && shared.SettlementId != 0) a.SettlementId = b.SettlementId = shared.SettlementId;
             _sim.Events.Publish(new PartnershipEvent(_sim.Clock.Tick, a, b));
         }
 

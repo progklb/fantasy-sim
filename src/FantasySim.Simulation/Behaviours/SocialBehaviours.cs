@@ -184,7 +184,9 @@ namespace FantasySim.Simulation.Behaviours
 
         public ShareFoodBehaviour()
         {
-            Consider("kindness", c => c.Self.Personality.Altruism, ResponseCurve.Linear);
+            // Even the selfish feed their own children.
+            Consider("kindness", c => _recipient != null && !_recipient.IsAdult(c.Clock) && Disposition.IsKin(c.Self, _recipient)
+                ? 0.9f : c.Self.Personality.Altruism, ResponseCurve.Linear);
             Consider("their hunger", c => _recipient == null ? 0f : _recipient.Needs.Urgency(StandardNeeds.Hunger), ResponseCurve.Linear);
             Weight = 1.1f;
         }
@@ -243,7 +245,8 @@ namespace FantasySim.Simulation.Behaviours
             if (_leader == null) return 0f;
             int d = c.Self.Position.StepsTo(_leader.Position);
             if (d <= _distance) return 0f;
-            float baseScore = c.IsInfant ? 0.75f : c.Self.IsUndead ? 0.7f : 0.35f;
+            // Tired infants sleep where they are safe rather than trail after their mother.
+            float baseScore = c.IsInfant ? 0.75f * (1f - 0.6f * c.Urgency(StandardNeeds.Rest)) : c.Self.IsUndead ? 0.7f : 0.35f;
             return Math.Min(1f, baseScore + (d - _distance) * 0.02f);
         }
 
@@ -253,7 +256,7 @@ namespace FantasySim.Simulation.Behaviours
             _leader = null;
             if (c.IsInfant)
             {
-                _leader = c.Sim.Creatures.Get(self.MotherId) ?? c.Sim.Creatures.Get(self.FatherId);
+                _leader = c.Sim.Creatures.Get(self.MotherId) ?? c.Sim.Creatures.Get(self.FatherId) ?? FosterParent(c);
                 _distance = 2;
             }
             else if (!self.LeaderId.IsNone)
@@ -270,6 +273,18 @@ namespace FantasySim.Simulation.Behaviours
                 _distance = 4;
             }
             return _leader != null && _leader.IsAlive && _leader != self;
+        }
+
+        /// <summary>Orphans attach themselves to the nearest grown member of their village.</summary>
+        private static Creature? FosterParent(CreatureContext c)
+        {
+            var self = c.Self;
+            if (!self.Species.IsSapient || self.SettlementId == 0) return null;
+            Creature? best = null;
+            foreach (var o in c.Senses.Nearby)
+                if (o.SettlementId == self.SettlementId && o.IsAdult(c.Clock)
+                    && (best == null || o.Position.StepsTo(self.Position) < best.Position.StepsTo(self.Position))) best = o;
+            return best;
         }
 
         protected override ActionStatus Run(CreatureContext c)

@@ -16,6 +16,8 @@ namespace FantasySim.Simulation.Social
         public GridPoint Center { get; internal set; }
         public EntityId LeaderId { get; internal set; }
         public EntityId FounderId { get; }
+        /// <summary>The village its founders set out from, or 0.</summary>
+        public int ParentId { get; }
         public int Population { get; internal set; }
         public int PeakPopulation { get; internal set; }
         public float StoredFood { get; internal set; }
@@ -24,9 +26,9 @@ namespace FantasySim.Simulation.Social
 
         public IReadOnlyList<EntityId> Structures => StructureIds;
 
-        public Settlement(int id, string name, long tick, string speciesId, GridPoint center, EntityId founder)
+        public Settlement(int id, string name, long tick, string speciesId, GridPoint center, EntityId founder, int parentId = 0)
         {
-            Id = id; Name = name; FoundedTick = tick; SpeciesId = speciesId; Center = center; FounderId = founder;
+            Id = id; Name = name; FoundedTick = tick; SpeciesId = speciesId; Center = center; FounderId = founder; ParentId = parentId;
         }
 
         public bool Has(GameWorld world, StructureKind kind)

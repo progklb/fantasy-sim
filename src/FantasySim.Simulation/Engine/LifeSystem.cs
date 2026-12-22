@@ -133,16 +133,7 @@ namespace FantasySim.Simulation.Engine
             c.Needs.TryGet(StandardNeeds.Safety)?.Satisfy(0.06f);
             if (!adult) c.Needs.TryGet(StandardNeeds.Libido)?.Set(1f);
 
-            // Infants nurse from a nearby mother.
-            if (infant && !s.IsSapient || infant && c.Inventory.Food <= 0f)
-            {
-                var mother = _sim.Creatures.Get(c.MotherId);
-                if (mother != null && mother.Position.StepsTo(c.Position) <= 2 && mother.Needs.Satisfaction(StandardNeeds.Hunger) > 0.25f)
-                {
-                    c.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(0.035f);
-                    mother.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.012f);
-                }
-            }
+            if (infant) Nurse(c);
 
             if (harm > 0f)
             {
@@ -155,6 +146,33 @@ namespace FantasySim.Simulation.Engine
                 if (c.HitPoints <= 0f) _sim.Kill(c, "burned to death");
             }
         }
+
+        /// <summary>
+        /// Infants are fed milk (which also quenches thirst) by their mother. In a village, if she is away or dead,
+        /// any grown villager close by will look after a hungry infant.
+        /// </summary>
+        private void Nurse(Creature infant)
+        {
+            var hunger = infant.Needs.TryGet(StandardNeeds.Hunger);
+            if (hunger == null || infant.Species.IsSapient && infant.Inventory.Food > 0f && hunger.Satisfaction > 0.5f) return;
+
+            var carer = _sim.Creatures.Get(infant.MotherId);
+            if (!CanNurse(carer, infant))
+            {
+                carer = null;
+                if (infant.Species.IsSapient && infant.SettlementId != 0)
+                    foreach (var o in _sim.Creatures.Near(infant.Position, 2, infant))
+                        if (o.SettlementId == infant.SettlementId && o.IsAdult(_sim.Clock) && CanNurse(o, infant)) { carer = o; break; }
+            }
+            if (carer == null) return;
+            hunger.Satisfy(0.04f);
+            infant.Needs.TryGet(StandardNeeds.Thirst)?.Satisfy(0.05f);
+            carer.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.01f);
+        }
+
+        private static bool CanNurse(Creature? carer, Creature infant)
+            => carer != null && carer.IsAlive && !carer.IsUndead && carer.Position.StepsTo(infant.Position) <= 2
+               && carer.Needs.Satisfaction(StandardNeeds.Hunger) > 0.25f;
 
         private static string CauseFor(Creature c)
         {
@@ -177,7 +195,8 @@ namespace FantasySim.Simulation.Engine
             var s = c.Species;
 
             // Natural healing when fed and watered.
-            if (!c.IsUndead && c.HitPoints < c.MaxHitPoints &&
+            bool diseased = c.Status.Has(StatusKind.Diseased);
+            if (!c.IsUndead && !diseased && c.HitPoints < c.MaxHitPoints &&
                 c.Needs.Satisfaction(StandardNeeds.Hunger) > 0.3f && c.Needs.Satisfaction(StandardNeeds.Thirst) > 0.3f)
             {
                 float heal = c.MaxHitPoints / 96f * (c.IsSleeping ? 2f : 1f) * (1f + Math.Max(0, c.Abilities.Modifier(Ability.Constitution)) * 0.2f);
@@ -195,21 +214,26 @@ namespace FantasySim.Simulation.Engine
                 if (c.HitPoints <= 0f) { _sim.Kill(c, "turned to stone by the sun"); return; }
             }
 
-            if (c.Status.Has(StatusKind.Diseased))
+            if (diseased)
             {
-                c.Damage(0.35f);
+                // Plague drains the strong and the weak in proportion, so roughly a third of the sick die without a healer.
+                c.Damage(c.MaxHitPoints * 0.011f);
                 if (c.HitPoints <= 0f) { _sim.Kill(c, "plague"); return; }
                 if (now % 3 == 0)
                 {
                     _sim.Creatures.Near(c.Position, 1, _scratch, c);
                     foreach (var o in _scratch)
                     {
-                        if (o.IsUndead || o.Species.Has(Trait.Hardy) || o.Status.Has(StatusKind.Diseased)) continue;
+                        if (o.IsUndead || o.Species.Has(Trait.Hardy) || o.Status.Has(StatusKind.Diseased) || o.Status.Has(StatusKind.Immune)) continue;
                         if (_sim.Rng.Chance(0.08f)) o.Status.Apply(StatusKind.Diseased, now + clock.TicksPerDay * 6);
                     }
                 }
                 // The hardy shake it off sooner.
-                if (_sim.Rng.Chance(0.004f * (1 + Math.Max(0, c.Abilities.Modifier(Ability.Constitution))))) c.Status.Remove(StatusKind.Diseased);
+                if (_sim.Rng.Chance(0.012f * (1f + 0.4f * Math.Max(0, c.Abilities.Modifier(Ability.Constitution)))))
+                {
+                    c.Status.Remove(StatusKind.Diseased);
+                    c.Status.Apply(StatusKind.Immune, now + clock.TicksPerYear * 3);
+                }
             }
 
             if (s.Has(Trait.HealingAura) && now % 4 == 0)

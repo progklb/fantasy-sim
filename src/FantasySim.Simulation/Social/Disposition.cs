@@ -91,6 +91,22 @@ namespace FantasySim.Simulation.Social
         }
 
         /// <summary>
+        /// The combined strength of <paramref name="self"/> and the allies close enough to help, against that of <paramref name="enemy"/>
+        /// and its packmates. Above 1 the fight looks winnable.
+        /// </summary>
+        public static float Odds(Simulation sim, Creature self, Creature enemy)
+        {
+            float ours = self.CombatPower, theirs = Math.Max(1f, enemy.CombatPower);
+            foreach (var n in sim.Creatures.Near(self.Position, 5, self))
+            {
+                if (n == enemy || n.IsInfant(sim.Clock)) continue;
+                if (n.Species == enemy.Species && AreAllied(enemy, n)) theirs += n.CombatPower * 0.7f;
+                else if (n.IsAdult(sim.Clock) && !n.IsSleeping && AreAllied(self, n)) ours += n.CombatPower * 0.6f;
+            }
+            return ours / theirs;
+        }
+
+        /// <summary>
         /// How much <paramref name="self"/> wants to start (or continue) a fight with <paramref name="other"/>, excluding hunting for food.
         /// </summary>
         public static float Hostility(Simulation sim, Creature self, Creature other)
@@ -106,12 +122,17 @@ namespace FantasySim.Simulation.Social
                 return 0.9f;
             }
 
-            // Retaliation: they attacked me (or my kin) recently.
-            if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12) return 1f;
+            // Retaliation: they attacked me (or my kin) recently. A beast that has driven its attacker off lets it go.
+            if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12)
+            {
+                bool drivenOff = !self.Species.IsSapient && (other.CurrentBehaviour == "Flee" || self.Position.StepsTo(other.Position) > 2);
+                if (!drivenOff) return 1f;
+            }
             if (other.TargetId != Core.EntityId.None && other.CurrentBehaviour is "Attack" or "Hunt")
             {
                 var victim = sim.Creatures.Get(other.TargetId);
-                if (victim != null && victim != self && AreAllied(self, victim) && self.Species.IsSapient) return 0.8f;
+                if (victim != null && victim != self && AreAllied(self, victim) && self.Species.IsSapient
+                    && (IsKin(self, victim) || Odds(sim, self, other) > 0.8f)) return 0.8f;
             }
 
             if (AreAllied(self, other)) return 0f;
@@ -128,9 +149,10 @@ namespace FantasySim.Simulation.Social
                 return h;
             }
 
-            // Guardians: warriors and rangers drive predators away from their people.
+            // Guardians: warriors and rangers drive predators away from their people, but do not pick fights they would lose.
             if (self.Species.IsSapient && other.Species.IsPredator && (self.Calling == Calling.Warrior || self.Calling == Calling.Ranger)
-                && self.SettlementId != 0 && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 10)
+                && self.SettlementId != 0 && sim.Settlements.Get(self.SettlementId)?.Center.StepsTo(other.Position) < 10
+                && Odds(sim, self, other) > 1.3f)
                 return 0.6f;
 
             // Monster hunts: man-eaters near a village rouse a mob once enough neighbours stand together.
@@ -140,8 +162,8 @@ namespace FantasySim.Simulation.Social
             {
                 int allies = 0;
                 foreach (var n in sim.Creatures.Near(self.Position, 5, self))
-                    if (n.Species.IsSapient && n.HealthFraction > 0.5f && AreAllied(self, n) && ++allies >= 2) break;
-                if (allies >= 2) return 0.5f + 0.3f * self.Personality.Bravery;
+                    if (n.Species.IsSapient && n.HealthFraction > 0.5f && n.IsAdult(sim.Clock) && AreAllied(self, n) && ++allies >= 2) break;
+                if (allies >= 2 && Odds(sim, self, other) > 1.2f) return 0.5f + 0.3f * self.Personality.Bravery;
             }
 
             // Territorial beasts.

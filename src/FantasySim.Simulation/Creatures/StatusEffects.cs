@@ -19,7 +19,9 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>Bound to a necromancer's will.</summary>
         Thrall,
         /// <summary>Healing over time from potions, herbs or a unicorn's presence.</summary>
-        Regenerating
+        Regenerating,
+        /// <summary>Survived the plague and cannot catch it again for a while.</summary>
+        Immune
     }
 
     public sealed class StatusEffect

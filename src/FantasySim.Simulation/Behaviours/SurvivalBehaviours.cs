@@ -29,8 +29,17 @@ namespace FantasySim.Simulation.Behaviours
         {
             if (!c.Self.Species.NeedsFood || c.Satisfaction(StandardNeeds.Hunger) > 0.75f) return false;
             if (c.Self.Inventory.Food >= 0.25f) return true;
+            return FindLarder(c) != null;
+        }
+
+        /// <summary>One's own larder, or in hard times that of a neighbour with food to spare.</summary>
+        private static Structure? FindLarder(CreatureContext c)
+        {
+            var self = c.Self;
             var home = c.Home;
-            return home != null && home.StoredFood >= 0.5f && home.Position.StepsTo(c.Self.Position) <= 20;
+            if (home != null && home.StoredFood >= 0.5f && home.Position.StepsTo(self.Position) <= 20) return home;
+            if (self.SettlementId == 0 || c.Satisfaction(StandardNeeds.Hunger) > (c.IsAdult ? 0.3f : 0.5f)) return null;
+            return c.World.Structures.Nearest(self.Position, 16, s => s.SettlementId == self.SettlementId && s.StoredFood >= 1f);
         }
 
         protected override ActionStatus Run(CreatureContext c)
@@ -43,13 +52,15 @@ namespace FantasySim.Simulation.Behaviours
                 c.Sim.Life.Feed(self, meals);
                 return c.Satisfaction(StandardNeeds.Hunger) > 0.95f || self.Inventory.Food < 0.25f ? ActionStatus.Succeeded : ActionStatus.Running;
             }
-            var home = c.Home;
-            if (home == null || home.StoredFood < 0.25f) return ActionStatus.Failed;
-            c.SetActivity("going home to eat");
-            var r = c.MoveTowards(home.Position);
+            var larder = FindLarder(c);
+            if (larder == null) return ActionStatus.Failed;
+            bool own = larder.Id == self.HomeId;
+            c.SetActivity(own ? "going home to eat" : "asking a neighbour for food");
+            var r = c.MoveTowards(larder.Position);
             if (r != MoveResult.Arrived) return Moving(r);
-            c.SetActivity("eating from the larder");
-            c.Sim.Life.Feed(self, home.WithdrawFood(1f));
+            c.SetActivity(own ? "eating from the larder" : "eating at a neighbour's table");
+            c.Sim.Life.Feed(self, larder.WithdrawFood(1f));
+            if (!own) self.Relationships.Adjust(larder.OwnerId, 3f, c.Now);
             return c.Satisfaction(StandardNeeds.Hunger) > 0.95f ? ActionStatus.Succeeded : ActionStatus.Running;
         }
     }

@@ -17,7 +17,7 @@ namespace FantasySim.Simulation.Social
     /// </summary>
     public sealed class SettlementSystem
     {
-        private const int Radius = 8;
+        internal const int Radius = 8;
         private readonly HashSet<string> _usedNames = new HashSet<string>();
 
         private string UniqueName()
@@ -33,12 +33,17 @@ namespace FantasySim.Simulation.Social
         private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
         private int _nextId = 1;
 
-        internal SettlementSystem(Simulation sim) { _sim = sim; }
+        private readonly HouseholdSystem _households;
+
+        internal SettlementSystem(Simulation sim) { _sim = sim; _households = new HouseholdSystem(sim, this); }
 
         public IEnumerable<Settlement> All => _settlements.Values.Where(s => !s.IsAbandoned);
         public IEnumerable<Settlement> History => _settlements.Values;
 
         public Settlement? Get(int id) => id != 0 && _settlements.TryGetValue(id, out var s) && !s.IsAbandoned ? s : null;
+
+        /// <summary>Any village that ever existed, including abandoned ones.</summary>
+        public Settlement? Find(int id) => _settlements.TryGetValue(id, out var s) ? s : null;
 
         public Settlement? NearestOfSpecies(GridPoint p, SpeciesDefinition species, int radius)
             => All.Where(s => s.SpeciesId == species.Id && s.Center.StepsTo(p) <= radius)
@@ -69,6 +74,14 @@ namespace FantasySim.Simulation.Social
             Recount(settlement);
             ElectLeader(settlement);
             _sim.Events.Publish(new SettlementFoundedEvent(_sim.Clock.Tick, settlement, builder));
+        }
+
+        /// <summary>Founds a daughter village at a chosen site. Its people travel there and build it themselves.</summary>
+        internal Settlement FoundColony(Settlement parent, GridPoint site, Creature founder)
+        {
+            var colony = new Settlement(_nextId++, UniqueName(), _sim.Clock.Tick, founder.Species.Id, site, founder.Id, parent.Id);
+            _settlements[colony.Id] = colony;
+            return colony;
         }
 
         private void Attach(Settlement settlement, Structure s)
@@ -114,11 +127,13 @@ namespace FantasySim.Simulation.Social
         internal void DailyUpdate()
         {
             TendFarms();
+            _households.DailyUpdate();
             foreach (var s in _settlements.Values.Where(x => !x.IsAbandoned).ToList())
             {
                 s.StructureIds.RemoveAll(id => _sim.World.Structures.Get(id) == null);
                 Recount(s);
-                if (s.StructureIds.Count == 0 || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
+                bool newlyFounded = _sim.Clock.Tick - s.FoundedTick < _sim.Clock.TicksPerYear / 2;
+                if (s.StructureIds.Count == 0 && !(newlyFounded && s.Population > 0) || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
                 {
                     s.IsAbandoned = true;
                     _sim.Events.Publish(new SettlementAbandonedEvent(_sim.Clock.Tick, s));

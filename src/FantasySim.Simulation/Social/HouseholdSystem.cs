@@ -1,0 +1,205 @@
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Species;
+using FantasySim.World.Map;
+
+namespace FantasySim.Simulation.Social
+{
+    /// <summary>
+    /// Keeps households together: children live with their parents, orphans are taken in, the homeless look for a
+    /// village of their own kind, and dying hamlets move to a larger neighbour instead of fading away alone.
+    /// </summary>
+    internal sealed class HouseholdSystem
+    {
+        /// <summary>How far people will travel to join a village.</summary>
+        private const int TravelRange = 60;
+        /// <summary>A hamlet this small considers moving to a larger village.</summary>
+        private const int DwindlingPopulation = 4;
+        private const int ThrivingPopulation = 6;
+        private const float MoveChancePerDay = 0.06f;
+        /// <summary>A village this large may send out settlers.</summary>
+        private const int CrowdedPopulation = 38;
+        private const float ColonyChancePerDay = 0.04f;
+        private const int ColonyRange = 40;
+
+        private readonly Simulation _sim;
+        private readonly SettlementSystem _settlements;
+
+        internal HouseholdSystem(Simulation sim, SettlementSystem settlements) { _sim = sim; _settlements = settlements; }
+
+        internal void DailyUpdate()
+        {
+            foreach (var c in _sim.Creatures.All)
+            {
+                if (!c.IsAlive || !c.Species.IsSapient) continue;
+                if (!c.IsAdult(_sim.Clock)) KeepWithFamily(c);
+                else if (c.SettlementId == 0 || _settlements.Get(c.SettlementId) == null) SeekVillage(c);
+            }
+            foreach (var s in _settlements.All.ToList())
+            {
+                IntroduceSingles(s);
+                ConsiderMoving(s);
+                ConsiderColony(s);
+            }
+        }
+
+        /// <summary>Village life throws unattached neighbours together, so few stay strangers for long.</summary>
+        private void IntroduceSingles(Settlement s)
+        {
+            var singles = _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.PartnerId.IsNone && c.IsAdult(_sim.Clock)
+                && !c.IsElder(_sim.Clock) && s.Center.StepsTo(c.Position) <= 20).ToList();
+            var women = singles.Where(c => c.Sex == Sex.Female).ToList();
+            var men = singles.Where(c => c.Sex == Sex.Male).ToList();
+            if (men.Count == 0) return;
+            foreach (var w in women)
+            {
+                if (!w.PartnerId.IsNone) continue;
+                var m = _sim.Rng.Pick(men);
+                if (!m.PartnerId.IsNone || Disposition.IsCloseBlood(w, m) || !_sim.Species.CanInterbreed(w.Species, m.Species)) continue;
+                float spark = 2f + 8f * w.Personality.Compatibility(m.Personality);
+                w.Relationships.Adjust(m.Id, spark, _sim.Clock.Tick);
+                m.Relationships.Adjust(w.Id, spark, _sim.Clock.Tick);
+                _sim.Reproduction.ConsiderCourtship(w, m);
+            }
+        }
+
+        private void KeepWithFamily(Creature child)
+        {
+            var guardian = _sim.Creatures.Get(child.MotherId) ?? _sim.Creatures.Get(child.FatherId);
+            if (guardian != null)
+            {
+                child.HomeId = guardian.HomeId;
+                child.SettlementId = guardian.SettlementId;
+                return;
+            }
+            if (_sim.World.Structures.Get(child.HomeId) != null && child.SettlementId != 0) return;
+
+            // Orphans are taken in by the household that likes them best, or the kindest within reach.
+            Creature? best = null; float bestScore = 0f;
+            foreach (var o in _sim.Creatures.Near(child.Position, 15, child))
+            {
+                if (!o.Species.IsSapient || !o.IsAdult(_sim.Clock) || _sim.World.Structures.Get(o.HomeId) == null) continue;
+                float score = o.Personality.Altruism + Disposition.Regard(_sim, o, child) + (Disposition.IsKin(o, child) ? 1f : 0f);
+                if (score > bestScore) { bestScore = score; best = o; }
+            }
+            if (best == null) return;
+            child.HomeId = best.HomeId;
+            child.SettlementId = best.SettlementId;
+            child.LeaderId = best.Id;
+        }
+
+        /// <summary>Picks a village for someone who belongs to none. They then travel there and build a home.</summary>
+        private void SeekVillage(Creature c)
+        {
+            c.SettlementId = 0;
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            if (partner != null && _settlements.Get(partner.SettlementId) != null) { c.SettlementId = partner.SettlementId; return; }
+
+            var home = _sim.World.Structures.Get(c.HomeId);
+            if (home != null && !_sim.Rng.Chance(MoveChancePerDay)) return; // homesteaders are in less of a hurry
+            var village = BestVillageFor(c, null, 2);
+            if (village == null) return;
+            if (home != null) LeaveHome(c);
+            c.SettlementId = village.Id;
+        }
+
+        private Settlement? BestVillageFor(Creature c, Settlement? except, int minPopulation)
+        {
+            Settlement? best = null; float bestScore = 0f;
+            int region = _sim.World.Map.RegionOf(c.Position);
+            foreach (var s in _settlements.All)
+            {
+                if (s == except || s.Population < minPopulation || s.SpeciesId != c.Species.Id && !IsHalfKin(c, s)) continue;
+                int distance = s.Center.StepsTo(c.Position);
+                if (distance > TravelRange || _sim.World.Map.RegionOf(s.Center) != region) continue;
+                float score = (4f + s.Population) / (20f + distance);
+                if (score > bestScore) { bestScore = score; best = s; }
+            }
+            return best;
+        }
+
+        /// <summary>Those of mixed blood are welcome among either parent's people.</summary>
+        private bool IsHalfKin(Creature c, Settlement s)
+            => _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && _sim.Species.CanInterbreed(c.Species, other)
+               && _sim.Species.Relation(c.Species, other) >= 0f;
+
+        private void ConsiderMoving(Settlement s)
+        {
+            if (s.Population == 0 || s.Population > DwindlingPopulation) return;
+            if (_sim.Clock.Tick - s.FoundedTick < _sim.Clock.TicksPerYear || !_sim.Rng.Chance(MoveChancePerDay)) return;
+            var residents = _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive).ToList();
+            var speaker = residents.FirstOrDefault(c => c.Id == s.LeaderId) ?? residents.FirstOrDefault(c => c.IsAdult(_sim.Clock));
+            if (speaker == null) return;
+            var target = BestVillageFor(speaker, s, System.Math.Max(ThrivingPopulation, s.Population + 1));
+            if (target == null) return;
+            foreach (var c in residents)
+            {
+                LeaveHome(c);
+                c.SettlementId = target.Id;
+            }
+            _sim.Chronicle.Note(_sim.Clock.Tick, $"The last {(residents.Count == 1 ? "soul" : residents.Count + " people")} of {s.Name} left to join {target.Name}.", 2, s.Center);
+        }
+
+        /// <summary>Crowded villages send out settlers to found a daughter village on good land.</summary>
+        private void ConsiderColony(Settlement s)
+        {
+            if (s.Population < CrowdedPopulation || _sim.Clock.Season == Season.Winter || !_sim.Rng.Chance(ColonyChancePerDay)) return;
+            var founders = new List<Creature>();
+            foreach (var c in _sim.Creatures.All)
+            {
+                if (c.SettlementId != s.Id || c.Id == s.LeaderId || !c.IsAdult(_sim.Clock) || c.IsElder(_sim.Clock)) continue;
+                var partner = _sim.Creatures.Get(c.PartnerId);
+                if (founders.Contains(c) || partner != null && partner.Id == s.LeaderId) continue;
+                if (!_sim.Rng.Chance(0.25f + 0.5f * c.Personality.Curiosity)) continue;
+                founders.Add(c);
+                if (partner != null && partner.SettlementId == s.Id) founders.Add(partner);
+                if (founders.Count >= 8) break;
+            }
+            if (founders.Count < 5) return;
+            var site = FindColonySite(s, _sim.Species[s.SpeciesId]);
+            if (site == null) return;
+
+            var leader = founders.OrderByDescending(c => c.Renown + c.Personality.Bravery * 3f + c.Level).First();
+            var colony = _settlements.FoundColony(s, site.Value, leader);
+            foreach (var c in founders)
+            {
+                LeaveHome(c);
+                c.SettlementId = colony.Id;
+                c.Inventory.AddFood(3f);
+                c.Inventory.AddWood(3f);
+            }
+            colony.LeaderId = leader.Id;
+            leader.Renown += 2f;
+            _sim.Events.Publish(new SettlementFoundedEvent(_sim.Clock.Tick, colony, leader));
+        }
+
+        private GridPoint? FindColonySite(Settlement s, SpeciesDefinition species)
+        {
+            var map = _sim.World.Map;
+            int region = map.RegionOf(s.Center);
+            GridPoint? best = null; float bestScore = float.MinValue;
+            for (int i = 0; i < 60; i++)
+            {
+                var p = map.Clamp(new GridPoint(s.Center.X + _sim.Rng.Range(-ColonyRange, ColonyRange), s.Center.Y + _sim.Rng.Range(-ColonyRange, ColonyRange)));
+                if (map.RegionOf(p) != region || !_sim.World.Structures.CanBuildAt(p)) continue;
+                int nearest = _settlements.All.Min(o => o.Center.StepsTo(p));
+                if (nearest < SettlementSystem.Radius * 2) continue;
+                var water = map.FindNearest(p, 6, w => TerrainInfo.IsDrinkable(w.Terrain));
+                float score = map[p].Fertility * 2f + (water == null ? -3f : 1f)
+                    + (species.PreferredTerrain.Contains(map[p].Terrain) ? 1.5f : 0f) - s.Center.StepsTo(p) * 0.02f;
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+            return best;
+        }
+
+        private void LeaveHome(Creature c)
+        {
+            var home = _sim.World.Structures.Get(c.HomeId);
+            if (home != null && home.OwnerId == c.Id) home.OwnerId = EntityId.None;
+            c.HomeId = EntityId.None;
+        }
+    }
+}

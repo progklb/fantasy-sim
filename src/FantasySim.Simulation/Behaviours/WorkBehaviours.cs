@@ -27,6 +27,16 @@ namespace FantasySim.Simulation.Behaviours
                 var partner = c.Sim.Creatures.Get(self.PartnerId);
                 if (partner != null && !partner.HomeId.IsNone) { self.HomeId = partner.HomeId; return null; }
                 if (c.Sim.Settlements.ClaimVacantHome(self) != null) return null;
+                // Travellers on their way to join a village build only once they get there.
+                var destination = c.Sim.Settlements.Get(self.SettlementId);
+                if (destination != null && destination.Center.StepsTo(self.Position) > SettlementSystem.Radius) return null;
+                return StructureKind.Hut;
+            }
+            // Couples living under someone else's roof want their own.
+            if (!self.PartnerId.IsNone && home.OwnerId != self.Id && home.OwnerId != self.PartnerId && self.Sex == Sex.Male
+                && c.Sim.Creatures.Get(home.OwnerId) != null)
+            {
+                if (c.Sim.Settlements.ClaimVacantHome(self) != null) return null;
                 return StructureKind.Hut;
             }
             var settlement = c.Sim.Settlements.Get(self.SettlementId);
@@ -43,8 +53,11 @@ namespace FantasySim.Simulation.Behaviours
             if (self.Calling == Calling.Wizard && self.Level >= 3 &&
                 !c.World.Structures.All.Any(s => s.Kind == StructureKind.WizardTower && s.OwnerId == self.Id))
                 return StructureKind.WizardTower;
-            if (self.Personality.Industry > 0.55f && c.Clock.Season != Season.Winter &&
-                c.World.Structures.Near(home.Position, 3).Count(s => s.Kind == StructureKind.Farm) < 2)
+            if (c.Clock.Season == Season.Winter) return null;
+            // Hungry villages break new ground; well-fed ones leave farming to the industrious.
+            bool scarce = settlement != null && settlement.StoredFood < settlement.Population * 2f;
+            if (self.Personality.Industry > (scarce ? 0.35f : 0.55f) &&
+                c.World.Structures.Near(home.Position, 3).Count(s => s.Kind == StructureKind.Farm) < (scarce ? 4 : 2))
                 return StructureKind.Farm;
             return null;
         }
@@ -74,7 +87,7 @@ namespace FantasySim.Simulation.Behaviours
                     radius = 4;
                     break;
                 case StructureKind.Hut:
-                    if (settlement != null && settlement.Center.StepsTo(self.Position) < 30) { anchor = settlement.Center; radius = 5; }
+                    if (settlement != null && settlement.Center.StepsTo(self.Position) < 30) { anchor = settlement.Center; radius = SettlementSystem.Radius - 1; }
                     break;
             }
 
@@ -82,7 +95,7 @@ namespace FantasySim.Simulation.Behaviours
             foreach (var t in map.TilesInRadius(anchor, radius))
             {
                 if (!structures.CanBuildAt(t.Position) || t.Terrain == Terrain.Swamp) continue;
-                if (structures.Near(t.Position, 1).Any()) continue; // breathing room
+                if (structures.Near(t.Position, 1).Any(x => x.Kind != StructureKind.Campfire)) continue; // breathing room
                 float s = -t.Position.DistanceTo(anchor) * 0.5f;
                 var water = map.FindNearest(t.Position, 6, w => TerrainInfo.IsDrinkable(w.Terrain));
                 if (water != null) s += 4f - t.Position.StepsTo(water.Position) * 0.5f; else s -= 3f;
@@ -188,7 +201,7 @@ namespace FantasySim.Simulation.Behaviours
                 if (!c.World.Structures.CanBuildAt(pos.Value)) return ActionStatus.Failed;
                 self.Inventory.TakeWood(spec.WoodCost);
                 _site = c.World.Structures.Add(new Structure(c.Sim.Ids.Next(), _project.Value, pos.Value, self.Id, c.Now));
-                if (_project == StructureKind.Hut) self.HomeId = _site.Id;
+                if (_project == StructureKind.Hut && c.Home == null) self.HomeId = _site.Id;
             }
 
             c.SetActivity("building a " + _site.Spec.Name);
@@ -217,8 +230,12 @@ namespace FantasySim.Simulation.Behaviours
             if (s.Kind == StructureKind.Hut)
             {
                 var owner = c.Sim.Creatures.Get(s.OwnerId);
-                var partner = owner == null ? null : c.Sim.Creatures.Get(owner.PartnerId);
-                if (partner != null && partner.HomeId.IsNone) partner.HomeId = s.Id;
+                if (owner != null)
+                {
+                    owner.HomeId = s.Id;
+                    var partner = c.Sim.Creatures.Get(owner.PartnerId);
+                    if (partner != null) partner.HomeId = s.Id;
+                }
             }
             c.Sim.Events.Publish(new StructureBuiltEvent(c.Now, s, self));
             c.Sim.Settlements.OnStructureBuilt(s, self);
