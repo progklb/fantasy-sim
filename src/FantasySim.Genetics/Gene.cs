@@ -42,6 +42,9 @@ namespace FantasySim.Genetics
             }
         }
 
+        /// <summary>What it passes on to children on average, whichever allele shows.</summary>
+        public float Heritable => (AlleleA + AlleleB) * 0.5f;
+
         /// <summary>Picks one of the two alleles at random (meiosis).</summary>
         public float Gamete(Rng rng) => rng.Chance(0.5f) ? AlleleA : AlleleB;
 
