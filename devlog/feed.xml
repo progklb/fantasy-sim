@@ -1,0 +1,23 @@
+---
+---
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{ site.title }}</title>
+  <subtitle>{{ site.description | xml_escape }}</subtitle>
+  <link href="{{ '/feed.xml' | absolute_url }}" rel="self"/>
+  <link href="{{ '/' | absolute_url }}"/>
+  <id>{{ '/' | absolute_url }}</id>
+  {%- assign entries = site.entries | sort: "date" | reverse %}
+  <updated>{{ entries.first.date | date_to_xmlschema }}</updated>
+  <author><name>Fantasy Sim</name></author>
+  {%- for e in entries %}
+  <entry>
+    <title>{{ e.title | xml_escape }}</title>
+    <link href="{{ e.url | absolute_url }}"/>
+    <id>{{ e.url | absolute_url }}</id>
+    <updated>{{ e.date | date_to_xmlschema }}</updated>
+    <summary>{{ e.summary | xml_escape }}</summary>
+    <content type="html">{{ e.content | markdownify | xml_escape }}</content>
+  </entry>
+  {%- endfor %}
+</feed>

@@ -20,6 +20,9 @@ Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f
 loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
 `v` save, `z` go back to the last save, `?` help, `q` quit.
 
+**[Read the devlog](https://progklb.github.io/fantasy-sim/)** to see how the simulation has grown, one version at a time. It lives in
+[`devlog/`](devlog/README.md).
+
 ## Architecture
 
 Every library targets **netstandard2.1 / C# 9** so it drops straight into Unity. Each lower layer stands alone

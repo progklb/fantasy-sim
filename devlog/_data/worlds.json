@@ -1,0 +1,51 @@
+{
+  "0.1.0": {
+    "people": 53,
+    "villages": 7,
+    "buildings": 28,
+    "farms": 11,
+    "roads": 0
+  },
+  "0.2.0": {
+    "people": 108,
+    "villages": 7,
+    "buildings": 31,
+    "farms": 32,
+    "roads": 0
+  },
+  "0.3.0": {
+    "people": 151,
+    "villages": 6,
+    "buildings": 21,
+    "farms": 24,
+    "roads": 0
+  },
+  "0.4.0": {
+    "people": 99,
+    "villages": 4,
+    "buildings": 30,
+    "farms": 38,
+    "roads": 0
+  },
+  "0.5.0": {
+    "people": 199,
+    "villages": 7,
+    "buildings": 70,
+    "farms": 42,
+    "roads": 103
+  },
+  "0.6.0": {
+    "people": 152,
+    "villages": 7,
+    "buildings": 50,
+    "farms": 34,
+    "roads": 79
+  },
+  "0.7.0": {
+    "people": 162,
+    "villages": 7,
+    "buildings": 53,
+    "farms": 35,
+    "roads": 93
+  }
+}
