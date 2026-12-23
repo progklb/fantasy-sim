@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
+using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
@@ -225,7 +226,7 @@ namespace FantasySim.Simulation.Engine
                 first ??= c;
                 band.Add(c);
                 _sim.Spawn(c);
-                if (i == 0) _sim.Events.Publish(new CreatureArrivedEvent(_sim.Clock.Tick, c, $"a band of {group} {s.Plural.ToLowerInvariant()} migrated into the land"));
+                if (i == 0) _sim.Events.Publish(new CreatureArrivedEvent(_sim.Clock.Tick, c, $"a band of {NumberWords.Of(group)} {s.Plural.ToLowerInvariant()} migrated into the land"));
             }
             if (s.IsSapient) FoundingCustoms.Teach(band, rng);
         }

@@ -81,7 +81,7 @@ namespace FantasySim.Simulation.Social
             if (seen && _sim.Clock.Tick - village.LastTabooScandal > _sim.Clock.TicksPerYear)
             {
                 village.LastTabooScandal = _sim.Clock.Tick;
-                _sim.Chronicle.Note(_sim.Clock.Tick, $"{eater.Label} scandalised {village.Name} by eating {speciesId}, which is forbidden there.", 2, eater.Position);
+                _sim.Chronicle.BrokenTaboo(eater, village, speciesId);
             }
         }
 
@@ -116,7 +116,7 @@ namespace FantasySim.Simulation.Social
             var village = VillageOf(e.Creature);
             if (village == null || !e.Creature.Species.IsSapient) return;
             if (e.Creature.Calling > Calling.Commoner)
-                Inspire(village, Custom.Honour(e.Creature.Calling.ToString()), 0.3f, "in honour of " + e.Creature.FullName);
+                Inspire(village, Custom.Honour(e.Creature.Calling.ToString()), 0.3f, "after the example of " + e.Creature.FullName);
             Inspire(village, Custom.Virtue(Virtues.Valour), 0.2f, "since the deeds of " + e.Creature.FullName);
         }
 

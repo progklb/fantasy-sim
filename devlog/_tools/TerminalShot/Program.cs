@@ -25,8 +25,8 @@ for (int i = 0; i < args.Length; i += 3)
 {
     string page = i + 1 < args.Length ? args[i + 1] : "none", person = i + 2 < args.Length ? args[i + 2] : "";
     foreach (var p in pages) Set(p, p == "_" + page);
-    var followed = person == "" ? null : sim.Creatures.All.FirstOrDefault(c => c.Species.IsSapient && c.FullName.StartsWith(person));
-    if (person != "" && followed == null) Console.Error.WriteLine($"{person} is not alive in year 12");
+    var followed = person == "" ? null : sim.Lives.Find(person).FirstOrDefault();
+    if (person != "" && followed == null) Console.Error.WriteLine($"{person} never lived in this world");
     if (followed != null) { Set("_followed", followed.Id.Value); Set("_status", $"Following {followed.FullName}."); }
 
     var screen = Console.Out;

@@ -106,7 +106,10 @@ namespace FantasySim.Simulation.Events
         public string Story { get; }
         /// <summary>1 for a strange habit, 2 for losing their mind, 3 for what they did because of it.</summary>
         public int Stage { get; }
-        public MadnessEvent(long tick, Creature creature, Artifact artifact, string story, int stage) : base(tick)
-        { Creature = creature; Artifact = artifact; Story = story; Stage = stage; }
+        /// <summary>Whoever they killed, if anyone, and all that person had done to deserve it, for example "had only admired Oathbite".</summary>
+        public Creature? Victim { get; }
+        public string? Offence { get; }
+        public MadnessEvent(long tick, Creature creature, Artifact artifact, string story, int stage, Creature? victim = null, string? offence = null) : base(tick)
+        { Creature = creature; Artifact = artifact; Story = story; Stage = stage; Victim = victim; Offence = offence; }
     }
 }

@@ -200,8 +200,8 @@ namespace FantasySim.Simulation.Creatures
 
         public bool IsNamed => Species.IsSapient || Species.PopulationCap > 0;
 
-        /// <summary>A short label suitable for logs: names for persons, "a wolf" for beasts.</summary>
-        public string Label => IsNamed ? FullName : "a " + Species.Name.ToLowerInvariant();
+        /// <summary>A short label suitable for logs: the name of a person, "the wolf Ashfang", or "a skeleton".</summary>
+        public string Label => Species.IsSapient ? FullName : (IsNamed ? "the " : "a ") + Species.Name.ToLowerInvariant() + (IsNamed ? " " + FullName : "");
 
         public float AgeYears(SimClock clock) => clock.TicksToYears(clock.Tick - BirthTick);
         public bool IsAdult(SimClock clock) => AgeYears(clock) >= Species.MaturityYears;

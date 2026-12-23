@@ -39,6 +39,9 @@ namespace FantasySim.Simulation.History
 
         private static string FullName(Creature c) => string.IsNullOrEmpty(c.FamilyName) ? c.Name : c.Name + " " + c.FamilyName;
 
+        /// <summary>True if the text names this person, with or without their family name.</summary>
+        internal static bool IsMentioned(string text, Creature c) => IsNamedIn(text, FullName(c)) || IsNamedIn(text, c.Name);
+
         /// <summary>True if the name is there as a whole, and not as the first half of somebody else's.</summary>
         internal static bool IsNamedIn(string text, string name)
         {

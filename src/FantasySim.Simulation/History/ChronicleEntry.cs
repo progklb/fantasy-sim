@@ -23,13 +23,13 @@ namespace FantasySim.Simulation.History
 
         public long Tick { get; }
         public string Date { get; }
-        public string Text { get; }
+        public string Text { get; private set; }
         /// <summary>1 = minor, 2 = notable, 3 = legendary.</summary>
-        public int Importance { get; }
+        public int Importance { get; private set; }
         public GridPoint? Location { get; }
         /// <summary>What kind of event it was, for example "Birth", "CreatureDied" or "Battle". Empty for free-form entries.</summary>
-        public string Topic { get; }
-        /// <summary>The village it was about, if that matters for telling it.</summary>
+        public string Topic { get; private set; }
+        /// <summary>The village or gang it was about, if that matters for telling it.</summary>
         public string? Place { get; }
         /// <summary>Everyone who had a part in it, also those the text does not name, such as the fighters in a battle.</summary>
         public IReadOnlyList<ChronicleRole> People => _people ?? Array.Empty<ChronicleRole>();
@@ -42,6 +42,9 @@ namespace FantasySim.Simulation.History
         /// <summary>False in worlds that were saved before the chronicle kept track of people.</summary>
         internal bool IsCast => _people != null;
         internal void Cast(IReadOnlyList<ChronicleRole> people) => _people = people;
+
+        /// <summary>More came of it within the same hour, so that it is told again as one story.</summary>
+        internal void Retell(string text, int importance, string topic) { Text = text; Importance = Math.Max(Importance, importance); Topic = topic; }
 
         public bool Involves(EntityId id) => People.Any(p => p.Who == id);
 

@@ -56,11 +56,18 @@ namespace FantasySim.Simulation.Creatures
                 .Add("middle", "ma", "tha", "ga", "ra", "ix")
                 .Add("she", "thrax", "ystra", "atha", "anth")
                 .Add("he", "thax", "gon", "rax", "ug", "or"),
-            // Trolls never have a middle. It still rolls for one, because every world would change without that roll.
-            ["troll"] = Race("{middle?0}")
-                .Add("start", "Grum", "Hruk", "Ogg", "Brug", "Thog", "Murk")
-                .Add("she", "a", "ga")
-                .Add("he", "", "nar", "ul"),
+            ["troll"] = Race("{middle?0.5}")
+                .Add("start", "Grum", "Hruk", "Ogg", "Brug", "Thog", "Murk", "Drog", "Skor", "Ulg", "Gnash", "Krag", "Blor", "Vod", "Yorg", "Dun", "Rhog")
+                .Add("middle", "a", "o", "u", "ba", "da")
+                .Add("she", "ga", "ra", "sha", "dra", "mog", "lunk")
+                .Add("he", "nar", "gul", "gash", "dun", "mok", "rog", "bur"),
+            // Wolves and bears are called after how they look, by the people who have to watch out for them.
+            ["wolf"] = Beast()
+                .Add("start", "Ash", "Grey", "Frost", "Night", "Moon", "Storm", "Thorn", "Bramble", "Smoke", "Winter", "Dusk", "Snow", "Rust", "Shadow", "Flint", "Mist", "Cinder", "Hollow", "Quick", "Pale", "Long", "Rime", "Briar", "Gore", "Silent", "Ember")
+                .Add("end", "fang", "claw", "pelt", "howl", "tooth", "jaw", "paw", "mane", "eye", "tail", "ear", "stride", "snarl", "runner", "hide", "back", "step", "flank", "muzzle", "whisker"),
+            ["bear"] = Beast()
+                .Add("start", "Moss", "Stone", "Oak", "Honey", "Boulder", "Bark", "Mud", "Root", "Thunder", "Amber", "Bracken", "Elder", "River", "Berry", "Fern", "Burr", "Clay", "Cave", "Pine", "Nettle", "Slate", "Timber", "Loam", "Heather")
+                .Add("end", "hide", "paw", "back", "shoulder", "maw", "belly", "claw", "snout", "foot", "rump", "coat", "growl", "breaker", "brow", "grip", "heart"),
             ["unicorn"] = Race("{middle?0.5}")
                 .Add("start", "Sil", "Ama", "Lu", "Cela", "Ivo", "Sere", "Ela")
                 .Add("middle", "ri", "na", "ve", "li")
@@ -72,12 +79,17 @@ namespace FantasySim.Simulation.Creatures
             .Add("start", "Oak", "Stone", "Raven", "Elder", "Frost", "Amber", "Willow", "Iron", "Mist", "Thorn", "Wolf", "Silver", "Ash", "Dusk", "Bright")
             .Add("end", "ford", "hollow", "vale", "haven", "stead", "barrow", "mere", "watch", "fell", "holm", "reach", "crag", "glen", "moor");
 
+        /// <summary>True for the beasts that people tell stories about. No two of them have the same name.</summary>
+        internal static bool IsLegendary(string speciesId) => speciesId is "wolf" or "bear" or "troll" or "dragon" or "unicorn";
+
         public static string FirstName(string speciesId, Sex sex, Rng rng) => Of(speciesId).Invent(rng, sex == Sex.Female ? "female" : "male");
 
         /// <summary>A name for a new family, or null for a race that has none.</summary>
         public static string? FamilyName(string speciesId, Rng rng) => Of(speciesId) is var race && race.Has("clan") ? race.Invent(rng, "family") : null;
 
         public static string PlaceName(Rng rng) => Places.Invent(rng, "place");
+
+        private static Grammar Beast() => new Grammar().Add("female", "{start}{end}").Add("male", "{start}{end}");
 
         private static Grammar Race(string middle) => new Grammar()
             .Add("female", "{start}" + middle + "{she}").Add("male", "{start}" + middle + "{he}").Add("family", "{clan}{kin}");

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.13.0 (2026-12-23)
+
+The chronicle is clearer: less repetition, plainer endings, and names that belong to one monster only. The same seeds give different
+worlds. Older saves still load.
+
+- **Every monster has a name of its own.** No two wolves, bears, trolls, dragons or unicorns in a world share one, dead or alive. Wolves
+  and bears used to have names made for people. Now they are called Ashfang or Mossback. Children no longer get the full name of
+  someone who is still alive.
+- **One event, one line.** Killing a troll used to be three lines: the death, the new title and the name of the weapon. Now it reads
+  "Dwalrim Anvilforge slew the troll Oggra, named their hammer Trollbite, and is now known as the Trollbane." Weddings, murders over an
+  artifact, new villages and lost customs work the same way.
+- **News is only news once.** A hungry thief is reported once a week at most, someone who breaks a taboo once per village, and a tale that
+  is told wrong only when it is told in a new way. Quarrels that come back say "again".
+- **Say it plainly.** About 150 lines about families and wars were rewritten because they were vague or too clever. Extra details are now
+  told about a third of the time, so that not every line ends on one.
+- **A year of robberies** is one line in the life of a robber, as hunting already was.
+- **Fewer false claims:** babies no longer catch thieves, an empty village no longer counts bruises, and a weapon taken from a body is no
+  longer said to have killed its owner.
+- Numbers in the chronicle are written as words, and babies are "less than a year old" and not "aged 0".
+- For writers: README, "How stories are told", has the new rules. Text `[in brackets]` is a detail that is only told sometimes.
+
 ## 0.12.1 (2026-12-23)
 
 The same seeds give different worlds.

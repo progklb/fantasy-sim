@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using FantasySim.Simulation.Api;
+using FantasySim.Simulation.History;
 
 namespace FantasySim.Cli
 {
@@ -19,11 +20,14 @@ namespace FantasySim.Cli
         {
             Console.WriteLine($"Seed {_sim.Config.Seed}, {_sim.World.Map.Width}x{_sim.World.Map.Height} world, {_years} years{(_sim.Tick > _sim.Clock.TicksPerDay ? $" from {_sim.Clock}" : "")}.");
             Console.WriteLine(_sim.Census.Summary());
-            _sim.Chronicle.EntryAdded += e => { if (e.Importance >= 3) Console.WriteLine("  " + e); };
+            var news = new List<ChronicleEntry>(); // printed at the end of the year, when nothing more can come of it
+            _sim.Chronicle.EntryAdded += news.Add;
             var sw = Stopwatch.StartNew();
             for (int y = 0; y < _years; y++)
             {
                 _sim.RunYears(1);
+                foreach (var e in news) if (e.Importance >= 3) Console.WriteLine("  " + e);
+                news.Clear();
                 var snap = _sim.TakeSnapshot();
                 var pop = string.Join(" ", snap.Population.OrderByDescending(p => p.Value).Select(p => $"{p.Key}:{p.Value}"));
                 Console.WriteLine($"== Year {snap.Year} ({sw.Elapsed.TotalSeconds:0.0}s) | {pop} | villages {snap.Settlements.Count}");

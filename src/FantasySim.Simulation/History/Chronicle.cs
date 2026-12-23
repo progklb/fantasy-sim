@@ -23,8 +23,11 @@ namespace FantasySim.Simulation.History
     {
         private readonly Simulation _sim;
         private readonly LinkedList<ChronicleEntry> _entries = new LinkedList<ChronicleEntry>();
+        private readonly HashSet<string> _twists = new HashSet<string>();
+        private readonly Dictionary<int, long> _lastTwist = new Dictionary<int, long>();
         private readonly int _capacity;
 
+        /// <summary>A new line. If more comes of it within the same hour, the same entry gets a new text.</summary>
         public event Action<ChronicleEntry>? EntryAdded;
 
         public IEnumerable<ChronicleEntry> Entries => _entries;
@@ -37,25 +40,23 @@ namespace FantasySim.Simulation.History
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
             bus.Subscribe<CreatureBornEvent>(e => { if (IsRare(e.Child.Species)) Tell(e, $"A {e.Child.Species.Name.ToLowerInvariant()} named {e.Child.Name} was born to {e.Mother.Name}.", 3, e.Child.Position); });
-            bus.Subscribe<FamilyMomentEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, e.Person));
+            bus.Subscribe<FamilyMomentEvent>(OnFamilyMoment);
             bus.Subscribe<CreatureDiedEvent>(OnDied);
-            bus.Subscribe<PartnershipEvent>(e => Tell(e, $"{e.A.Label} and {e.B.Label} became partners.", 1, e.A.Position, e.A, e.B));
+            bus.Subscribe<PartnershipEvent>(OnPartnership);
             bus.Subscribe<CallingEvent>(OnCalling);
             bus.Subscribe<LevelUpEvent>(OnLevel);
-            bus.Subscribe<EpithetEvent>(e => Tell(e, $"{(e.Creature.Name + " " + e.Creature.FamilyName).TrimEnd()} {e.Reason} and is now known as {e.Creature.FullName}.", 3, e.Creature.Position, e.Creature));
-            bus.Subscribe<SettlementFoundedEvent>(e => Tell(e,
-                $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}" : "")
-                + (sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent ? $", who led settlers out of {parent.Name}." : "."), 3, e.Settlement.Center, e.Founder));
-            bus.Subscribe<SettlementAbandonedEvent>(e => Tell(e, $"{e.Settlement.Name} was abandoned. At its height it was home to {e.Settlement.PeakPopulation}.", 3, e.Settlement.Center));
-            bus.Subscribe<LeaderChangedEvent>(e => Tell(e, $"{e.Leader.Label} became the leader of {e.Settlement.Name}.", 2, e.Settlement.Center, e.Leader));
+            bus.Subscribe<EpithetEvent>(OnEpithet);
+            bus.Subscribe<SettlementFoundedEvent>(OnFounded);
+            bus.Subscribe<SettlementAbandonedEvent>(e => Tell(e, $"{e.Settlement.Name} was abandoned. At its height it was home to {(e.Settlement.PeakPopulation == 1 ? "one person" : NumberWords.Of(e.Settlement.PeakPopulation) + " people")}.", 3, e.Settlement.Center));
+            bus.Subscribe<LeaderChangedEvent>(OnLeader);
             bus.Subscribe<ExtinctionEvent>(OnExtinct);
             bus.Subscribe<KindAroseEvent>(OnKindArose);
             bus.Subscribe<CreatureArrivedEvent>(e => Tell(e, Capitalise(e.How) + ".", 2, e.Creature.Position, e.Creature));
             bus.Subscribe<OutbreakEvent>(e => Tell(e, $"Plague broke out! {e.PatientZero.Label} of {SettlementName(e.PatientZero)} fell ill first.", 3, e.PatientZero.Position, e.PatientZero));
             bus.Subscribe<DivineActEvent>(e => Tell(e, e.Description, 3, e.Location));
             bus.Subscribe<StructureBuiltEvent>(OnBuilt);
-            bus.Subscribe<StructureCollapsedEvent>(e => { if (e.Structure.Kind != StructureKind.Farm) Note(e.Tick, $"A {e.Structure.Spec.Name} collapsed ({e.Cause}).", 1, e.Structure.Position); });
-            bus.Subscribe<FireStartedEvent>(e => Note(e.Tick, $"A wildfire started near {Describe(e.Position)} ({e.Cause}).", 2, e.Position));
+            bus.Subscribe<StructureCollapsedEvent>(OnCollapsed);
+            bus.Subscribe<FireStartedEvent>(e => Note(e.Tick, $"{Capitalise(e.Cause)} started a wildfire near {Describe(e.Position)}.", 2, e.Position));
             bus.Subscribe<FireBurnedOutEvent>(e => { if (e.TilesBurned > 10) Note(e.Tick, $"The wildfire burned out after consuming {e.TilesBurned} acres.", 2, null); });
             bus.Subscribe<SpellCastEvent>(OnSpell);
             bus.Subscribe<TraditionEvent>(OnTradition);
@@ -66,14 +67,14 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<CultForgottenEvent>(e => Tell(e, $"{Capitalise(e.Cult.Name)} {(e.Cult.PeakMembers > 1 ? $"faded away. At its height it had {e.Cult.PeakMembers} followers" : "ended without winning a single follower")}.", 2, null));
             bus.Subscribe<PrayerEvent>(OnPrayer);
             bus.Subscribe<SchismEvent>(e => Tell(e,
-                $"{e.People} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
-            bus.Subscribe<ArtifactEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Change == ArtifactChange.Given || e.Change == ArtifactChange.Enshrined ? 2 : 3, e.Location, e.Bearer));
+                $"{Capitalise(NumberWords.Of(e.People))} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
+            bus.Subscribe<ArtifactEvent>(OnArtifact);
             bus.Subscribe<MagicRevealedEvent>(e => Tell(e, Capitalise(e.Story) + ".", 3, e.Location, e.Bearer));
             bus.Subscribe<MagicMomentEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, e.Bearer));
-            bus.Subscribe<MadnessEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Stage == 1 ? 2 : 3, e.Creature.Position, e.Creature));
+            bus.Subscribe<MadnessEvent>(OnMadness);
             bus.Subscribe<QuestBegunEvent>(e => Tell(e, $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position, e.Hero, e.Guardian));
             bus.Subscribe<HeistPlannedEvent>(e => Tell(e, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}.", 2, e.Thief.Position, e.Thief));
-            bus.Subscribe<LegendBornEvent>(e => Tell(e, $"The tale of how {e.Tale.Told} is now told in {e.Tale.KnownBy.Count} villages.", 3, null, Hero(e.Tale)));
+            bus.Subscribe<LegendBornEvent>(e => Tell(e, $"The tale of how {e.Tale.Told} is now told in {NumberWords.Of(e.Tale.KnownBy.Count)} villages.", 3, null, Hero(e.Tale)));
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
             bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
             bus.Subscribe<PactEvent>(OnPact);
@@ -81,9 +82,9 @@ namespace FantasySim.Simulation.History
                 ? $"{e.Leader.Label} of {e.Attacker.Name} betrayed {e.Defender.Name}, a sworn ally, over {e.War.Cause}. It is war."
                 : $"{e.Leader.Label} led {e.Attacker.Name} to war against {e.Defender.Name} over {e.War.Cause}.", 3, e.Attacker.Center, e.Leader));
             bus.Subscribe<WarJoinedEvent>(e => Tell(e, $"{e.Helper.Name} joined the war against {e.Enemy.Name} out of friendship with {e.Friend.Name}.", 3, e.Helper.Center));
-            bus.Subscribe<WarbandMarchedEvent>(e => Tell(e, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} at the head of {e.Band.StartingSize - 1} fighters.", 2, e.From.Center, e.Captain));
+            bus.Subscribe<WarbandMarchedEvent>(e => Tell(e, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} {(e.Band.StartingSize < 2 ? "alone" : e.Band.StartingSize == 2 ? "with one other" : $"at the head of {NumberWords.Of(e.Band.StartingSize - 1)} fighters")}.", 2, e.From.Center, e.Captain));
             bus.Subscribe<WarMomentEvent>(OnWarMoment); // battles and peace included
-            bus.Subscribe<QuarrelEvent>(e => Tell(e, e.Cause == "withheld grain" ? e.Detail + "." : $"{e.A.Name} and {e.B.Name} quarrelled over {e.Cause}: {e.Detail}.", 2, e.Place));
+            bus.Subscribe<QuarrelEvent>(OnQuarrel);
             bus.Subscribe<SpecialityEvent>(e => Tell(e, $"{e.Settlement.Name} has become known for its {Ware(e.Good)}.", 2, e.Settlement.Center));
             bus.Subscribe<ShortageEvent>(e => Tell(e, $"{Capitalise(e.Good.Name)} {(IsPlural(e.Good) ? "are" : "is")} scarce in {e.Settlement.Name}, and worth {Times(e.Dearness)} the usual price.", 2, e.Settlement.Center));
             bus.Subscribe<VeinExhaustedEvent>(e => Tell(e, $"The miners of {e.Settlement.Name} have dug the last ore out of a vein that fed their forges.", 2, e.Place));
@@ -93,11 +94,124 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<CaravanTradedEvent>(OnTraded);
             bus.Subscribe<CaravanLostEvent>(e => Tell(e, $"The caravan that left {e.Home.Name}{(e.Host == null ? "" : " for " + e.Host.Name)} never came home.", 3, e.Home.Center, Were(e.Caravan.Members, "was with it")));
             bus.Subscribe<RoadEvent>(OnRoad);
-            bus.Subscribe<GangFormedEvent>(e => Tell(e, $"{e.Leader.Label} and {e.Gang.Members.Count - 1} others{(e.Origin == null ? "" : " turned their backs on " + e.Origin.Name + " and")} took to robbery {OnRoute(e.Route)}. They call themselves {e.Gang.Name}.", 3, e.Gang.Hideout, Were(e.Gang.Members, "was one of them")));
+            bus.Subscribe<GangFormedEvent>(e => Tell(e, $"{e.Leader.Label} and {NumberWords.Of(e.Gang.Members.Count - 1)} {(e.Gang.Members.Count == 2 ? "other" : "others")}{(e.Origin == null ? "" : " turned their backs on " + e.Origin.Name + " and")} took to robbery {OnRoute(e.Route)}. They call themselves {e.Gang.Name}.", 3, e.Gang.Hideout, Were(e.Gang.Members, "was one of them")));
             bus.Subscribe<RobberyEvent>(OnRobbery);
             bus.Subscribe<GangBrokenEvent>(e => Tell(e, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
                 : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : e.Gang.Robberies == 1 ? 2 : 1, e.Gang.Hideout, Were(e.Gang.Members, "was one of them")));
             bus.Subscribe<NewYearEvent>(e => Tell(e, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
+        }
+
+        // ---------------- One event, one line ----------------
+        // Several systems can have something to say about the same event. What came of it belongs in the same line.
+
+        /// <summary>What someone has just done that is worth a name, for themselves or for their weapon.</summary>
+        private sealed class Feat
+        {
+            public readonly ChronicleEntry Entry;
+            public readonly Creature Hero;
+            public string Deed;
+            public string? Weapon, Title;
+            public Feat(ChronicleEntry entry, Creature hero, string deed) { Entry = entry; Hero = hero; Deed = deed; }
+
+            public string Told()
+            {
+                string who = (Hero.Species.IsSapient ? "" : $"The {Hero.Species.Name.ToLowerInvariant()} ") + $"{Hero.Name} {Hero.FamilyName}".TrimEnd() + (Title == null && Hero.Epithet != null ? " " + Hero.Epithet : "");
+                string known = Title == null ? "" : "is now known as " + Title;
+                if (Weapon != null) return Title == null ? $"{who} {Deed.TrimEnd(',')}, and {Weapon}." : $"{who} {Deed.TrimEnd(',')}, {Weapon}, and {known}.";
+                return $"{who} {Deed} and {known}.";
+            }
+        }
+
+        [NonSerialized] private Feat? _feat;
+
+        /// <summary>The feat this person did within the hour, if any.</summary>
+        private Feat? FeatOf(Creature hero, long tick) => _feat != null && _feat.Hero == hero && _feat.Entry.Tick == tick ? _feat : null;
+
+        /// <summary>The latest line from this same hour that fits.</summary>
+        private ChronicleEntry? JustTold(long tick, Func<ChronicleEntry, bool> fits)
+        {
+            for (var node = _entries.Last; node != null && node.Value.Tick == tick; node = node.Previous) if (fits(node.Value)) return node.Value;
+            return null;
+        }
+
+        private void Retell(ChronicleEntry entry, string text, int importance, string? topic = null)
+        {
+            entry.Retell(text, importance, topic ?? entry.Topic);
+            entry.Cast(Casting.Read(_sim, entry.Tick, text, entry.People.ToList()));
+        }
+
+        private void OnEpithet(EpithetEvent e)
+        {
+            var c = e.Creature;
+            if (JustTold(e.Tick, x => x.Topic == "WarDeclared" && x.Involves(c.Id)) is ChronicleEntry war)
+            {
+                Retell(war, $"{war.Text} {c.Name} is now known as {c.Epithet}.", 3);
+                return;
+            }
+            var feat = FeatOf(c, e.Tick);
+            if (feat == null) _feat = feat = new Feat(Tell(e, $"{c.FullName} {e.Reason}.", 3, c.Position, c), c, e.Reason);
+            else if (e.Reason.StartsWith("has slain", StringComparison.Ordinal)) feat.Deed += ", after many others,";
+            feat.Title = c.Epithet;
+            Retell(feat.Entry, feat.Told(), 3, "Epithet");
+        }
+
+        private void OnArtifact(ArtifactEvent e)
+        {
+            if (e.Change == ArtifactChange.Made && e.Bearer != null && FeatOf(e.Bearer, e.Tick) is Feat feat)
+            {
+                feat.Weapon = $"named their {e.Artifact.Kind.ToString().ToLowerInvariant()} {e.Artifact.Name}";
+                Retell(feat.Entry, feat.Told(), 3, "Epithet");
+            }
+            else Tell(e, Capitalise(e.Story) + ".", e.Change == ArtifactChange.Given || e.Change == ArtifactChange.Enshrined ? 2 : 3, e.Location, e.Bearer);
+        }
+
+        private void OnMadness(MadnessEvent e)
+        {
+            var death = e.Victim == null || e.Offence == null ? null : JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.People[0].Who == e.Victim.Id);
+            if (death != null) Retell(death, $"{death.Text} {e.Victim!.Name} {e.Offence}.", 3);
+            else Tell(e, Capitalise(e.Story) + ".", e.Stage == 1 ? 2 : 3, e.Creature.Position, e.Creature);
+        }
+
+        private void OnFamilyMoment(FamilyMomentEvent e)
+        {
+            string story = Capitalise(e.Story) + ".";
+            // What there is to tell about a wedding also says who got married.
+            var wedding = JustTold(e.Tick, x => x.Topic == "Partnership" && x.Involves(e.Person.Id) && x.People.Take(2).All(p => _sim.FindCreature(p.Who) is Creature c && Casting.IsMentioned(story, c)));
+            if (wedding != null) Retell(wedding, story, e.Importance);
+            else Tell(e, story, e.Importance, e.Location, e.Person);
+        }
+
+        private void OnPartnership(PartnershipEvent e)
+        {
+            bool again = _entries.Any(x => x.Topic == "Partnership" && x.People.Take(2).All(p => p.Who == e.A.Id || p.Who == e.B.Id));
+            Tell(e, again ? $"{e.A.Label} and {e.B.Label} are back together." : $"{e.A.Label} and {e.B.Label} became partners.", 1, e.A.Position, e.A, e.B);
+        }
+
+        private void OnLeader(LeaderChangedEvent e)
+        {
+            string village = e.Settlement.Name;
+            if (JustTold(e.Tick, x => (x.Topic == "Madness" || x.Topic == "MagicMoment") && x.Involves(e.Leader.Id) && Casting.IsNamedIn(x.Text, village)) != null) return; // that was how
+            bool again = _entries.Any(x => x.Topic == "LeaderChanged" && x.Place == village && x.Involves(e.Leader.Id));
+            Tell(e, $"{e.Leader.Label} became the leader of {village}{(again ? " again" : "")}.", 2, e.Settlement.Center, new[] { new ChronicleRole(e.Leader.Id) }, null, village);
+        }
+
+        private void OnFounded(SettlementFoundedEvent e)
+        {
+            string text = $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}" : "")
+                + (_sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent ? $", who led settlers out of {parent.Name}" : "");
+            var leads = e.Founder == null ? null : JustTold(e.Tick, x => x.Topic == "LeaderChanged" && x.Place == e.Settlement.Name && x.Involves(e.Founder.Id));
+            if (leads != null) Retell(leads, $"{text}, who became its {(text.Contains(", who led") ? "leader, too" : "first leader")}.", 3);
+            else Tell(e, text + ".", 3, e.Settlement.Center, e.Founder);
+        }
+
+        /// <summary>Somebody hungry enough comes back several times a day. Once is enough to tell.</summary>
+        internal void CaughtStealing(Creature thief, string text)
+        {
+            const string topic = "Larder";
+            long now = _sim.Clock.Tick;
+            for (var node = _entries.Last; node != null && now - node.Value.Tick < _sim.Clock.TicksPerDay * 7; node = node.Previous)
+                if (node.Value.Topic == topic && node.Value.Place == thief.Id.ToString()) return;
+            Add(new ChronicleEntry(now, DateOf(now), text, 1, thief.Position, topic, thief.Id.ToString()), new[] { new ChronicleRole(thief.Id) });
         }
 
         private Creature? Hero(Tale t) => _sim.FindCreature(t.HeroId);
@@ -119,29 +233,39 @@ namespace FantasySim.Simulation.History
 
         private void OnTaleTwisted(TaleTwistedEvent e)
         {
-            if (e.Upset == null) return;
             var t = e.Tale;
+            if (e.Upset == null || !IsNewTwist(t, e.Tick)) return;
             string claim = $"As {e.Teller.Label} tells it in {e.Settlement.Name}, {t.Told}.", truth = $"In truth, {t.Hero} {t.TruePhrase}.";
             string mood = (t.TrueMotive.Honour() - t.ToldMotive.Honour()) switch { >= 3 => "is furious", 2 => "is angry", _ => "is not amused" };
             string reaction = !e.Shamed ? $"{e.Upset.Label} is sick of hearing it." : $"{e.Upset.Label}{(e.Upset.Id == t.HeroId ? "" : ", who is family,")} {mood}.";
             Tell(e, $"{claim} {truth} {reaction}", 2, e.Settlement.Center, Hero(t), e.Teller, e.Upset);
         }
 
+        /// <summary>A tale is twisted all the time. It is news if nobody has told it that way before, and once in three years at most.</summary>
+        private bool IsNewTwist(Tale t, long tick)
+        {
+            if (_lastTwist.TryGetValue(t.Id, out long last) && tick - last < 3L * _sim.Clock.TicksPerYear) return false;
+            if (!_twists.Add($"{t.Id}:{t.ToldMotive}")) return false;
+            _lastTwist[t.Id] = tick;
+            return true;
+        }
+
         /// <summary>Adds a free-form entry (systems and divine commands use this).</summary>
         public void Note(long tick, string text, int importance, GridPoint? location) => Add(new ChronicleEntry(tick, DateOf(tick), text, importance, location), Array.Empty<ChronicleRole>());
 
-        private void Tell(SimEvent e, string text, int importance, GridPoint? location, params Creature?[] who)
+        private ChronicleEntry Tell(SimEvent e, string text, int importance, GridPoint? location, params Creature?[] who)
             => Tell(e, text, importance, location, who.Where(c => c != null).Select(c => new ChronicleRole(c!.Id)));
 
-        private void Tell(SimEvent e, string text, int importance, GridPoint? location, IEnumerable<ChronicleRole> who, string? topic = null, string? place = null)
-            => Add(new ChronicleEntry(e.Tick, DateOf(e.Tick), text, importance, location, topic ?? e.GetType().Name.Replace("Event", ""), place), who);
+        private ChronicleEntry Tell(SimEvent e, string text, int importance, GridPoint? location, IEnumerable<ChronicleRole> who, string? topic = null, string? place = null)
+            => Add(new ChronicleEntry(e.Tick, DateOf(e.Tick), Capitalise(text), importance, location, topic ?? e.GetType().Name.Replace("Event", ""), place), who);
 
-        private void Add(ChronicleEntry entry, IEnumerable<ChronicleRole> who)
+        private ChronicleEntry Add(ChronicleEntry entry, IEnumerable<ChronicleRole> who)
         {
             entry.Cast(Casting.Read(_sim, entry.Tick, entry.Text, who));
             _entries.AddLast(entry);
             while (_entries.Count > _capacity) _entries.RemoveFirst();
             EntryAdded?.Invoke(entry);
+            return entry;
         }
 
         public IEnumerable<ChronicleEntry> Recent(int count, int minImportance = 1)
@@ -190,14 +314,15 @@ namespace FantasySim.Simulation.History
             bool isPerson = c.Species.IsSapient;
             // Beasts die every day. Only the rare, the famous and those that were a danger to people are worth a line; the census counts the rest.
             if (!isPerson && !IsRare(c.Species) && c.Epithet == null && c.Renown <= 8f && !(c.Species.IsPredator && c.IsNamed && e.Killer?.Species.IsSapient == true)) return;
-            string age = isPerson || IsRare(c.Species) ? $" aged {(int)c.AgeYears(_sim.Clock)}," : "";
+            string age = isPerson || IsRare(c.Species) ? (c.AgeYears(_sim.Clock) < 1f ? " less than a year old," : $" aged {(int)c.AgeYears(_sim.Clock)},") : "";
             var home = isPerson ? _sim.Settlements.Get(c.SettlementId) : null; // where they lived, which need not be where they died
             string who = isPerson
                 ? $"{c.FullName}{(home == null ? "" : " of " + home.Name)}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},{age}"
                 : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}{(age == "" ? "" : "," + age)}";
             int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
-            Tell(e, $"{who} {Fate(e.Cause)}{LeftBehind(c)}.", importance, c.Position,
+            var told = Tell(e, $"{who} {Fate(e.Cause)}{LeftBehind(c)}.", importance, c.Position,
                 new[] { new ChronicleRole(c.Id), new ChronicleRole(e.Killer?.Id ?? EntityId.None) }.Concat(isPerson ? Mourners(c) : Enumerable.Empty<ChronicleRole>()));
+            if (!isPerson && e.Killer != null) _feat = new Feat(told, e.Killer, $"slew {c.Label}");
         }
 
         /// <summary>For example "was slain by Gorra Redmaw" or "died of plague".</summary>
@@ -241,6 +366,30 @@ namespace FantasySim.Simulation.History
             Tell(e, $"{e.Creature.Label} reached level {e.Level}" + (title != e.Creature.Calling.ToString() ? $" and is hailed as {title}." : "."), 2, e.Creature.Position, e.Creature);
         }
 
+        private void OnCollapsed(StructureCollapsedEvent e)
+        {
+            var s = e.Structure;
+            var village = _sim.Settlements?.Get(s.SettlementId);
+            if (s.Kind == StructureKind.Farm || e.Cause == "decay" && village == null) return; // nobody was there to see it
+            string where = village == null ? "" : " in " + village.Name;
+            Note(e.Tick, e.Cause == "decay" ? $"A {s.Spec.Name}{where} had not been mended for years, and fell down." : $"A {s.Spec.Name}{where} was destroyed ({e.Cause}).", 1, s.Position);
+        }
+
+        /// <summary>It is a scandal the first time. After that people know what to expect of someone.</summary>
+        internal void BrokenTaboo(Creature eater, Settlement village, string animal)
+        {
+            const string topic = "Taboo";
+            if (_entries.Any(e => e.Topic == topic && e.Place == village.Name && e.Involves(eater.Id))) return;
+            Add(new ChronicleEntry(_sim.Clock.Tick, DateOf(_sim.Clock.Tick), $"{eater.Label} scandalised {village.Name} by eating {animal}, which is forbidden there.", 2, eater.Position, topic, village.Name), new[] { new ChronicleRole(eater.Id) });
+        }
+
+        private void OnQuarrel(QuarrelEvent e)
+        {
+            string over = $"{e.A.Name} and {e.B.Name} quarrelled over {e.Cause}";
+            bool again = _entries.Any(x => x.Topic == "Quarrel" && x.Text.StartsWith(over, StringComparison.Ordinal));
+            Tell(e, e.Cause == "withheld grain" ? e.Detail + "." : again ? $"{e.A.Name} and {e.B.Name} quarrelled again over {e.Cause}." : $"{over}: {e.Detail}.", 2, e.Place);
+        }
+
         private void OnBuilt(StructureBuiltEvent e)
         {
             var k = e.Structure.Kind;
@@ -253,7 +402,12 @@ namespace FantasySim.Simulation.History
             var t = e.Tradition;
             string story = t.Origin == null ? "" : ", " + t.Origin;
             if (e.Adopted) Tell(e, $"The people of {e.Settlement.Name} now {t.Custom.Describe()}{story}.", 2, e.Settlement.Center);
-            else Tell(e, $"In {e.Settlement.Name} the old ways are fading: people no longer {t.Custom.Describe().Replace("will not eat", "refuse to eat")}.", 2, e.Settlement.Center);
+            else
+            {
+                string start = $"In {e.Settlement.Name} the old ways are fading: people no longer ", custom = t.Custom.Describe().Replace("will not eat", "refuse to eat");
+                if (JustTold(e.Tick, x => x.Text.StartsWith(start, StringComparison.Ordinal)) is ChronicleEntry faded) Retell(faded, faded.Text.TrimEnd('.') + $", or {custom}.", 2);
+                else Tell(e, start + custom + ".", 2, e.Settlement.Center);
+            }
         }
 
         private void OnPact(PactEvent e)
@@ -290,9 +444,9 @@ namespace FantasySim.Simulation.History
         {
             string gang = Capitalise(e.Gang.Name), where = OnRoute(e.Gang.Route), who = $"a caravan from {e.Home.Name}";
             int dead = e.CaravanDead + e.BanditDead;
-            string cost = dead == 0 ? "" : $" {(dead == 1 ? "One person" : dead + " people")} died.";
+            string cost = dead == 0 ? "" : $" {(dead == 1 ? "One person" : Capitalise(NumberWords.Of(dead)) + " people")} died.";
             var there = Were(e.Gang.Members, "was one of the robbers").Concat(Were(e.Caravan.Members, "was with the caravan"));
-            if (!e.Fought) Tell(e, $"{gang} stopped {who} {where} and took everything it carried. Nobody dared to resist.", 2, e.Place, there);
+            if (!e.Fought) Tell(e, $"{gang} stopped {who} {where} and took everything it carried. Nobody dared to resist.", 2, e.Place, there, null, e.Gang.Name);
             else if (e.Succeeded) Tell(e, $"{gang} overpowered {who} {where} and made off with its goods.{cost}", 3, e.Place, there);
             else Tell(e, $"{Capitalise(who)} fought off {e.Gang.Name} {where}.{cost}", 3, e.Place, there);
         }
@@ -318,7 +472,7 @@ namespace FantasySim.Simulation.History
         }
 
         private void OnRite(RiteHeldEvent e)
-            => Tell(e, $"{e.Gathering.Attendance} people of {e.Settlement.Name} gathered for the {e.Gathering.Rite.Subject}.", 1, e.Settlement.Center);
+            => Tell(e, Capitalise($"{NumberWords.Of(e.Gathering.Attendance)} people of {e.Settlement.Name} gathered for the {e.Gathering.Rite.Subject}."), 1, e.Settlement.Center);
 
         private void OnPrayer(PrayerEvent e)
         {

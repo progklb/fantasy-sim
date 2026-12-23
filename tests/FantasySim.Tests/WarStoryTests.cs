@@ -130,7 +130,7 @@ public class WarStoryTests
         victim.Position = _theirs.Center;
         _sim.Kill(victim, "slain by " + killer.Label, killer);
         string notice = Assert.Single(_chronicle, t => t.StartsWith($"{victim.Label} of {_ours.Name}, "));
-        Assert.Contains($", aged {victim.AgeYears(_sim.Clock):0}, was slain by {killer.Label}", notice);
+        Assert.Contains($", aged {(int)victim.AgeYears(_sim.Clock)}, was slain by {killer.Label}", notice);
         Assert.DoesNotContain(" in " + _ours.Name, notice);
     }
 

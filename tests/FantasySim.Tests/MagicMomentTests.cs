@@ -147,6 +147,7 @@ public class MagicMomentTests
         _sim.Kill(two[2], "slain for a test", two[1]);
         Assert.True(two[1].HitPoints > 1f);
         Assert.Contains(_stories, s => s.Contains("moved by itself"));
+        _sim.Step(); // else it would look as if it had just been taken from the body
         _sim.Kill(two[0], "slain for a test", two[1]);
         Assert.Contains(_stories, s => s.Contains("who had once carried it"));
     }

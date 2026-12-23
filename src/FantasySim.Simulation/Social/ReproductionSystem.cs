@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FantasySim.Core;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
@@ -125,6 +126,9 @@ namespace FantasySim.Simulation.Social
                 {
                     raiser = _sim.Families.WhoRaises(mother, father, child);
                     child.FamilyName = raiser?.FamilyName ?? mother.FamilyName ?? WorldNames.FamilyName(species.Root.Id, _sim.Rng);
+                    // Two people who go by the same full name would be impossible to tell apart in a story.
+                    for (int tries = 0; tries < 20 && _sim.Creatures.All.Any(c => c.IsAlive && c.Name == child.Name && c.FamilyName == child.FamilyName); tries++)
+                        child.Name = WorldNames.FirstName(species.Root.Id, child.Sex, _sim.Rng);
                 }
                 child.HomeId = mother.HomeId;
                 child.SettlementId = mother.SettlementId;

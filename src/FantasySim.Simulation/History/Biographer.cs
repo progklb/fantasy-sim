@@ -92,8 +92,8 @@ namespace FantasySim.Simulation.History
             }
         }
 
-        private LifeEvent Event(Creature c, long tick, string date, string text, int importance)
-            => new LifeEvent(tick, date, c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance);
+        private LifeEvent Event(Creature c, long tick, string date, string text, int importance, bool isAfterwards = false)
+            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance);
 
         private int AgeAt(Creature c, long tick) => (int)Math.Max(0, (tick - c.BirthTick) / _sim.Clock.TicksPerYear);
 
@@ -102,7 +102,9 @@ namespace FantasySim.Simulation.History
             var lines = Entries().Where(e => e.Involves(c.Id)).ToList();
             var trips = lines.Where(IsTrip).GroupBy(e => YearOf(e.Tick)).ToDictionary(g => g.Key, g => g.ToList());
             var hunts = lines.Where(e => IsHunt(e, c)).GroupBy(e => YearOf(e.Tick)).ToDictionary(g => g.Key, g => g.ToList());
+            var robberies = lines.Where(e => IsRobbery(e, c)).GroupBy(e => (YearOf(e.Tick), e.Place)).ToDictionary(g => g.Key, g => g.ToList());
             int lastTale = 0;
+            bool isDead = false; // the first tears are shed within the same hour
             foreach (var e in lines)
             {
                 if (e.Topic == "TaleGrew" || e.Topic == "TaleTwisted")
@@ -125,9 +127,15 @@ namespace FantasySim.Simulation.History
                     if (year[0] != e) continue;
                     text = Hunts(c, year);
                 }
+                else if (IsRobbery(e, c) && robberies[(YearOf(e.Tick), e.Place)] is var raids && raids.Count > 1)
+                {
+                    if (raids[0] != e) continue;
+                    text = $"{c.Name} and the rest of {e.Place} robbed {NumberWords.Of(raids.Count)} caravans that year, and nobody dared to resist.";
+                }
                 // How the battle went is only known when it is over, but whoever fell in it was still there when it began.
                 bool fellInIt = e.Topic == "Battle" && c.DeathTick is long died && died <= e.Tick && e.Tick - died <= 3 * Day && _sim.FindCreature(c.KilledBy) is Creature killer && e.Involves(killer.Id);
-                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance) : Event(c, e.Tick, e.Date, text, e.Importance);
+                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance) : Event(c, e.Tick, e.Date, text, e.Importance, isDead);
+                isDead |= e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
             }
         }
 
@@ -135,7 +143,7 @@ namespace FantasySim.Simulation.History
         private string Familiar(ChronicleEntry e, Creature c)
         {
             string text = e.TextFor(c.Id);
-            bool isIntroduction = e.Topic == "Epithet" || e.Topic == "Birth" && e.People.TakeWhile(p => p.Who != c.Id).All(p => _sim.FindCreature(p.Who)?.MotherId == c.MotherId) || e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
+            bool isIntroduction = e.Topic == "Birth" && e.People.TakeWhile(p => p.Who != c.Id).All(p => _sim.FindCreature(p.Who)?.MotherId == c.MotherId) || e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
             if (isIntroduction || string.IsNullOrEmpty(c.FamilyName) || e.People.Any(p => p.Who != c.Id && _sim.FindCreature(p.Who)?.Name == c.Name)) return text;
             return Regex.Replace(text, Regex.Escape($"{c.Name} {c.FamilyName}") + @"( the [A-Z][\w-]*| Bearsbane)?(?!\w)", c.Name);
         }
@@ -147,6 +155,10 @@ namespace FantasySim.Simulation.History
 
         private bool IsHunt(ChronicleEntry e, Creature hunter)
             => e.Topic == "CreatureDied" && e.Importance == 1 && e.People.Count > 1 && e.People[1].Who == hunter.Id && _sim.FindCreature(e.People[0].Who)?.Species.IsSapient == false;
+
+        /// <summary>One of the robberies in which nobody put up a fight. Those who did are remembered one by one.</summary>
+        private static bool IsRobbery(ChronicleEntry e, Creature robber)
+            => e.Topic == "Robbery" && e.Place != null && e.People.Any(p => p.Who == robber.Id && p.Telling?.Contains("one of the robbers") == true);
 
         private static string Trips(Creature c, List<ChronicleEntry> year)
         {

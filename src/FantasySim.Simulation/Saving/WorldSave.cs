@@ -118,6 +118,7 @@ namespace FantasySim.Simulation.Saving
             var sim = new Simulation(GraphReader.Read<SimulationConfig>(from, Settings.Value));
             GraphReader.Fill(from, sim, Settings.Value);
             GrowUpLater(sim);
+            sim.Factory.KeepNames(sim.Creatures.All.Concat(sim.Dead));
             return sim;
         }
 

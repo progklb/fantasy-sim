@@ -156,11 +156,16 @@ namespace FantasySim.Simulation.Lore
             Reveal(a, c, $"{c.Label} swore that every idea they ever had came from {a.Name}");
         }
 
+        /// <summary>True if the killer took it from the body, so that it had no part in the death.</summary>
+        private bool WasJustTakenFrom(Creature dead, Artifact a)
+            => a.BearerIds.Count > 1 && a.BearerIds[a.BearerIds.Count - 2] == dead.Id && a.History[a.History.Count - 1].Tick == Now;
+
         private void OnDied(CreatureDiedEvent e)
         {
             if (e.Cause == "a wasting sickness") AfterWasting(e.Creature);
             var a = e.Killer?.Treasure;
             if (a == null || a.Magic != Enchantment.Battle || e.Killer!.IsAlive == false) return;
+            if (WasJustTakenFrom(e.Creature, a)) return;
             AfterKill(a, e.Killer, e.Creature);
             if (++a.Toll == 3) Reveal(a, e.Killer, $"{e.Killer.Label} told everyone that {a.Name} moved before they did, and never missed");
         }
@@ -282,7 +287,7 @@ namespace FantasySim.Simulation.Lore
             {
                 c.MaddenedById = a.Id;
                 string story = $"{c.Name} {c.FamilyName} lost their mind to {a.Name}";
-                if (c.Epithet == null) { c.Epithet = "the Mad"; story += $", and people call them {c.FullName}"; }
+                if (c.Epithet == null) { c.Epithet = "the Mad"; story += $", and is now known as {c.Epithet}"; }
                 Discover(a);
                 Rave(a, c, 2, story);
             }
@@ -296,10 +301,10 @@ namespace FantasySim.Simulation.Lore
             }
         }
 
-        private void Rave(Artifact a, Creature c, int stage, string story)
+        private void Rave(Artifact a, Creature c, int stage, string story, Creature? victim = null, string? offence = null)
         {
             a.Record(Now, story);
-            _sim.Events.Publish(new MadnessEvent(Now, c, a, story, stage));
+            _sim.Events.Publish(new MadnessEvent(Now, c, a, story, stage, victim, offence));
         }
 
         /// <summary>Whoever does not rule yet takes the village by force. Whoever does wants the next village too.</summary>
@@ -332,7 +337,7 @@ namespace FantasySim.Simulation.Lore
             bool killed = Strike(c, suspect);
             string offence = _rng.Pick(new[] { "looked at", "asked about", "admired", "walked too close to", "smiled at" });
             Rave(a, c, 3, killed ? $"{c.Label} killed {name}, who had only {offence} {a.Name}"
-                : $"{c.Label} attacked {name}, who had only {offence} {a.Name}{(c.IsAlive ? ", and was driven off" : ", and died of it")}");
+                : $"{c.Label} attacked {name}, who had only {offence} {a.Name}{(c.IsAlive ? ", and was driven off" : ", and died of it")}", killed ? suspect : null, killed ? $"had only {offence} {a.Name}" : null);
         }
 
         /// <summary>One blow in the dark. Whoever fails is badly hurt, and may not live.</summary>

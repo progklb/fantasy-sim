@@ -364,11 +364,12 @@ namespace FantasySim.Simulation.Behaviours
                     w.Abilities.Modifier(Ability.Wisdom) + w.ProficiencyBonus);
                 if (!spotted) continue;
                 w.Relationships.Adjust(self.Id, w.Id == _target.OwnerId ? -45f : -20f, c.Now);
+                if (w.IsInfant(c.Sim.Clock)) continue; // too young to tell anyone
                 if (w.Id == _target.OwnerId) witnesses.Insert(0, w); else witnesses.Add(w);
             }
             if (witnesses.Count == 0) return ActionStatus.Succeeded;
             string others = witnesses.Count == 1 ? "" : witnesses.Count == 2 ? $" and {witnesses[1].Label}" : $" and {NumberWords.Of(witnesses.Count - 1)} others";
-            c.Sim.Chronicle.Note(c.Now, $"{witnesses[0].Label}{others} caught {self.Label} stealing from a larder.", 1, self.Position);
+            c.Sim.Chronicle.CaughtStealing(self, $"{witnesses[0].Label}{others} caught {self.Label} stealing from a larder.");
             c.Sim.Diplomacy.OnTheft(_target.SettlementId, self);
             return ActionStatus.Succeeded;
         }

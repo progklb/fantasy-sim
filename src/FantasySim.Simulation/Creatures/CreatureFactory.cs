@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FantasySim.Core;
 using FantasySim.Magic;
 using FantasySim.Needs;
@@ -9,6 +10,7 @@ using FantasySim.Stats;
 using Groundwork.Dice;
 using Groundwork.Foundation;
 using Groundwork.Genetics;
+using Groundwork.Names;
 using Groundwork.Needs;
 
 namespace FantasySim.Simulation.Creatures
@@ -19,6 +21,7 @@ namespace FantasySim.Simulation.Creatures
         private readonly IdGenerator _ids;
         private readonly Rng _rng;
         private readonly SimClock _clock;
+        private readonly NameBook _beastNames = new NameBook();
         public MutationSettings Mutation { get; set; } = MutationSettings.Default;
 
         public CreatureFactory(IdGenerator ids, Rng rng, SimClock clock)
@@ -71,11 +74,17 @@ namespace FantasySim.Simulation.Creatures
             return c;
         }
 
+        /// <summary>Worlds saved before 0.13.0 did not keep track of which beasts had which name.</summary>
+        internal void KeepNames(IEnumerable<Creature> creatures)
+        {
+            foreach (var c in creatures) if (WorldNames.IsLegendary(c.Species.Root.Id)) _beastNames.TryTake(c.Name);
+        }
+
         private Creature Build(SpeciesDefinition species, Sex sex, Genome genome, GridPoint position, long birthTick,
             EntityId mother, EntityId father, int generation)
         {
             var abilities = AbilitiesFromGenome(species, genome);
-            string name = WorldNames.FirstName(species.Root.Id, sex, _rng);
+            string name = WorldNames.IsLegendary(species.Root.Id) ? _beastNames.Take(() => WorldNames.FirstName(species.Root.Id, sex, _rng)) : WorldNames.FirstName(species.Root.Id, sex, _rng);
             var c = new Creature(_ids.Next(), name, species, sex, genome, abilities, position, birthTick, mother, father, generation);
 
             float longevity = 0.75f + genome.Get(GeneKeys.Longevity) * 0.5f;

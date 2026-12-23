@@ -162,9 +162,13 @@ the simulation and in any front end. When you add something that ends up in the 
    grow from this one.
 4. **Pay things off later.** Remember who was blamed, taught or robbed, and come back to them, even if it takes years.
 5. **Let character decide.** The kind and the selfish should not do the same thing with the same ring.
-6. **Show it, don't explain it.** Say what people saw and did, in plain words, and stop there. Sad things may be funny, and funny
-   things sad.
+6. **Say it plainly.** Tell what people saw and did, so that someone who reads only this line understands it. No riddles, no winks
+   at the reader, and no moral at the end.
 7. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one.
+8. **Not every line needs a flourish.** Put an extra detail [in brackets], with its punctuation in front: `was home by supper[. The
+   village has not forgiven them]`. About one telling in three includes it.
+9. **One event, one line.** When several systems have something to say about the same event, the chronicle adds it to the line that is
+   already there. See "One event, one line" in `Chronicle.cs`.
 
 `EnchantmentMoments.cs` and the `Family*.cs` and `War*.cs` files next to it are the examples to copy. A new kind of story starts from
 `StoryTeller`, which picks the moments and keeps them rare. Use `LooseEnds` for what should come back later.

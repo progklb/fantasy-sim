@@ -27,7 +27,7 @@ namespace FantasySim.Cli
         private readonly string _saveName;
         private Simulation.Simulation _sim;
         private readonly MapRenderer _renderer = new MapRenderer();
-        private readonly Queue<string> _log = new Queue<string>();
+        private readonly Queue<ChronicleEntry> _log = new Queue<ChronicleEntry>();
         private readonly Random _random = new Random();
         private int _speed = 1;
         private bool _paused;
@@ -59,7 +59,7 @@ namespace FantasySim.Cli
         private void Log(ChronicleEntry e)
         {
             if (e.Importance < 2) return;
-            _log.Enqueue(e.ToString());
+            _log.Enqueue(e);
             while (_log.Count > 200) _log.Dequeue();
         }
 
@@ -300,7 +300,7 @@ namespace FantasySim.Cli
             p.Add(new string('─', 36));
             p.Add(_status);
             p.Add("Chronicle:");
-            foreach (var line in _log.Reverse().Take(Math.Max(3, snap.Height - p.Count)))
+            foreach (var line in _log.Select(e => e.ToString()).Reverse().Take(Math.Max(3, snap.Height - p.Count)))
                 p.Add(" " + line);
             return p;
         }

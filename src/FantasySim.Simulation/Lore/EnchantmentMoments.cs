@@ -421,9 +421,10 @@ namespace FantasySim.Simulation.Lore
         {
             if (!a.HasChanged) return;
             string noun = a.Kind.ToString().ToLowerInvariant();
-            var claimant = Neighbours(c, 12).Where(o => o.IsAdult(_sim.Clock) && o.Personality.Altruism < 0.4f && !o.MotherId.IsNone && !Disposition.IsKin(o, c)).OrderBy(o => o.Personality.Altruism).FirstOrDefault();
+            var claimant = Neighbours(c, 12).Where(o => o.IsAdult(_sim.Clock) && o.Personality.Altruism < 0.4f && !o.MotherId.IsNone && !Disposition.IsKin(o, c) && !a.HasHappened("claimed:" + o.Id.Value)).OrderBy(o => o.Personality.Altruism).FirstOrDefault();
             if (claimant != null) m.Add("claimed " + noun, 1.5f, () =>
             {
+                a.Happened("claimed:" + claimant.Id.Value);
                 claimant.Relationships.Adjust(c.Id, -40f, Now);
                 c.Relationships.Adjust(claimant.Id, -40f, Now);
                 Tell(a, c, $"{claimant.Label} saw {a.Name}, which is {Noun(a.Kind)} these days, and swears that it is the very {noun} their mother lost", 2);

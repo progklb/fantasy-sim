@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
@@ -16,6 +17,8 @@ namespace FantasySim.Simulation.Lore
     /// </summary>
     public abstract class StoryTeller
     {
+        private const float DetailChance = 0.35f;
+
         private protected readonly Simulation _sim;
         private protected readonly Rng _rng;
         private protected readonly HashSet<string> _told = new HashSet<string>();
@@ -67,6 +70,16 @@ namespace FantasySim.Simulation.Lore
 
         private protected abstract void Publish(string key, Creature about, string story, int importance);
         private protected abstract Moments MomentsFor(Creature c, Settlement village);
+
+        /// <summary>
+        /// Some stories have an extra detail, written [in brackets] with the punctuation in front of it. It is only told some of the
+        /// time, so that not every line ends on one.
+        /// </summary>
+        private protected string Detail(string story)
+        {
+            if (story.IndexOf('[') < 0) return story;
+            return Regex.Replace(story, @"\[([^\[\]]*)\]", _rng.Chance(DetailChance) ? "$1" : "");
+        }
 
         /// <summary>One of several ways to tell something, avoiding those this world has already heard.</summary>
         private protected string Fresh(string what, params string[] ways)
