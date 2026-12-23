@@ -1,0 +1,20 @@
+---
+layout: default
+title: How the game has looked
+summary: Every version of Fantasy Sim as it appears on screen, from the first screenshot to the latest.
+permalink: /looks/
+---
+{%- assign entries = site.entries | sort: "date" -%}
+<main class="gallery">
+  <div class="top">
+    <h1>How the game has looked</h1>
+    <p>These are the real screens, oldest first. It starts as letters in a terminal. Follow along to see where it goes.</p>
+  </div>
+  {%- for e in entries %}
+  <section>
+    <h2><a href="{{ e.url | relative_url }}">{{ e.title }}</a></h2>
+    <p>Version {{ e.version }}, {{ e.date | date: "%-d %B %Y" }}</p>
+    {%- for shot in e.screens -%}{%- unless shot.close -%}{% include screen.html shot=shot %}{%- endunless -%}{%- endfor %}
+  </section>
+  {%- endfor %}
+</main>

@@ -28,6 +28,7 @@ layout: default
       <a id="read" href="{{ latest.url | relative_url }}">{{ latest.title }}</a>
     </div>
   </section>
+  <a class="looks" href="{{ '/looks/' | relative_url }}"><img src="{{ '/assets/screens/' | append: latest.screens.first.image | relative_url }}" alt="" loading="lazy"><span><strong>How the game has looked</strong><span>The pictures on this site are drawn for the devlog. See what the game itself looks like, from the first screenshot to the latest.</span></span></a>
   <section id="entries">
     {%- for e in entries %}
     <a class="card" href="{{ e.url | relative_url }}">

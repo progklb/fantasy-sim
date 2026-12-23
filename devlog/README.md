@@ -30,6 +30,20 @@ Do this once the version is finished, tagged or about to be.
    node devlog/_tools/pictures.mjs 0.8.0
    ```
 
-4. **Look at it**: `gem install jekyll -v 4.4.1`, then `jekyll serve -s devlog -d _site` and open http://localhost:4000/fantasy-sim/.
+4. **Add screenshots of the game itself**, at least one per entry, so the [looks page](https://progklb.github.io/fantasy-sim/looks/)
+   shows how the game changes over time. Any picture works: a screenshot of the terminal, or of the Godot front end once there is one.
+   - Put it in `assets/screens/`, for example `0.8.0-village.webp`.
+   - List it under `screens` in the entry, with `alt` (what is in it) and `caption`. That puts it on the looks page.
+     `close: true` keeps a close-up off that page.
+   - Show it in the text with `{% include screen.html n=0 %}`, where 0 is the first in the list.
+
+   To capture the terminal game at the same moment as the island picture, use a terminal window of about 186 by 57 characters:
+
+   ```
+   dotnet run --project devlog/_tools/TerminalShot -c Release -- screen.ansi lore Calwyn
+   node devlog/_tools/screens.mjs screen.ansi 0.8.0-terminal
+   ```
+
+5. **Look at it**: `gem install jekyll -v 4.4.1`, then `jekyll serve -s devlog -d _site` and open http://localhost:4000/fantasy-sim/.
 
 Fixes don't need an entry of their own. Mention them in the next one if they changed the world.

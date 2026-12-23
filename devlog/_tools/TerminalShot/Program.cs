@@ -1,0 +1,39 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using FantasySim.Simulation;
+
+// Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
+// Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
+//   page    none, lore, trade or kinds: the side page to open
+//   person  who to follow, by the start of their name
+// For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
+const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+var runnerType = Assembly.Load("fantasysim").GetType("FantasySim.Cli.LiveRunner")!;
+var constructor = runnerType.GetConstructors(Hidden)[0];
+
+// The live view collects news from the moment it opens, so it has to be there from the start.
+var sim = Simulation.Create(SimulationConfig.Default(42));
+var runner = constructor.Invoke(constructor.GetParameters().Select((_, k) => k == 0 ? (object?)sim : null).ToArray());
+sim.Run(11 * 672 + 7 * 24 + 3 * 24 + 6);
+
+void Set(string field, object value) => runnerType.GetField(field, Hidden)!.SetValue(runner, value);
+var pages = new[] { "_lore", "_trade", "_kinds" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
+
+for (int i = 0; i < args.Length; i += 3)
+{
+    string page = i + 1 < args.Length ? args[i + 1] : "none", person = i + 2 < args.Length ? args[i + 2] : "";
+    foreach (var p in pages) Set(p, p == "_" + page);
+    var followed = person == "" ? null : sim.Creatures.All.FirstOrDefault(c => c.Species.IsSapient && c.FullName.StartsWith(person));
+    if (person != "" && followed == null) Console.Error.WriteLine($"{person} is not alive in year 12");
+    if (followed != null) { Set("_followed", followed.Id.Value); Set("_status", $"Following {followed.FullName}."); }
+
+    var screen = Console.Out;
+    using (var file = new StreamWriter(args[i]))
+    {
+        Console.SetOut(file);
+        runnerType.GetMethod("Draw", Hidden)!.Invoke(runner, null);
+        Console.SetOut(screen);
+    }
+}
