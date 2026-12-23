@@ -214,4 +214,4 @@ in `Disposition`. A 96×48 world runs about a year per 2–4 seconds headless on
 
 The whole solution shares one version, set in `Directory.Build.props`. New features bump the middle number
 (0.1.0 to 0.2.0) and fixes bump the last (0.1.0 to 0.1.1). Each version gets an entry in `CHANGELOG.md` and
-a git tag such as `v0.1.0`.
+a git tag such as `v0.1.0`. [`AGENTS.md`](AGENTS.md) has the steps.
