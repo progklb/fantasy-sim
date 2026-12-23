@@ -33,6 +33,38 @@ namespace FantasySim.Simulation.Lore
         Jealous,
         /// <summary>Who is expecting the child of About, and Other has promised to raise it.</summary>
         Claimed,
+        /// <summary>Who did not want Other to march, and gave or did them something. See <see cref="LooseEnd.Thing"/>.</summary>
+        Begged,
+        /// <summary>Who let Other, their partner, go to war without a kind word.</summary>
+        Unsaid,
+        /// <summary>Who has promised About to bring Other home from the war.</summary>
+        BringHome,
+        /// <summary>Who will give Other an answer when they are back from the war.</summary>
+        Betrothed,
+        /// <summary>Who gets the axe of Other if Other does not come home, and the other way round.</summary>
+        Wager,
+        /// <summary>Who cheered loudest when Other declared war.</summary>
+        Boasted,
+        /// <summary>Who and Other are on different sides, and will not hurt each other.</summary>
+        Truce,
+        /// <summary>Who is alive because of Other, a friend or an enemy.</summary>
+        LifeDebt,
+        /// <summary>Who has a scar from Other.</summary>
+        Scar,
+        /// <summary>Other took something from Who when they were lying on the ground. See <see cref="LooseEnd.Thing"/>.</summary>
+        Taken,
+        /// <summary>Who ran from a battle that Other led. About fell in it.</summary>
+        Coward,
+        /// <summary>Who and Other fought side by side.</summary>
+        Comrades,
+        /// <summary>Who blames Other for the death of About.</summary>
+        Blames,
+        /// <summary>Who told Other that About had died bravely, which is not how it was.</summary>
+        Lie,
+        /// <summary>Who saw the enemy coming and did not say so, to spite Other. Not known until it comes out.</summary>
+        Traitor,
+        /// <summary>Who and Other buried their partners after the same war, on different sides.</summary>
+        Widows,
     }
 
     public sealed class LooseEnd
@@ -43,6 +75,8 @@ namespace FantasySim.Simulation.Lore
         public EntityId About { get; }
         public long Since { get; }
         public bool IsKnown { get; internal set; }
+        /// <summary>What it is about, if it is a thing, for example "boots".</summary>
+        public string? Thing { get; internal set; }
 
         public LooseEnd(LooseEndKind kind, EntityId who, EntityId other, EntityId about, long since, bool isKnown)
         { Kind = kind; Who = who; Other = other; About = about; Since = since; IsKnown = isKnown; }
@@ -85,6 +119,10 @@ namespace FantasySim.Simulation.Lore
             {
                 LooseEndKind.Affair when e.About == c.Id && !e.IsKnown => $"Does not know about {Name(e.Who)} and {other}",
                 LooseEndKind.Parentage when e.About == c.Id && !e.IsKnown => $"Does not know that {Name(e.Who)} is the child of {other}",
+                LooseEndKind.BringHome when e.About == c.Id => $"Was promised that {other} would come home from the war",
+                LooseEndKind.Truce when e.Other == c.Id => $"Will not raise a hand against {Name(e.Who)}, war or no war",
+                LooseEndKind.Comrades when e.Other == c.Id => $"Fought side by side with {Name(e.Who)}",
+                LooseEndKind.Widows when e.Other == c.Id => $"Mourns with {Name(e.Who)}, who was on the other side",
                 LooseEndKind.UntilGrown when e.Other == c.Id => $"Stays with {Name(e.Who)} until {about} is grown",
                 _ => null,
             };
@@ -100,6 +138,21 @@ namespace FantasySim.Simulation.Lore
                 LooseEndKind.Stepchild => $"Will not accept {other} in the place of {about}",
                 LooseEndKind.UntilGrown => $"Stays with {other} until {about} is grown",
                 LooseEndKind.Parted => $"Was married to {other} once",
+                LooseEndKind.Begged => $"Did not want {other} to go to war",
+                LooseEndKind.Unsaid => $"Did not say goodbye to {other}",
+                LooseEndKind.BringHome => $"Has promised to bring {other} home from the war",
+                LooseEndKind.Betrothed => $"Will give {other} an answer after the war",
+                LooseEndKind.Boasted => "Cheered loudest for the war",
+                LooseEndKind.Truce => $"Will not raise a hand against {other}, war or no war",
+                LooseEndKind.LifeDebt => $"Is alive because of {other}",
+                LooseEndKind.Scar => $"Has a scar from {other}",
+                LooseEndKind.Taken => $"Wants the {e.Thing} back that {other} took",
+                LooseEndKind.Coward => "Ran from a battle",
+                LooseEndKind.Comrades => $"Fought side by side with {other}",
+                LooseEndKind.Blames => $"Blames {other} for the death of {about}",
+                LooseEndKind.Lie => $"Has not told {other} how {about} really died",
+                LooseEndKind.Traitor => "Saw the enemy coming, and has told nobody",
+                LooseEndKind.Widows => $"Mourns with {other}, who was on the other side",
                 LooseEndKind.Jealous => $"Would like to give {other} back",
                 _ => null,
             };

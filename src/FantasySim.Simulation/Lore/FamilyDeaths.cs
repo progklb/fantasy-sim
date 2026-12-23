@@ -13,6 +13,7 @@ namespace FantasySim.Simulation.Lore
     public sealed partial class FamilyStories
     {
         private const float DeathStoryChance = 0.7f, VowChance = 0.5f, BrokenHeartChance = 0.4f, CallingStoryChance = 0.3f;
+        private const int MostTakenIn = 6;
 
         private void OnDied(CreatureDiedEvent e)
         {
@@ -239,8 +240,13 @@ namespace FantasySim.Simulation.Lore
                 children.Remove(k);
             }
             if (children.Count == 0) return;
+            if (children.Count > MostTakenIn)
+            {
+                Scatter(children, c);
+                return;
+            }
             var eldest = children[0];
-            string names = children.Count == 1 ? $"{eldest.Label}, who is {Age(eldest)}," : string.Join(", ", children.Take(children.Count - 1).Select(k => k.Name)) + " and " + children[children.Count - 1].Label;
+            string names = children.Count == 1 ? $"{eldest.Label}, who is {Age(eldest)}," : children.Count > 4 ? $"{eldest.Label} and {NumberWords.Of(children.Count - 1)} other children" : string.Join(", ", children.Take(children.Count - 1).Select(k => k.Name)) + " and " + children[children.Count - 1].Label;
             string alone = names + $" {(children.Count == 1 ? "has" : "have")} nobody left since {c.Label} {Fate(c)}. ", them = children.Count == 1 ? eldest.Name : "them";
 
             var near = Near(eldest, 20).Where(o => o.IsAlive && o != c && o.IsAdult(_sim.Clock) && o.WarbandId == 0 && o.CaravanId == 0 && o.GangId == 0).ToList();
@@ -275,6 +281,20 @@ namespace FantasySim.Simulation.Lore
             if (IsStillNews("taken in")) Say("taken in", eldest, alone + why);
             else Say("taken in", eldest, $"{who.Label} took in {(children.Count == 1 ? eldest.Label : names)} after the death of {c.Label}", 1);
             _timesTold["taken in"] = TimesTold("taken in") + 1;
+        }
+
+        /// <summary>Nobody has room for so many, so they end up all over the village.</summary>
+        private void Scatter(List<Creature> children, Creature dead)
+        {
+            var homes = Near(children[0], 20).Where(o => o != dead && o.IsAdult(_sim.Clock) && o.WarbandId == 0 && o.CaravanId == 0 && o.GangId == 0).OrderByDescending(o => o.Personality.Altruism).ThenBy(o => o.Id)
+                .Take((children.Count + 2) / 3).ToList();
+            if (homes.Count == 0) return;
+            for (int i = 0; i < children.Count; i++) TakeIn(homes[i % homes.Count], children[i], dead);
+            string many = $"{dead.Label} {Fate(dead)}, and left {NumberWords.Of(children.Count)} children. ";
+            Say("scattered", children[0], many + (homes.Count == 1 ? $"{homes[0].Label} took them all, because there was nobody else"
+                : Fresh("scattered", $"{homes[0].Label} went from house to house with them until there were none left. It took {NumberWords.Of(homes.Count)} houses",
+                    $"They live in {NumberWords.Of(homes.Count)} different houses now, and every evening they all sit on the roof of {homes[0].Label}, until they are called in",
+                    $"{homes[0].Label} asked who had room for one more, and then asked again. {Capital(NumberWords.Of(homes.Count))} families said yes")));
         }
 
         private void TakeIn(Creature who, Creature child, Creature dead)

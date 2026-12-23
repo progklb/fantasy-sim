@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using FantasySim.Diplomacy;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
+using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Events
 {
@@ -48,6 +50,19 @@ namespace FantasySim.Simulation.Events
         { Band = band; From = from; To = to; Captain = captain; }
     }
 
+    /// <summary>A warband has reached the village it came for, and the first blow is about to fall.</summary>
+    public sealed class BattleBeganEvent : SimEvent
+    {
+        public Warband Band { get; }
+        public Settlement Attacker { get; }
+        public Settlement Defender { get; }
+        public IReadOnlyList<Creature> Raiders { get; }
+        /// <summary>Everyone in the village who could stand and fight, whether or not they will.</summary>
+        public IReadOnlyList<Creature> Defenders { get; }
+        public BattleBeganEvent(long tick, Warband band, Settlement attacker, Settlement defender, IReadOnlyList<Creature> raiders, IReadOnlyList<Creature> defenders) : base(tick)
+        { Band = band; Attacker = attacker; Defender = defender; Raiders = raiders; Defenders = defenders; }
+    }
+
     public sealed class BattleEvent : SimEvent
     {
         public Warband Band { get; }
@@ -56,6 +71,29 @@ namespace FantasySim.Simulation.Events
         public bool AttackersWon { get; }
         public BattleEvent(long tick, Warband band, Settlement attacker, Settlement defender, bool attackersWon) : base(tick)
         { Band = band; Attacker = attacker; Defender = defender; AttackersWon = attackersWon; }
+    }
+
+    /// <summary>The first of a warband are home again, or it has become clear that nobody will be.</summary>
+    public sealed class WarbandHomeEvent : SimEvent
+    {
+        public Warband Band { get; }
+        public Settlement Home { get; }
+        public WarbandHomeEvent(long tick, Warband band, Settlement home) : base(tick) { Band = band; Home = home; }
+    }
+
+    /// <summary>Something happened in a war, or because of one, that people will remember.</summary>
+    public sealed class WarMomentEvent : SimEvent
+    {
+        /// <summary>Which moment it was, for example "boots" or "battle".</summary>
+        public string Key { get; }
+        public Creature? Person { get; }
+        /// <summary>What happened, as a sentence without the full stop.</summary>
+        public string Story { get; }
+        /// <summary>2 = notable, 3 = legendary.</summary>
+        public int Importance { get; }
+        public GridPoint Location { get; }
+        public WarMomentEvent(long tick, string key, Creature? person, string story, int importance, GridPoint location) : base(tick)
+        { Key = key; Person = person; Story = story; Importance = importance; Location = location; }
     }
 
     public sealed class PeaceEvent : SimEvent

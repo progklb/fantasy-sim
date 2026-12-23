@@ -70,6 +70,7 @@ namespace FantasySim.Simulation
         internal EnchantmentSystem Enchantments { get; }
         /// <summary>What happens in families, and everything between people that is not over yet.</summary>
         public FamilyStories Families { get; }
+        public WarStories Wars { get; }
         /// <summary>The stories people tell.</summary>
         public TaleSystem Tales { get; }
         /// <summary>The history of the world, told in ages.</summary>
@@ -116,6 +117,7 @@ namespace FantasySim.Simulation
             Deeds = new DeedKeeper(this, Rng.Fork(21));
             Artifacts = new ArtifactSystem(this, Rng.Fork(16));
             Enchantments = new EnchantmentSystem(this, Rng.Fork(22));
+            Wars = new WarStories(this, Rng.Fork(24)); // hears of a death before the family forgets what was left unfinished
             Families = new FamilyStories(this, Rng.Fork(23));
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
@@ -169,6 +171,7 @@ namespace FantasySim.Simulation
             FlushPending();
             UpdateCarcasses();
             War.Update();
+            Wars.Update();
             Caravans.Update();
             Bandits.Update();
             Artifacts.Update();
@@ -286,6 +289,7 @@ namespace FantasySim.Simulation
             Artifacts.DailyUpdate();
             Enchantments.DailyUpdate();
             Families.DailyUpdate();
+            Wars.DailyUpdate();
             Tales.DailyUpdate();
             Population.DailyUpdate();
             Evolution.DailyUpdate();

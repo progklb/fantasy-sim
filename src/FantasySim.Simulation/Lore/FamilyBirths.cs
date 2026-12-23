@@ -84,13 +84,15 @@ namespace FantasySim.Simulation.Lore
             });
 
             var lost = mother.Children.Select(id => _sim.FindCreature(id)).Where(k => k != null && !k.IsAlive && k.DeathTick - k.BirthTick < _sim.Clock.YearsToTicks(k.Species.MaturityYears)).Select(k => k!).ToList();
-            if (lost.Count > 0) m.Add("after a loss", 3f, () =>
+            if (lost.Count > 0) m.Add("after a loss", 1.2f, () =>
             {
                 Kinship.Adopt(mother, child, 100f);
                 mother.Needs.TryGet(StandardNeeds.Rest)?.Satisfy(-0.2f);
                 string buried = lost.Count == 1 ? $"{lost[0].Name}, their {Kinship.WordFor(lost[0], mother)}," : NumberWords.Of(lost.Count) + " children";
                 Say("after a loss", mother, $"{mother.Label} had buried {buried} before {child.Name} was born, " + Fresh("after a loss",
-                    "and gets up five times a night to hear them breathe", "and will not let anyone else hold them", "and has not told the neighbours yet, in case it brings bad luck"));
+                    "and gets up five times a night to hear them breathe", "and will not let anyone else hold them", "and has not told the neighbours yet, in case it brings bad luck",
+                    "and calls them by the wrong name when it is dark", "and got the old cradle down from the roof, and stood in front of it for a while", $"and tells {child.Name} about it, because {child.Name} cannot tell anyone else",
+                    "and is no longer afraid of anything, or of everything, depending on the day", "and will not have the cradle anywhere near the window"));
             });
 
             var old = _sim.Grandparents(child).FirstOrDefault(g => g.IsAlive && g.IsElder(_sim.Clock) && g.Children.Select(id => _sim.FindCreature(id)).Where(k => k != null).SelectMany(k => k!.Children).All(id => e.Children.Any(k => k.Id == id)));

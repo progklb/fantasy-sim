@@ -59,15 +59,22 @@ namespace FantasySim.Simulation.Lore
             });
 
             var rival = Near(a, 16).Where(o => o != b && Suits(o, b) && b.Relationships.Opinion(o.Id) < 60f && o.Relationships.Opinion(b.Id) >= 18f && !Disposition.IsKin(o, a)).OrderByDescending(o => o.Relationships.Opinion(b.Id)).FirstOrDefault();
-            if (rival != null) m.Add("passed over", 3f, () =>
+            if (rival != null) m.Add("passed over", 1.5f, () =>
             {
                 bool gracious = rival.Personality.Altruism > 0.45f;
                 _ends.Add(LooseEndKind.Flame, rival, b, a, Now);
                 rival.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.3f);
                 if (!gracious) rival.Relationships.Adjust(a.Id, -80f, Now);
                 Say("passed over", b, gracious
-                    ? $"{rival.Label} danced longer than anyone at the wedding of {a.Label} and {b.Label}, laughed at every joke, and walked home alone. They had meant to ask {b.Name} themselves"
-                    : $"{rival.Label} had meant to ask {b.Label} themselves. They left the wedding of {b.Name} and {a.Label} before the food came, and took the food");
+                    ? Fresh("passed over", $"{rival.Label} danced longer than anyone at the wedding of {a.Label} and {b.Label}, laughed at every joke, and walked home alone. They had meant to ask {b.Name} themselves",
+                        $"{rival.Label} lent {a.Label} a clean shirt for the wedding with {b.Label}. They had been keeping it for the day they would ask {b.Name} themselves",
+                        $"{b.Label} asked {rival.Label} what they thought of {a.Label}. {rival.Name}, who had come to ask something quite different, said that {a.Name} was a good choice. {b.Name} and {a.Name} were married today",
+                        $"{rival.Label} has given {a.Label} and {b.Label} a carved bed for their wedding. It took them all winter, and they had not been making it for {a.Name}",
+                        $"At the wedding of {a.Label} and {b.Label}, somebody asked {rival.Label} when it would be their turn. They said that it had been today")
+                    : Fresh("passed over badly", $"{rival.Label} had meant to ask {b.Label} themselves. They left the wedding of {b.Name} and {a.Label} before the food came, and took the food",
+                        $"{rival.Label}, who had been about to ask {b.Label} for a year, gave a speech at the wedding of {b.Name} and {a.Label}. It was about how quickly fruit goes off",
+                        $"{rival.Label} was not at the wedding of {a.Label} and {b.Label}. They had meant to be there in {a.Name}'s place, and spent the day moving the stones that mark where {a.Name}'s land ends",
+                        $"{rival.Label} counted how often {b.Label} looked at them during the wedding with {a.Label}, and has told {a.Name} the number"));
             });
 
             var parent = _sim.LivingKin(a).FirstOrDefault(p => p.Children.Contains(a.Id) && p != b && (Loathes(p, b) || p.Relationships.Opinion(b.Id) <= -12f));

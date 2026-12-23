@@ -100,8 +100,7 @@ namespace FantasySim.Simulation.History
                 : $"{e.Leader.Label} led {e.Attacker.Name} to war against {e.Defender.Name} over {e.War.Cause}.", 3, e.Attacker.Center));
             bus.Subscribe<WarJoinedEvent>(e => Note(e.Tick, $"{e.Helper.Name} joined the war against {e.Enemy.Name} out of friendship with {e.Friend.Name}.", 3, e.Helper.Center));
             bus.Subscribe<WarbandMarchedEvent>(e => Note(e.Tick, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} at the head of {e.Band.StartingSize - 1} fighters.", 2, e.From.Center));
-            bus.Subscribe<BattleEvent>(OnBattle);
-            bus.Subscribe<PeaceEvent>(OnPeace);
+            bus.Subscribe<WarMomentEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Importance, e.Location)); // battles and peace included
             bus.Subscribe<QuarrelEvent>(e => Note(e.Tick, e.Cause == "withheld grain" ? e.Detail + "." : $"{e.A.Name} and {e.B.Name} quarrelled over {e.Cause}: {e.Detail}.", 2, e.Place));
             bus.Subscribe<SpecialityEvent>(e => Note(e.Tick, $"{e.Settlement.Name} has become known for its {Ware(e.Good)}.", 2, e.Settlement.Center));
             bus.Subscribe<ShortageEvent>(e => Note(e.Tick, $"{Capitalise(e.Good.Name)} {(IsPlural(e.Good) ? "are" : "is")} scarce in {e.Settlement.Name}, and worth {Times(e.Dearness)} the usual price.", 2, e.Settlement.Center));
@@ -183,12 +182,13 @@ namespace FantasySim.Simulation.History
             bool isPerson = c.Species.IsSapient;
             // Beasts die every day. Only the rare, the famous and those that were a danger to people are worth a line; the census counts the rest.
             if (!isPerson && !IsRare(c.Species) && c.Epithet == null && c.Renown <= 8f && !(c.Species.IsPredator && c.IsNamed && e.Killer?.Species.IsSapient == true)) return;
-            string age = $" aged {c.AgeYears(_sim.Clock):0}";
+            string age = isPerson || IsRare(c.Species) ? $" aged {c.AgeYears(_sim.Clock):0}," : "";
+            var home = isPerson ? _sim.Settlements.Get(c.SettlementId) : null; // where they lived, which need not be where they died
             string who = isPerson
-                ? $"{c.FullName}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},"
-                : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}";
+                ? $"{c.FullName}{(home == null ? "" : " of " + home.Name)}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},{age}"
+                : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}{(age == "" ? "" : "," + age)}";
             int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
-            Note(e.Tick, $"{who} {Fate(e.Cause)}{(isPerson || IsRare(c.Species) ? age : "")}{InPlace(c)}{LeftBehind(c)}.", importance, c.Position);
+            Note(e.Tick, $"{who} {Fate(e.Cause)}{LeftBehind(c)}.", importance, c.Position);
         }
 
         /// <summary>For example "was slain by Gorra Redmaw" or "died of plague".</summary>
@@ -251,26 +251,6 @@ namespace FantasySim.Simulation.History
                 _ => $"Under {e.Leader.Label}, {a} stopped paying tribute to {b}.",
             };
             Note(e.Tick, text, e.Change == PactChange.TributeRefused ? 2 : 3, e.Actor.Center);
-        }
-
-        private void OnBattle(BattleEvent e)
-        {
-            string result = e.AttackersWon
-                ? e.Band.Resisted ? $"The warband of {e.Attacker.Name} fought its way into {e.Defender.Name} and sacked it"
-                    : $"The people of {e.Defender.Name} fled before the warband of {e.Attacker.Name}, which plundered their stores"
-                : $"{e.Defender.Name} drove off the warband of {e.Attacker.Name}";
-            int dead = e.Band.Losses + e.Band.EnemyLosses;
-            string cost = dead == 0 ? " without a death on either side" : $". {(dead == 1 ? "One" : dead.ToString())} died, {e.Band.Losses} of the attackers and {e.Band.EnemyLosses} of the defenders";
-            Note(e.Tick, result + cost + ".", 3, e.Defender.Center);
-        }
-
-        private void OnPeace(PeaceEvent e)
-        {
-            int dead = e.War.AttackerLosses + e.War.DefenderLosses;
-            string toll = dead == 0 ? "No one had died" : dead == 1 ? "One person had died" : $"{dead} people had died";
-            string terms = e.Winner == null ? "with nothing settled"
-                : $"with {e.Winner.Name} victorious{(e.WithTribute ? $" and {(e.Winner == e.Attacker ? e.Defender : e.Attacker).Name} paying tribute" : "")}";
-            Note(e.Tick, $"{e.Attacker.Name} and {e.Defender.Name} made peace, {terms}. {toll}.", 3, e.Defender.Center);
         }
 
         private void OnTraded(CaravanTradedEvent e)

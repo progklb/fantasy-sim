@@ -193,7 +193,7 @@ namespace FantasySim.Simulation.Creatures
         {
             get
             {
-                var n = FamilyName == null ? Name : Name + " " + FamilyName;
+                var n = string.IsNullOrEmpty(FamilyName) ? Name : Name + " " + FamilyName;
                 return Epithet == null ? n : n + " " + Epithet;
             }
         }

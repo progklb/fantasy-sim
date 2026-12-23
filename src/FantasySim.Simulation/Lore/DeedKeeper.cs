@@ -156,6 +156,9 @@ namespace FantasySim.Simulation.Lore
         internal void Forgave(Creature c, Creature enemy, Creature dead)
             => Quiet(c.Id, $"went to kill {enemy.FullName}, and turned back at the door", "", "", 0, 14f, Motive.Kindness, $"even though it was {enemy.Name} who had killed {dead.FullName}");
 
+        internal void HeldTheDoor(Creature dead, Creature child, Settlement village)
+            => _sim.Tales.Add(dead, new Deed($"held their own doorstep in {village.Name} against {{0}}", "one raider", "raiders", 1) { Kind = TaleKind.Fight, Motive = Motive.Love, Because = $"so that nobody would find {child.Name}" }, 26f);
+
         // ---------------- How and why ----------------
 
         private void Fight(Creature hero, string pattern, string one, string many, int count, float fame, (Motive, string?)? reason = null)

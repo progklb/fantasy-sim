@@ -18,34 +18,24 @@ namespace FantasySim.Simulation.Lore
     /// What happens in families. Births, marriages and deaths leave loose ends behind, such as a secret, a quarrel or a promise,
     /// and years later the same people come back to them. Everything told here has a cause that is really so, and changes something.
     /// </summary>
-    public sealed partial class FamilyStories
+    public sealed partial class FamilyStories : StoryTeller
     {
         /// <summary>How often something comes to a head between the people of a village, per day. A year has 28 days unless the settings say otherwise.</summary>
         private const float QuietDayChance = 0.12f;
 
-        private readonly Simulation _sim;
-        private readonly Rng _rng;
         private readonly LooseEnds _ends = new LooseEnds();
-        private readonly HashSet<string> _told = new HashSet<string>();
-        private readonly Dictionary<string, int> _timesTold = new Dictionary<string, int>();
 
         /// <summary>Everything between people that is not over yet: secrets, vows, quarrels and promises.</summary>
         public LooseEnds LooseEnds => _ends;
 
-        internal FamilyStories(Simulation sim, Rng rng)
+        internal FamilyStories(Simulation sim, Rng rng) : base(sim, rng)
         {
-            _sim = sim;
-            _rng = rng;
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
             bus.Subscribe<PartnershipEvent>(OnPartners);
             bus.Subscribe<CreatureDiedEvent>(e => { if (e.Creature.Species.IsSapient && !e.Creature.IsUndead) OnDied(e); });
             bus.Subscribe<CallingEvent>(OnCalling);
         }
-
-        private long Now => _sim.Clock.Tick;
-        private int Day => _sim.Clock.TicksPerDay;
-        private int Year => _sim.Clock.TicksPerYear;
 
         internal void DailyUpdate()
         {
@@ -59,58 +49,12 @@ namespace FantasySim.Simulation.Lore
             }
         }
 
-        // ---------------- Choosing what to tell ----------------
-
-        /// <summary>Lets one of these happen, if any still can. What has been told often in this world is less likely to be told again.</summary>
-        private void Tell(IEnumerable<(Creature Who, Moment What)> possible)
-        {
-            var fresh = possible.Where(p => !_told.Contains(Once(p.What.Key, p.Who))).ToList();
-            if (fresh.Count == 0) return;
-            var (who, what) = _rng.PickWeighted(fresh, p => p.What.Weight / (1f + TimesTold(p.What.Key)));
-            if (IsStillNews(what.Key)) Happen(who, what);
-        }
-
-        private void Tell(Creature who, Moments possible) => Tell(possible.Select(m => (who, m)));
-
-        /// <summary>The first few times something happens in a world it is always a story. After that it slowly becomes ordinary.</summary>
-        private bool IsStillNews(string key) => _rng.Chance(3f / (1f + TimesTold(key)));
-
-        private void Happen(Creature who, Moment what)
-        {
-            _told.Add(Once(what.Key, who));
-            _timesTold[what.Key] = TimesTold(what.Key) + 1;
-            what.Happen();
-        }
-
-        private static string Once(string key, Creature who) => key + ":" + who.Id.Value;
-        private int TimesTold(string key) => _timesTold.TryGetValue(key, out int n) ? n : 0;
-
-        private void Say(string key, Creature about, string story, int importance = 2)
+        private protected override void Publish(string key, Creature about, string story, int importance)
             => _sim.Events.Publish(new FamilyMomentEvent(Now, key, about, story, importance, about.Position));
-
-        /// <summary>One of several ways to tell something, avoiding those this world has already heard.</summary>
-        private string Fresh(string what, params string[] ways)
-        {
-            var unused = Enumerable.Range(0, ways.Length).Where(i => !_told.Contains(what + "#" + i)).ToList();
-            int pick = unused.Count > 0 ? _rng.Pick(unused) : _rng.Next(ways.Length);
-            _told.Add(what + "#" + pick);
-            return ways[pick];
-        }
-
-        /// <summary>Makes one of the moments that are possible for someone today happen, for tests. Returns false if it is not possible.</summary>
-        internal bool Force(Creature c, string key)
-        {
-            var village = _sim.Settlements.Get(c.SettlementId);
-            var moment = village == null ? null : MomentsFor(c, village).FirstOrDefault(m => m.Key == key);
-            if (moment != null) Happen(c, moment);
-            return moment != null;
-        }
-
-        internal List<string> Possible(Creature c) => _sim.Settlements.Get(c.SettlementId) is Settlement village ? MomentsFor(c, village).Select(m => m.Key).ToList() : new List<string>();
 
         // ---------------- Ordinary days ----------------
 
-        private Moments MomentsFor(Creature c, Settlement village)
+        private protected override Moments MomentsFor(Creature c, Settlement village)
         {
             var m = new Moments();
             if (c.IsInfant(_sim.Clock)) return m;
@@ -466,15 +410,6 @@ namespace FantasySim.Simulation.Lore
             }
         }
 
-        private void MakeUp(LooseEnd quarrel, Creature a, Creature b, float warmth)
-        {
-            _ends.Remove(quarrel);
-            a.Relationships.Adjust(b.Id, warmth, Now);
-            b.Relationships.Adjust(a.Id, warmth, Now);
-        }
-
-        private static void Set(Creature a, Creature b, float opinion) => a.Relationships.GetOrCreate(b.Id).Opinion = opinion;
-
         /// <summary>They part, and whoever does not own the house leaves it.</summary>
         private void Separate(Creature a, Creature b)
         {
@@ -488,33 +423,11 @@ namespace FantasySim.Simulation.Lore
 
         // ---------------- Finding things out ----------------
 
-        private List<Creature> Near(Creature c, int radius) => _sim.Creatures.Near(c.Position, radius, c).Where(o => o.IsAlive && o.Species.IsSapient && !o.IsUndead).ToList();
-
-        /// <summary>Free, grown up and not family.</summary>
-        private bool Suits(Creature o, Creature c) => o != c && o.IsAlive && o.IsAdult(_sim.Clock) && o.PartnerId.IsNone && o.Sex != c.Sex && o.Sex != Sex.None && c.Sex != Sex.None
-            && !Disposition.IsCloseBlood(o, c) && _sim.Species.CanInterbreed(o.Species, c.Species);
-
         /// <summary>The children two people have together who are not grown up yet.</summary>
         private List<Creature> Young(Creature a, Creature b)
             => a.Children.Where(b.Children.Contains).Select(id => _sim.Creatures.Get(id)).Where(k => k != null && k.IsAlive && !k.IsAdult(_sim.Clock)).Select(k => k!).ToList();
 
-        private bool Within(Creature a, Creature b) => Reach(a.Position, b.Position);
-        private bool Reach(GridPoint a, GridPoint b) => a.StepsTo(b) <= 50 && _sim.World.Map.RegionOf(a) == _sim.World.Map.RegionOf(b);
-
         private static string SiblingWord(Creature c) => c.Sex == Sex.Female ? "sister" : "brother";
         private string Dead(EntityId id) => _sim.FindCreature(id)?.Label ?? "someone who died";
-        private string Age(Creature c) { int years = (int)c.AgeYears(_sim.Clock); return years < 1 ? "not yet one" : NumberWords.Of(years); }
-
-        /// <summary>For example "four years", "two seasons" or "a few days".</summary>
-        private string Span(long ticks)
-        {
-            int years = (int)(ticks / Year), seasons = (int)(ticks * 4 / Year);
-            return years >= 2 ? NumberWords.Of(years) + " years" : years == 1 ? "a year" : seasons >= 2 ? NumberWords.Of(seasons) + " seasons" : seasons == 1 ? "a season" : "a few days";
-        }
-
-        private string Ago(Creature dead) => Span(Now - dead.DeathTick!.Value) + " ago";
-
-        /// <summary>For example "was slain by Gorra Redmaw" or "died of plague".</summary>
-        private static string Fate(Creature dead) => dead.CauseOfDeath == "old age" ? "died" : History.Chronicle.Fate(dead.CauseOfDeath ?? "old age");
     }
 }

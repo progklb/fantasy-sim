@@ -33,6 +33,9 @@ namespace FantasySim.Simulation.Social
         public bool Resisted { get; internal set; }
         /// <summary>Defenders on their feet when the raid began.</summary>
         internal int DefendersAtStart { get; set; }
+        /// <summary>Whoever owned the house that the raiders set fire to.</summary>
+        internal EntityId BurnedOutId { get; set; }
+        internal bool IsHome { get; set; }
 
         internal Warband(int id, War war, int village, EntityId captain, long tick)
         {
@@ -87,7 +90,7 @@ namespace FantasySim.Simulation.Social
         internal float BattleHostility(Creature self, Creature other)
         {
             if (_bands.Count == 0 || self.SettlementId == 0 || other.SettlementId == 0 || self.WarbandId == 0 && other.WarbandId == 0) return 0f;
-            if (!_sim.Diplomacy.Ledger.AtWar(self.SettlementId, other.SettlementId) || !other.IsAdult(_sim.Clock)) return 0f;
+            if (!_sim.Diplomacy.Ledger.AtWar(self.SettlementId, other.SettlementId) || !other.IsAdult(_sim.Clock) || _sim.Wars.WillNotFight(self, other)) return 0f;
             var mine = BandOf(self); var theirs = BandOf(other);
             if (mine != null && mine.Phase != WarbandPhase.Returning && theirs != null && theirs.Phase != WarbandPhase.Returning) return 0.9f;
             if (mine != null) return mine.Phase == WarbandPhase.Raiding && mine.TargetId == other.SettlementId ? 0.9f : 0f;
@@ -196,6 +199,8 @@ namespace FantasySim.Simulation.Social
                         {
                             SetPhase(band, WarbandPhase.Raiding);
                             band.Resisted = WillResist(band, members, target);
+                            var defenders = _sim.Creatures.Near(target.Center, BattleRadius + 4).Where(c => IsStandingDefender(c, target)).ToList();
+                            _sim.Events.Publish(new BattleBeganEvent(_sim.Clock.Tick, band, home, target, members, defenders));
                             foreach (var c in members) c.Brain?.Interrupt();
                         }
                         break;
@@ -205,6 +210,7 @@ namespace FantasySim.Simulation.Social
                         break;
 
                     case WarbandPhase.Returning:
+                        if (!band.IsHome && members.Any(c => c.Position.StepsTo(home.Center) <= SettlementSystem.Radius)) Welcome(band, home);
                         foreach (var c in members)
                         {
                             if (c.Position.StepsTo(home.Center) > SettlementSystem.Radius) continue;
@@ -241,7 +247,12 @@ namespace FantasySim.Simulation.Social
             {
                 band.Loot = _sim.Diplomacy.TakeFood(target, members.Count * 4f);
                 var huts = _sim.World.Structures.Near(target.Center, BattleRadius).Where(s => s.SettlementId == target.Id && s.IsComplete && s.Kind == StructureKind.Hut).ToList();
-                if (huts.Count > 3) _rng.Pick(huts).Damage(80f);
+                if (huts.Count > 3)
+                {
+                    var hut = _rng.Pick(huts);
+                    hut.Damage(80f);
+                    band.BurnedOutId = hut.OwnerId;
+                }
                 _sim.Diplomacy.Ledger.Between(home.Id, target.Id).Wrong(target.Id, "the sack of " + target.Name, 18f, now);
             }
             foreach (var a in members)
@@ -297,7 +308,13 @@ namespace FantasySim.Simulation.Social
             band.QuietHours = 0;
         }
 
-        private void Dismiss(Warband band, Creature c)
+        private void Welcome(Warband band, Settlement home)
+        {
+            band.IsHome = true;
+            _sim.Events.Publish(new WarbandHomeEvent(_sim.Clock.Tick, band, home));
+        }
+
+        internal void Dismiss(Warband band, Creature c)
         {
             band.MemberIds.Remove(c.Id);
             c.WarbandId = 0;
@@ -310,6 +327,7 @@ namespace FantasySim.Simulation.Social
             if (band.Phase == WarbandPhase.Raiding && band.MemberIds.Count == 0
                 && _sim.Settlements.Get(band.VillageId) is Settlement home && _sim.Settlements.Get(band.TargetId) is Settlement target)
                 Conclude(band, new List<Creature>(), home, target, victory: false);
+            if (!band.IsHome && band.Phase == WarbandPhase.Returning && _sim.Settlements.Get(band.VillageId) is Settlement village) Welcome(band, village);
             foreach (var id in band.MemberIds) { var c = _sim.Creatures.Get(id); if (c != null) c.WarbandId = 0; }
             _bands.RemoveAt(index);
         }
