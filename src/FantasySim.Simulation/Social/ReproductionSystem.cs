@@ -91,7 +91,7 @@ namespace FantasySim.Simulation.Social
             BondIfFree(a, b);
         }
 
-        private void BondIfFree(Creature a, Creature b)
+        internal void BondIfFree(Creature a, Creature b)
         {
             if (!a.PartnerId.IsNone || !b.PartnerId.IsNone) return;
             if (a.Relationships.Opinion(b.Id) < 20f || b.Relationships.Opinion(a.Id) < 20f) return;

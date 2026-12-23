@@ -360,6 +360,20 @@ namespace FantasySim.Simulation.Social
             }
         }
 
+        /// <summary>What a mad leader goes to war over.</summary>
+        internal const string ImaginedInsult = "an insult nobody else heard";
+
+        /// <summary>A leader who has lost their mind sends the village to war, whatever the odds. Returns the victim, or null if there is nobody to fight.</summary>
+        internal Settlement? WageMadWar(Settlement s, Creature leader)
+        {
+            if (FightersOf(s.Id).Count < WarSystem.MinBandSize + 1 || Ledger.WarsOf(s.Id).Any()) return null;
+            var victims = _sim.Settlements.All.Where(o => o != s && o.Population >= SmallestPower && InContact(s, o)).OrderBy(o => o.Id).ToList();
+            if (victims.Count == 0) return null;
+            var victim = _rng.Pick(victims);
+            DeclareWar(s, victim, leader, ImaginedInsult);
+            return victim;
+        }
+
         private War Open(Settlement attacker, Settlement defender, string cause)
         {
             var war = Ledger.DeclareWar(attacker.Id, defender.Id, cause, _sim.Clock.Tick);

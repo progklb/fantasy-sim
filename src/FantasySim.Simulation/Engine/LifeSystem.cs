@@ -198,7 +198,8 @@ namespace FantasySim.Simulation.Engine
 
             // Natural healing when fed and watered.
             bool diseased = c.Status.Has(StatusKind.Diseased);
-            if (!c.IsUndead && !diseased && c.HitPoints < c.MaxHitPoints &&
+            bool wasting = c.Status.Has(StatusKind.Wasting);
+            if (!c.IsUndead && !diseased && !wasting && c.HitPoints < c.MaxHitPoints &&
                 c.Needs.Satisfaction(StandardNeeds.Hunger) > 0.3f && c.Needs.Satisfaction(StandardNeeds.Thirst) > 0.3f)
             {
                 float heal = c.MaxHitPoints / 96f * (c.IsSleeping ? 2f : 1f) * (1f + Math.Max(0, c.Abilities.Modifier(Ability.Constitution)) * 0.2f);
@@ -214,6 +215,12 @@ namespace FantasySim.Simulation.Engine
                 c.Activity = "smoking in the sunlight";
                 c.Brain?.Interrupt();
                 if (c.HitPoints <= 0f) { _sim.Kill(c, "turned to stone by the sun"); return; }
+            }
+
+            if (wasting)
+            {
+                c.Damage(c.MaxHitPoints * 0.006f);
+                if (c.HitPoints <= 0f) { _sim.Kill(c, "a wasting sickness"); return; }
             }
 
             if (diseased)

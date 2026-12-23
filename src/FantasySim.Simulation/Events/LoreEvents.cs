@@ -4,7 +4,7 @@ using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Events
 {
-    public enum ArtifactChange { Made, Inherited, Looted, Stolen, Given, Enshrined, Lost, Buried, Found, Returned }
+    public enum ArtifactChange { Made, Inherited, Looted, Stolen, Given, Enshrined, Lost, Buried, Found, Returned, Broken }
 
     /// <summary>A named thing was made or changed hands.</summary>
     public sealed class ArtifactEvent : SimEvent
@@ -69,5 +69,30 @@ namespace FantasySim.Simulation.Events
         public bool Shamed { get; }
         public TaleTwistedEvent(long tick, Tale tale, Social.Settlement settlement, Creature teller, Creature? upset, bool shamed) : base(tick)
         { Tale = tale; Settlement = settlement; Teller = teller; Upset = upset; Shamed = shamed; }
+    }
+
+    /// <summary>People have noticed what the magic in an artifact does.</summary>
+    public sealed class MagicRevealedEvent : SimEvent
+    {
+        public Artifact Artifact { get; }
+        public Creature? Bearer { get; }
+        /// <summary>How it showed, as a sentence without the full stop.</summary>
+        public string Story { get; }
+        public GridPoint Location { get; }
+        public MagicRevealedEvent(long tick, Artifact artifact, Creature? bearer, string story, GridPoint location) : base(tick)
+        { Artifact = artifact; Bearer = bearer; Story = story; Location = location; }
+    }
+
+    /// <summary>An artifact's hold on someone's mind grew, or drove them to do something.</summary>
+    public sealed class MadnessEvent : SimEvent
+    {
+        public Creature Creature { get; }
+        public Artifact Artifact { get; }
+        /// <summary>What they did, as a sentence without the full stop.</summary>
+        public string Story { get; }
+        /// <summary>1 for a strange habit, 2 for losing their mind, 3 for what they did because of it.</summary>
+        public int Stage { get; }
+        public MadnessEvent(long tick, Creature creature, Artifact artifact, string story, int stage) : base(tick)
+        { Creature = creature; Artifact = artifact; Story = story; Stage = stage; }
     }
 }

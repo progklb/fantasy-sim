@@ -116,7 +116,7 @@ public class EvolutionTests
     [Fact]
     public void IsolatedVillages_BecomePeoplesOfTheirOwn()
     {
-        var cfg = SimulationConfig.Default(42);
+        var cfg = SimulationConfig.Default(2);
         cfg.EvolutionSpeed = 2f;
         var sim = Sim.Create(cfg);
         KindAroseEvent? arose = null;

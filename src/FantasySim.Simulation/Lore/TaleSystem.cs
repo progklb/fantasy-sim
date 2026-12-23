@@ -115,6 +115,19 @@ namespace FantasySim.Simulation.Lore
             _sim.Events.Publish(new TaleTwistedEvent(now, tale, s, teller, upset, change < 0));
         }
 
+        /// <summary>A gifted hand turns a tale into a song, and songs travel. Returns null if there is nothing to sing about.</summary>
+        internal Tale? Sing(Settlement s, Creature singer)
+        {
+            var known = Book.KnownTo(s.Id).Where(t => t.HeroId != singer.Id).ToList();
+            if (known.Count == 0) return null;
+            var tale = _rng.PickWeighted(known, t => t.Fame + 2f);
+            for (int i = 0; i < 5; i++) if (tale.Tell(1f, _rng) == Embellishment.Motive) Offend(tale, s, singer);
+            var near = _sim.Settlements.All.Where(v => !tale.KnownBy.Contains(v.Id) && _sim.Diplomacy.Ledger.PactBetween(s.Id, v.Id) != Pact.War)
+                .OrderBy(v => v.Center.StepsTo(s.Center)).ThenBy(v => v.Id).Take(2).ToList();
+            foreach (var v in near) tale.SpreadTo(v.Id);
+            return tale;
+        }
+
         private void Admire(Tale tale, List<Creature> youths)
         {
             var hero = _sim.FindCreature(tale.HeroId);

@@ -89,6 +89,13 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>True if that artifact is in someone else's hands and the plan is to steal it.</summary>
         public bool QuestIsHeist { get; internal set; }
         internal long QuestUntil { get; set; }
+        /// <summary>The artifact that has a hold on its mind, or 0. It may no longer be the one who has it.</summary>
+        public int ObsessionId { get; internal set; }
+        /// <summary>How strong that hold is, from 0 to 1 (mad).</summary>
+        public float Obsession { get; internal set; }
+        /// <summary>The artifact it once lost its mind to, or 0.</summary>
+        public int MaddenedById { get; internal set; }
+        internal long NextMadActTick { get; set; }
         /// <summary>Nobody tries their luck as a thief too often.</summary>
         internal long NextHeistTick { get; set; }
 
@@ -295,6 +302,9 @@ namespace FantasySim.Simulation.Creatures
             }
             return gained;
         }
+
+        /// <summary>True if it cannot bear to be without this.</summary>
+        internal bool IsObsessedWith(Artifact a) => ObsessionId == a.Id && Obsession >= 0.35f;
 
         internal void Heal(float amount) => HitPoints = Math.Min(MaxHitPoints, HitPoints + Math.Max(0f, amount));
 

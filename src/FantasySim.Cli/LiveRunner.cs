@@ -243,6 +243,9 @@ namespace FantasySim.Cli
             p.Add("  " + string.Join(" ", c.Abilities.Select((v, i) => $"{abil[i]} {v}")));
             var treasure = snap.Artifacts.FirstOrDefault(a => a.Id == c.ArtifactId && c.ArtifactId != 0);
             if (treasure != null) p.Add($"  Carries {treasure.Name} ({treasure.Kind.ToLowerInvariant()}): {treasure.History[treasure.History.Count - 1].Text}");
+            if (treasure?.Magic != null) p.Add($"    It {treasure.MagicEffect}{(treasure.IsMagicKnown ? "" : " (nobody knows)")}");
+            var obsession = snap.Artifacts.FirstOrDefault(a => a.Id == c.ObsessionId && c.Obsession >= 0.35f);
+            if (obsession != null) p.Add($"  {(c.Obsession >= 1f ? "Mad with longing for" : "Cannot stop thinking about")} {obsession.Name}");
             p.Add($"  Doing: {c.Activity}{(c.Behaviour != null ? $" ({c.Behaviour})" : "")}");
             var needs = c.Needs.Select(n => $"{n.Key,-7}{Bar(n.Value)}").ToList();
             for (int i = 0; i < needs.Count; i += 3)
@@ -285,11 +288,13 @@ namespace FantasySim.Cli
                     "Held" => $"{a.HolderName}{(village == null ? "" : " of " + village)}",
                     "Enshrined" => $"kept in {village}",
                     "Buried" => "in a grave",
+                    "Broken" => "broken",
                     _ => "lost",
                 };
                 string? claimant = snap.Settlements.FirstOrDefault(s => s.Id == a.ClaimantId)?.Name;
-                p.Add($"  {a.Name}: {where}{(claimant == null || a.ClaimantId == a.SettlementId ? "" : $", claimed by {claimant}")}");
+                p.Add($"  {a.Name}: {where}{(claimant == null || a.ClaimantId == a.SettlementId ? "" : $", claimed by {claimant}")}{(a.IsMagicKnown ? " *" : "")}");
             }
+            if (snap.Artifacts.Take(8).Any(a => a.IsMagicKnown)) p.Add("  (* known to be magical)");
             p.Add("Tales:");
             foreach (var t in snap.Tales.Take(6)) p.Add($"  {t.Told}{(t.Told == t.Truth ? "" : " (not quite true)")}");
         }

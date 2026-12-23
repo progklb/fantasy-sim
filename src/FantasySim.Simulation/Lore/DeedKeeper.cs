@@ -35,6 +35,7 @@ namespace FantasySim.Simulation.Lore
             bus.Subscribe<EpithetEvent>(OnEpithet);
             bus.Subscribe<BattleEvent>(OnBattle);
             bus.Subscribe<ArtifactEvent>(OnArtifact);
+            bus.Subscribe<MadnessEvent>(e => { if (e.Stage == 2) Quiet(e.Creature.Id, $"lost their mind to {e.Artifact.Name}", "", "", 0, 20f, Motive.Unknown); });
             bus.Subscribe<RobberyEvent>(OnRobbery);
             bus.Subscribe<CaravanTradedEvent>(OnTraded);
             bus.Subscribe<SettlementFoundedEvent>(OnFounded);
@@ -93,6 +94,7 @@ namespace FantasySim.Simulation.Lore
         private static (Motive, string?) WhyRaid(Creature captain, string cause)
         {
             bool wronged = cause.StartsWith("the killing of ", StringComparison.Ordinal) || cause.StartsWith("the loss of ", StringComparison.Ordinal) || cause.StartsWith("the sack of ", StringComparison.Ordinal);
+            if (cause == DiplomacySystem.ImaginedInsult) return (Motive.Glory, "over an insult nobody else had heard");
             var motive = wronged ? Motive.Revenge : captain.Personality.Altruism < 0.4f ? Motive.Reward : captain.Personality.Aggression > 0.5f ? Motive.Glory : Motive.Duty;
             return (motive, (wronged ? "to avenge " : "in the quarrel over ") + cause);
         }

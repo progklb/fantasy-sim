@@ -161,6 +161,10 @@ namespace FantasySim.Simulation.Api
         public int ArtifactId { get; }
         /// <summary>The artifact it is searching for or plotting to steal, or 0.</summary>
         public int QuestArtifactId { get; }
+        /// <summary>The artifact that has a hold on its mind, or 0.</summary>
+        public int ObsessionId { get; }
+        /// <summary>How strong that hold is, from 0 to 1 (mad).</summary>
+        public float Obsession { get; }
         /// <summary>The customs this person actively keeps, in words.</summary>
         public IReadOnlyList<string> Customs { get; }
 
@@ -199,6 +203,8 @@ namespace FantasySim.Simulation.Api
             GangId = c.GangId;
             Burden = c.Burden?.Good.Id;
             ArtifactId = c.Treasure?.Id ?? 0;
+            ObsessionId = c.ObsessionId;
+            Obsession = c.Obsession;
             QuestArtifactId = c.QuestArtifactId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
         }
@@ -543,7 +549,7 @@ namespace FantasySim.Simulation.Api
         /// <summary>1 (fine work) to 3 (a wonder).</summary>
         public int Quality { get; }
         public float Fame { get; }
-        /// <summary>"Held", "Enshrined", "Lost" or "Buried".</summary>
+        /// <summary>"Held", "Enshrined", "Lost", "Buried" or "Broken".</summary>
         public string State { get; }
         public int HolderId { get; }
         public string? HolderName { get; }
@@ -551,6 +557,12 @@ namespace FantasySim.Simulation.Api
         public int SettlementId { get; }
         /// <summary>The village that wants it back, or 0.</summary>
         public int ClaimantId { get; }
+        /// <summary>The name of the magic in it, e.g. "LongLife", or null if it is an ordinary thing. A god can see it before people can.</summary>
+        public string? Magic { get; }
+        /// <summary>What the magic does, as the end of a sentence that begins with its name, or null.</summary>
+        public string? MagicEffect { get; }
+        /// <summary>True once people know about it.</summary>
+        public bool IsMagicKnown { get; }
         public int X { get; }
         public int Y { get; }
         /// <summary>Its story, one line per change of hands, oldest first.</summary>
@@ -560,6 +572,8 @@ namespace FantasySim.Simulation.Api
         {
             Id = a.Id; Name = a.Name; Kind = a.Kind.ToString(); Quality = a.Quality; Fame = a.Fame; State = a.State.ToString();
             HolderId = a.HolderId.Value; HolderName = sim.FindCreature(a.HolderId)?.FullName; SettlementId = sim.Artifacts.VillageOf(a); ClaimantId = a.ClaimantId;
+            if (a.Magic != Enchantment.None) { Magic = a.Magic.ToString(); MagicEffect = a.Magic.Describe(); }
+            IsMagicKnown = a.IsMagicKnown;
             var p = sim.Artifacts.PositionOf(a);
             X = p.X; Y = p.Y;
             History = a.History.Select(h => new ProvenanceSnapshot((int)(h.Tick / sim.Clock.TicksPerYear) + 1, h.Text)).ToList();

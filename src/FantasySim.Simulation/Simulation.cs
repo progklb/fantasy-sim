@@ -66,6 +66,8 @@ namespace FantasySim.Simulation
         public EvolutionSystem Evolution { get; }
         /// <summary>Named things and who has them.</summary>
         public ArtifactSystem Artifacts { get; }
+        /// <summary>What the magic in some of them does to people.</summary>
+        internal EnchantmentSystem Enchantments { get; }
         /// <summary>The stories people tell.</summary>
         public TaleSystem Tales { get; }
         /// <summary>The history of the world, told in ages.</summary>
@@ -111,6 +113,7 @@ namespace FantasySim.Simulation
             Tales = new TaleSystem(this, Rng.Fork(15));
             Deeds = new DeedKeeper(this, Rng.Fork(21));
             Artifacts = new ArtifactSystem(this, Rng.Fork(16));
+            Enchantments = new EnchantmentSystem(this, Rng.Fork(22));
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
             _lastYear = Clock.Year;
@@ -278,6 +281,7 @@ namespace FantasySim.Simulation
             Caravans.DailyUpdate();
             Bandits.DailyUpdate();
             Artifacts.DailyUpdate();
+            Enchantments.DailyUpdate();
             Tales.DailyUpdate();
             Population.DailyUpdate();
             Evolution.DailyUpdate();

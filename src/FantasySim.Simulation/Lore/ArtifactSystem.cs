@@ -61,21 +61,23 @@ namespace FantasySim.Simulation.Lore
 
         // ---------------- Changing hands ----------------
 
-        private void Give(Artifact a, Creature to, ArtifactChange change, string story)
+        internal void Give(Artifact a, Creature to, ArtifactChange change, string story)
         {
-            Release(a);
+            var former = Release(a);
             a.GiveTo(to.Id, _sim.Clock.Tick, story);
-            if (to.Species.IsSapient)
+            if (!to.Species.IsSapient)
             {
-                var spare = to.Treasure;
-                if (spare != null && Worth(spare) > Worth(a)) { to.Treasure = spare; spare = a; }
-                else to.Treasure = a;
-                Announce(a, change, to, story, to.Position);
-                CheckReturned(a, to.SettlementId, to);
-                if (spare != null) HandOn(spare, to);
+                Announce(a, change, to, story, to.Position); // a beast's hoard can hold any number of things
+                _sim.Enchantments.OnParted(a, former);
                 return;
             }
-            Announce(a, change, to, story, to.Position); // a beast's hoard can hold any number of things
+            var spare = to.Treasure;
+            if (spare != null && !to.IsObsessedWith(a) && (Worth(spare) > Worth(a) || to.IsObsessedWith(spare))) { to.Treasure = spare; spare = a; }
+            else to.Treasure = a;
+            Announce(a, change, to, story, to.Position);
+            _sim.Enchantments.OnParted(a, former);
+            CheckReturned(a, to.SettlementId, to);
+            if (spare != null) HandOn(spare, to);
         }
 
         /// <summary>Nobody needs two treasures: the lesser one goes to family, or to the village.</summary>
@@ -90,23 +92,35 @@ namespace FantasySim.Simulation.Lore
 
         private void Enshrine(Artifact a, Settlement village, string story)
         {
-            Release(a);
+            var former = Release(a);
             a.Enshrine(village.Id, _sim.Clock.Tick, story);
             Announce(a, ArtifactChange.Enshrined, null, story, village.Center);
+            _sim.Enchantments.OnParted(a, former);
             CheckReturned(a, village.Id, null);
         }
 
-        private void Leave(Artifact a, GridPoint at, bool buried, string story)
+        internal void Leave(Artifact a, GridPoint at, bool buried, string story)
         {
-            Release(a);
+            var former = Release(a);
             a.LeaveAt(at, buried, _sim.Clock.Tick, story);
             Announce(a, buried ? ArtifactChange.Buried : ArtifactChange.Lost, null, story, at);
+            _sim.Enchantments.OnParted(a, former);
         }
 
-        private void Release(Artifact a)
+        internal void Break(Artifact a, GridPoint at, string story)
+        {
+            var former = Release(a);
+            a.Break(at, _sim.Clock.Tick, story);
+            Announce(a, ArtifactChange.Broken, null, story, at);
+            _sim.Enchantments.OnParted(a, former);
+        }
+
+        /// <summary>Takes it from its bearer, if it has one, and returns them.</summary>
+        private Creature? Release(Artifact a)
         {
             var holder = a.State == ArtifactState.Held ? _sim.FindCreature(a.HolderId) : null;
             if (holder != null && holder.Treasure == a) holder.Treasure = null;
+            return holder;
         }
 
         private void CheckReturned(Artifact a, int village, Creature? bearer)
@@ -167,7 +181,7 @@ namespace FantasySim.Simulation.Lore
             var c = e.Creature;
             if (!c.IsAlive || !c.Species.IsSapient || e.Epithet == "the Oathbreaker") return;
             if (c.Treasure != null) { c.Treasure.AddFame(8f); c.Treasure.Record(e.Tick, $"its bearer, {c.FullName}, {Past(e.Reason)}"); return; }
-            if (Registry.All.Count >= MostArtifacts && !_rng.Chance(0.3f)) return;
+            if (Registry.Whole >= MostArtifacts && !_rng.Chance(0.3f)) return;
             string? foe = e.Epithet switch { "the Dragonslayer" => "dragon", "the Trollbane" => "troll", "the Wolfslayer" => "wolf", "Bearsbane" => "bear", _ => null };
             // The first weapon to fell a troll is a wonder. The fifth is a weapon.
             string? label = foe == null ? null : char.ToUpperInvariant(foe[0]) + foe.Substring(1);
@@ -186,10 +200,11 @@ namespace FantasySim.Simulation.Lore
 
         private void Make(string name, ArtifactKind kind, string story, int quality, Creature owner)
         {
-            var a = Registry.Create(name, kind, story, quality, _sim.Clock.Tick);
+            var a = Registry.Create(name, kind, story, quality, _sim.Clock.Tick, _sim.Enchantments.Choose(quality));
             a.GiveTo(owner.Id, _sim.Clock.Tick, $"first borne by {owner.FullName}");
             var spare = owner.Treasure;
-            owner.Treasure = a;
+            if (spare != null && owner.IsObsessedWith(spare)) spare = a;
+            else owner.Treasure = a;
             Announce(a, ArtifactChange.Made, owner, story, owner.Position);
             if (spare != null) HandOn(spare, owner);
         }
@@ -197,11 +212,15 @@ namespace FantasySim.Simulation.Lore
         /// <summary>Once in a long while the best hands in a large village make something people will remember.</summary>
         private void MaybeForge(Settlement s)
         {
-            if (s.Population < SmallestWorkshop || Registry.All.Count >= MostArtifacts) return;
+            if (s.Population < SmallestWorkshop || Registry.Whole >= MostArtifacts) return;
             if (!_rng.Chance(_sim.Species.RootId(s.SpeciesId) == "dwarf" ? 0.006f : 0.003f)) return;
             var smith = Residents(s).Where(c => c.IsAdult(_sim.Clock)).OrderByDescending(c => c.Skills.Bonus(Skill.Building, c.Abilities)).FirstOrDefault();
+            if (smith != null) Forge(smith, s);
+        }
+
+        internal void Forge(Creature smith, Settlement s)
+        {
             var leader = _sim.Creatures.Get(s.LeaderId);
-            if (smith == null) return;
             var kind = (ArtifactKind)_rng.Next(Enum.GetValues(typeof(ArtifactKind)).Length);
             string name = ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
             int quality = 1 + (_rng.Chance(0.5f) ? 1 : 0) + (_rng.Chance(0.15f) ? 1 : 0);
@@ -221,6 +240,11 @@ namespace FantasySim.Simulation.Lore
 
         private void PassFromTheDead(Artifact a, Creature dead, Creature? killer)
         {
+            if (killer != null && a.Quality < 3 && dead.Species.IsSapient && _rng.Chance(0.05f))
+            {
+                Break(a, dead.Position, $"{a.Name} broke in the fight that killed {dead.Label}");
+                return;
+            }
             if (killer != null && killer.IsAlive && killer.Species.IsSapient)
             {
                 bool hoard = !dead.Species.IsSapient;
@@ -475,11 +499,12 @@ namespace FantasySim.Simulation.Lore
             }
         }
 
-        private void TrySteal(Artifact a, Creature thief, Creature owner)
+        internal void TrySteal(Artifact a, Creature thief, Creature owner)
         {
             long now = _sim.Clock.Tick;
             bool sameVillage = thief.SettlementId == owner.SettlementId, returning = a.ClaimantId != 0 && a.ClaimantId == thief.SettlementId;
             int wits = owner.IsSleeping ? -4 : owner.Abilities.Modifier(Ability.Wisdom) + owner.ProficiencyBonus;
+            if (owner.IsObsessedWith(a)) wits += 4; // they never take their eyes off it
             if (!Checks.Opposed(_rng, thief.Skills.Bonus(Skill.Stealth, thief.Abilities), wits))
             {
                 owner.Relationships.Adjust(thief.Id, -60f, now);
@@ -493,6 +518,6 @@ namespace FantasySim.Simulation.Lore
             if (!sameVillage && !returning) Claim(a, owner.SettlementId, thief.SettlementId, 18f);
         }
 
-        private IEnumerable<Creature> Residents(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.Species.IsSapient);
+        internal IEnumerable<Creature> Residents(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.Species.IsSapient);
     }
 }

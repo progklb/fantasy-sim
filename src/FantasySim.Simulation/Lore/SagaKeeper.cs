@@ -80,6 +80,8 @@ namespace FantasySim.Simulation.Lore
                 Add(great ? 9f : 2f, $"{e.Creature.Name} {e.Creature.FamilyName} {e.Reason} and was called {e.Epithet}.", great ? "the Age of " + e.Creature.FullName : null, great);
             });
             bus.Subscribe<ArtifactEvent>(OnArtifact);
+            bus.Subscribe<MagicRevealedEvent>(e => Add(3f + e.Artifact.Fame * 0.02f, e.Story + ".", (e.Artifact.Magic.IsCurse() ? "the Curse of " : "the Wonder of ") + e.Artifact.Name));
+            bus.Subscribe<MadnessEvent>(e => { if (e.Stage > 1) Add(e.Stage == 2 ? 3.5f : 5f, e.Story + ".", "the Madness of " + e.Creature.Name + " " + e.Creature.FamilyName); });
             bus.Subscribe<LegendBornEvent>(e => Add(3f, $"people far and wide were telling how {e.Tale.Told}.", "the Age of " + e.Tale.Hero));
             bus.Subscribe<DivineActEvent>(e => Add(3f, "the gods were seen to act. " + e.Description));
             bus.Subscribe<NewYearEvent>(_ => OnNewYear());
@@ -105,6 +107,7 @@ namespace FantasySim.Simulation.Lore
             if (cause.StartsWith("the loss of ")) return "the War for " + cause.Substring(12);
             if (cause.StartsWith("the sack of ")) return cause.Substring(12) + "'s Revenge";
             if (cause.Contains("tribute")) return "the Tribute War";
+            if (cause == DiplomacySystem.ImaginedInsult) return "the Mad War";
             if (cause == "insults to the gods") return "the War for the Gods";
             int near = cause.IndexOf(" near "); // "the fishing waters near Oakreach"
             if (near > 0) cause = cause.Substring(0, near);
@@ -130,6 +133,7 @@ namespace FantasySim.Simulation.Lore
                 case ArtifactChange.Looted: weight = 3f; title = "the Loss of " + e.Artifact.Name; break;
                 case ArtifactChange.Stolen: weight = 2.2f; title = "the Theft of " + e.Artifact.Name; break;
                 case ArtifactChange.Returned: weight = 3.8f; title = "the Return of " + e.Artifact.Name; break;
+                case ArtifactChange.Broken: weight = 3.8f; title = "the Breaking of " + e.Artifact.Name; break;
                 case ArtifactChange.Found: weight = 2.5f; break;
                 case ArtifactChange.Buried: case ArtifactChange.Lost: weight = 1.5f; break;
                 default: return;

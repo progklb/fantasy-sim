@@ -97,6 +97,7 @@ namespace FantasySim.Simulation.Social
         private void SeekVillage(Creature c)
         {
             c.SettlementId = 0;
+            if (c.Obsession >= 1f) return; // the mad want no company but that of their treasure
             var partner = _sim.Creatures.Get(c.PartnerId);
             if (partner != null && _settlements.Get(partner.SettlementId) != null) { c.SettlementId = partner.SettlementId; return; }
 

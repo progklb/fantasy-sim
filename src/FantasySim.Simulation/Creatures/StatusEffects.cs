@@ -21,7 +21,9 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>Healing over time from potions, herbs or a unicorn's presence.</summary>
         Regenerating,
         /// <summary>Survived the plague and cannot catch it again for a while.</summary>
-        Immune
+        Immune,
+        /// <summary>Made ill by a cursed thing: drains health and stops healing, but does not spread.</summary>
+        Wasting
     }
 
     public sealed class StatusEffect

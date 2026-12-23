@@ -119,8 +119,10 @@ run. Winners carry food home, wars end in truce or tribute, and tributaries nurs
 **Legends and artifacts.** A weapon that does a great deed is given a name, and master smiths make things worth naming.
 Each one remembers every hand it passed through. Artifacts are inherited, looted from the dead, stolen, buried and lost.
 Bold people set out to find them, thieves plot to take them, and a village never forgets what was taken from it, so a lost
-sword can start a war. Great deeds become tales that spread between villages and grow in the telling, while the simulation
-keeps the truth. The `SagaKeeper` divides the whole history into named ages and tells each one in a paragraph.
+sword can start a war. Some are magical: they lend years, love or fame that must be paid back when they are lost, change their
+shape, or drive their bearer mad. The `EnchantmentSystem` holds all of that. Great deeds become tales. The `DeedKeeper` records what
+really happened, how and why, and the `TaleSystem` spreads the story between villages, where the numbers grow and the reason gets
+twisted. Heroes mind how they are spoken of. The `SagaKeeper` divides the whole history into named ages and tells each one in a paragraph.
 
 **Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.

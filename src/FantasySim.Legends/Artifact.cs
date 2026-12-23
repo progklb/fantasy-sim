@@ -17,6 +17,8 @@ namespace FantasySim.Legends
         Lost,
         /// <summary>Laid in the ground with its last bearer.</summary>
         Buried,
+        /// <summary>Destroyed. Only its story is left.</summary>
+        Broken,
     }
 
     /// <summary>One step in an artifact's story.</summary>
@@ -29,7 +31,7 @@ namespace FantasySim.Legends
 
     /// <summary>
     /// A thing with a name and a past. It is always in exactly one place: in someone's hands, in a community's keeping,
-    /// lost on the ground or buried in a grave. Every change of hands is remembered.
+    /// lost on the ground or buried in a grave, until it breaks. Every change of hands is remembered.
     /// </summary>
     public sealed class Artifact
     {
@@ -37,13 +39,25 @@ namespace FantasySim.Legends
 
         public int Id { get; }
         public string Name { get; }
-        public ArtifactKind Kind { get; }
+        /// <summary>What it is today. A few do not stay what they were made as.</summary>
+        public ArtifactKind Kind { get; private set; }
         public string Origin { get; }
         public long MadeTick { get; }
         /// <summary>1 (fine work) to 3 (a wonder).</summary>
         public int Quality { get; }
         /// <summary>How widely it is spoken of, 0..100.</summary>
         public float Fame { get; private set; }
+
+        /// <summary>The magic in it, whether or not anyone has noticed.</summary>
+        public Enchantment Magic { get; }
+        /// <summary>True once people know what it does.</summary>
+        public bool IsMagicKnown { get; set; }
+        /// <summary>What its magic has lent its bearer so far, to be paid back when they part: ticks of life, or renown.</summary>
+        public float Lent { get; set; }
+        /// <summary>How many it has made ill, or helped to kill.</summary>
+        public int Toll { get; set; }
+        /// <summary>Whoever its magic has made fall in love with the bearer.</summary>
+        public EntityId BelovedId { get; set; }
 
         public ArtifactState State { get; private set; }
         /// <summary>The bearer while <see cref="ArtifactState.Held"/>, otherwise none.</summary>
@@ -59,8 +73,9 @@ namespace FantasySim.Legends
         public int Bearers { get; private set; }
         public IReadOnlyList<ProvenanceEntry> History => _history;
 
-        internal Artifact(int id, string name, ArtifactKind kind, string origin, int quality, long tick)
+        internal Artifact(int id, string name, ArtifactKind kind, string origin, int quality, long tick, Enchantment magic)
         {
+            Magic = magic;
             Id = id; Name = name; Kind = kind; Origin = origin; MadeTick = tick;
             Quality = Math.Max(1, Math.Min(3, quality));
             Fame = Quality * 5f;
@@ -70,11 +85,11 @@ namespace FantasySim.Legends
         public bool IsWeapon => Kind <= ArtifactKind.Staff;
 
         /// <summary>Bonus to hit and to damage in its bearer's hands.</summary>
-        public int Edge => IsWeapon ? Quality : 0;
+        public int Edge => (IsWeapon ? Quality : 0) + (Magic == Enchantment.Battle ? 2 : 0);
         /// <summary>Bonus to its bearer's armour.</summary>
         public int Guard => Kind == ArtifactKind.Shield ? Quality + 1 : Kind == ArtifactKind.Ring ? 1 : 0;
         /// <summary>How much it lifts its bearer in the eyes of others.</summary>
-        public float Majesty => Fame * 0.06f + (Kind == ArtifactKind.Crown ? 4f : 0f);
+        public float Majesty => Fame * 0.06f + (Kind == ArtifactKind.Crown ? 4f : 0f) + (Magic == Enchantment.Glory ? 5f : 0f);
 
         public void AddFame(float amount) => Fame = Math.Max(0f, Math.Min(100f, Fame + amount));
 
@@ -103,6 +118,21 @@ namespace FantasySim.Legends
             Record(tick, how);
         }
 
+        public void Break(GridPoint place, long tick, string how)
+        {
+            Clear(ArtifactState.Broken);
+            RestingPlace = place;
+            ClaimantId = 0;
+            Record(tick, how);
+        }
+
+        /// <summary>It is something else from now on, though it is still the same thing.</summary>
+        public void Reshape(ArtifactKind kind, long tick, string how)
+        {
+            Kind = kind;
+            Record(tick, how);
+        }
+
         private void Clear(ArtifactState next)
         {
             State = next;
@@ -120,12 +150,15 @@ namespace FantasySim.Legends
 
         public IReadOnlyList<Artifact> All => _all;
 
-        public Artifact Create(string name, ArtifactKind kind, string origin, int quality, long tick)
+        public Artifact Create(string name, ArtifactKind kind, string origin, int quality, long tick, Enchantment magic = Enchantment.None)
         {
-            var a = new Artifact(_all.Count + 1, name, kind, origin, quality, tick);
+            var a = new Artifact(_all.Count + 1, name, kind, origin, quality, tick, magic);
             _all.Add(a);
             return a;
         }
+
+        /// <summary>How many still exist.</summary>
+        public int Whole => _all.FindAll(a => a.State != ArtifactState.Broken).Count;
 
         public Artifact? Get(int id) => id > 0 && id <= _all.Count ? _all[id - 1] : null;
 
