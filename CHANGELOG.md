@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0 (2026-12-23)
+
+Wars are stories about people now. The same seeds give different worlds. Older saves still load.
+
+- **About 60 war moments,** from the morning of the march to years after the peace. Each has a true cause, and changes something between
+  the people involved.
+- **Battles are told by name:** who came, who stood in their way, how it turned, and who was buried. Before, the chronicle only counted
+  the dead.
+- **What a war leaves behind** comes back later:
+  - Whoever runs is not forgiven for it, until they stand in the front row one day.
+  - People who are spared owe a life, even to someone on the other side.
+  - Traders who meet across the fence look for someone else to fight, and haggle again once there is peace.
+  - A traitor opens the gate, and may be found out years later.
+  - The partners of the dead wait, take revenge, find a friend among the enemy, or walk over and end the war.
+  - Children ask how many people somebody killed. Not everybody tells them the truth, but the chronicle does.
+- **Deaths say where people lived,** not that they died there, and give their own age: "Celndil Dawnshade of Silverwatch, level 5
+  warrior, aged 58, was slain by Thrarim Stonefoot".
+- **Families:** nobody takes in more than six orphans at once, long lists of children are shortened, and the wedding and birth lines that
+  turned up in almost every world are rarer and have more variants.
+- In the live view, following someone shows what a war left them with.
+- For front ends: `Simulation.Wars`, `BattleBeganEvent`, `WarbandHomeEvent` and `WarMomentEvent`.
+
 ## 0.10.1 (2026-12-23)
 
 Nobody counts as an adult before 18. The same seeds give different worlds.

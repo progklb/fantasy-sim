@@ -115,6 +115,8 @@ fight over fishing waters starts because two villages fish the same shore. Each 
 alliance, demand tribute, declare war or betray a friend. Allies are called to help, and not all of them come. At war,
 the ablest villagers muster behind a captain, march and raid. The defenders decide together whether to stand or
 run. Winners carry food home, wars end in truce or tribute, and tributaries nurse their anger until they dare refuse.
+`WarStories` remembers who stood where in every battle, and tells what it did to them: who ran, who was spared, who was waited for at
+the gate, and what became of all that years later.
 
 **Legends and artifacts.** A weapon that does a great deed is given a name, and master smiths make things worth naming.
 Each one remembers every hand it passed through. Artifacts are inherited, looted from the dead, stolen, buried and lost.
@@ -160,7 +162,8 @@ the simulation and in any front end. When you add something that ends up in the 
    things sad.
 7. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one.
 
-`EnchantmentMoments.cs` and the `Family*.cs` files next to it are the examples to copy. Use `LooseEnds` for what should come back later.
+`EnchantmentMoments.cs` and the `Family*.cs` and `War*.cs` files next to it are the examples to copy. A new kind of story starts from
+`StoryTeller`, which picks the moments and keeps them rare. Use `LooseEnds` for what should come back later.
 
 ## Using it from code (and Unity)
 
