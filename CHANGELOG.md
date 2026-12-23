@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0 (2026-12-23)
+
+Families have stories now. The same seeds give different worlds. Older saves still load.
+
+- **More than 50 family moments.** Births, marriages, affairs and deaths each have a true cause, and change something between the
+  people involved.
+- **Loose ends.** Secrets, vows, quarrels and promises are remembered, and come back years later:
+  - A child of an affair is raised by the wrong father, until they see their own face across the fire or someone confesses.
+  - Those who lose family to a killer may swear revenge. When the day comes, some kill, some are spared, and some find a child
+    at the door and go home.
+  - A parent who stays away from a wedding may come to see the baby, or leave it too late.
+  - Whoever loved in silence can still marry the one they waited for.
+- **Orphans are taken in by someone,** and the chronicle says why. Sometimes it is the one who killed their parents.
+- **Affairs come out once,** and what happens then depends on who was deceived. Before, the same discovery was reported again and again.
+- **Names are handed down.** Children can be named after someone the family has lost.
+- **A quieter chronicle.** Rabbits, deer and other common beasts die without a line, which makes it about 70% shorter. A death says
+  who is left behind, and children born together share a line.
+- Children who were already there when a world begins now know who their parents are, so they cannot marry them.
+- In the live view, following someone shows their loose ends, including those they don't know about themselves.
+- For front ends: `Simulation.Families`, `CreatureSnapshot.Unfinished`, `BirthEvent` and `FamilyMomentEvent`.
+
 ## 0.9.0 (2026-12-23)
 
 Magic now changes people's lives in many more ways. The same seeds give different worlds. Older saves still load.
