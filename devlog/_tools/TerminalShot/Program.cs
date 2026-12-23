@@ -6,7 +6,7 @@ using FantasySim.Simulation;
 
 // Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
-//   page    none, lore, trade or kinds: the side page to open
+//   page    none, lore, trade, kinds or life: the side page to open
 //   person  who to follow, by the start of their name
 // For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -19,7 +19,7 @@ var runner = constructor.Invoke(constructor.GetParameters().Select((_, k) => k =
 sim.Run(11 * 672 + 7 * 24 + 3 * 24 + 6);
 
 void Set(string field, object value) => runnerType.GetField(field, Hidden)!.SetValue(runner, value);
-var pages = new[] { "_lore", "_trade", "_kinds" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
+var pages = new[] { "_lore", "_trade", "_kinds", "_life" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
 
 for (int i = 0; i < args.Length; i += 3)
 {

@@ -11,11 +11,12 @@ ships with it; a Unity (or any other) front end reads the same public snapshot A
 dotnet run --project src/FantasySim.Cli -c Release              # live map
 dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --seed 7 --save old-world
 dotnet run --project src/FantasySim.Cli -c Release -- --load old-world
+dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --life Merac
 dotnet test
 ```
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
-`g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
+`n` find someone by name, `h` read the whole life of whoever you follow, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
 loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
 `v` save, `z` go back to the last save, `?` help, `q` quit.
@@ -137,6 +138,9 @@ are. Some take revenge, and some find that they have the wrong house. Nobody wor
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.
 Trolls turn to stone in sunlight, so they hunt at night; villagers band together to drive them off. The
 dragon sleeps in the mountains until it is hungry.
+
+**Lives.** Every line of the chronicle knows who had a part in it. The `Biographer` turns that into the story of one person, from
+childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `sim.Lives.Find("Celndil")` to look for someone.
 
 **History.** The `Chronicle` records notable events in plain English (births of gifted children, feats that
 earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The

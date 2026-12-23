@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0 (2026-12-23)
+
+You can read one person's whole life now. The same seeds give the same worlds as in 0.11.0. Older saves still load, and have lives in
+them too.
+
+- **A life from beginning to end:** childhood, grown up, old age, and what people still said and did about them after they died. It
+  also has their parents, partners and children, the places they lived in, and how things stand with them today.
+- **More than their name in the chronicle.** Fighters have the battles they were in, even if the chronicle doesn't name them. So do
+  robbers, and those who travelled with a caravan. A death in the family says who it was: "Their mother, ...".
+- **In the live view,** `h` opens the life of the one you follow, and `n` finds anyone by name, alive or dead.
+- **On the command line,** `--life NAME` tells one life at the end, and `--lives FILE` writes everyone's, the most eventful first.
+- **A shorter chronicle:** when a whole village catches a thief, that is one line and not sixteen.
+- Ages in death notices are no longer rounded up, so they match the rest of the story.
+- For front ends: `Simulation.Lives`, `ChronicleEntry.People` and `ChronicleEntry.Topic`. The chronicle keeps 20,000 lines instead of 5,000.
+
 ## 0.11.0 (2026-12-23)
 
 Wars are stories about people now. The same seeds give different worlds. Older saves still load.
