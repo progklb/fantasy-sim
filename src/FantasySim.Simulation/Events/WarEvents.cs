@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FantasySim.Diplomacy;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using Groundwork.Foundation;
 
@@ -92,8 +93,11 @@ namespace FantasySim.Simulation.Events
         /// <summary>2 = notable, 3 = legendary.</summary>
         public int Importance { get; }
         public GridPoint Location { get; }
-        public WarMomentEvent(long tick, string key, Creature? person, string story, int importance, GridPoint location) : base(tick)
-        { Key = key; Person = person; Story = story; Importance = importance; Location = location; }
+        /// <summary>The battle, if the moment tells how one went.</summary>
+        internal BattleRecord? Battle { get; }
+        public WarMomentEvent(long tick, string key, Creature? person, string story, int importance, GridPoint location) : this(tick, key, person, story, importance, location, null) { }
+        internal WarMomentEvent(long tick, string key, Creature? person, string story, int importance, GridPoint location, BattleRecord? battle) : base(tick)
+        { Key = key; Person = person; Story = story; Importance = importance; Location = location; Battle = battle; }
     }
 
     public sealed class PeaceEvent : SimEvent

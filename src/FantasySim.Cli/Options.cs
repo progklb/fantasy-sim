@@ -12,6 +12,9 @@ namespace FantasySim.Cli
         public int Height { get; private set; } = 48;
         public bool ShowHelp { get; private set; }
         public string? ChronicleFile { get; private set; }
+        /// <summary>Whose life to tell at the end.</summary>
+        public string? LifeOf { get; private set; }
+        public string? LivesFile { get; private set; }
         public string? SaveName { get; private set; }
         public string? LoadName { get; private set; }
         public string? SaveFolder { get; private set; }
@@ -32,6 +35,8 @@ namespace FantasySim.Cli
                     case "--width": o.Width = int.Parse(Next()); break;
                     case "--height": o.Height = int.Parse(Next()); break;
                     case "--chronicle": o.ChronicleFile = Next(); break;
+                    case "--life": o.LifeOf = Next(); break;
+                    case "--lives": o.LivesFile = Next(); break;
                     case "--save": o.SaveName = Next(); break;
                     case "--load": o.LoadName = Next(); break;
                     case "--saves": o.ListSaves = true; break;
@@ -50,6 +55,8 @@ Usage: fantasysim [options]
   --years N        Years to simulate in headless mode (default 20)
   --headless       Run without the live map; print a yearly census and chronicle
   --chronicle FILE Write the full chronicle to FILE at the end
+  --life NAME      Tell the whole life of one person at the end; a part of the name will do
+  --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
   --width N        Map width (default 96)
   --height N       Map height (default 48)
   --load NAME      Carry on with a saved world (its own seed and size apply)
@@ -63,6 +70,8 @@ Live mode keys:
   r rain         o bounty     m famine         w wildfire  x meteor on the largest village
   u summon a unicorn          d raise skeletons            q quit
   a answer the loudest prayer l lore: ages, treasures and tales
+  h history: the whole life of the one you follow (arrow keys scroll)
+  n find someone by name, alive or dead
   v save the world            z go back to the last save
   t trade: prices, caravans, roads and robbers
   e evolution: the family tree of peoples and beasts";

@@ -28,7 +28,7 @@ namespace FantasySim.Simulation
         public float EvolutionSpeed { get; set; } = 1f;
 
         /// <summary>Number of chronicle entries kept in memory (older ones are dropped).</summary>
-        public int ChronicleCapacity { get; set; } = 5000;
+        public int ChronicleCapacity { get; set; } = 20000;
 
         public static SimulationConfig Default(int seed = 12345) => new SimulationConfig { Seed = seed };
     }

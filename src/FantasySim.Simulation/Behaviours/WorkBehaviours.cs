@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
+using FantasySim.Legends;
 using FantasySim.Economy;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
@@ -353,7 +355,7 @@ namespace FantasySim.Simulation.Behaviours
             self.Inventory.AddFood(taken);
             self.Skills.Practice(Skill.Stealth, 2f, self.Abilities);
 
-            bool caught = false;
+            var witnesses = new List<Creature>();
             // Anyone nearby may notice: a stealth check against their perception.
             foreach (var w in c.Senses.Nearby)
             {
@@ -362,10 +364,12 @@ namespace FantasySim.Simulation.Behaviours
                     w.Abilities.Modifier(Ability.Wisdom) + w.ProficiencyBonus);
                 if (!spotted) continue;
                 w.Relationships.Adjust(self.Id, w.Id == _target.OwnerId ? -45f : -20f, c.Now);
-                c.Sim.Chronicle.Note(c.Now, $"{w.Label} caught {self.Label} stealing from a larder.", 1, self.Position);
-                caught = true;
+                if (w.Id == _target.OwnerId) witnesses.Insert(0, w); else witnesses.Add(w);
             }
-            if (caught) c.Sim.Diplomacy.OnTheft(_target.SettlementId, self);
+            if (witnesses.Count == 0) return ActionStatus.Succeeded;
+            string others = witnesses.Count == 1 ? "" : witnesses.Count == 2 ? $" and {witnesses[1].Label}" : $" and {NumberWords.Of(witnesses.Count - 1)} others";
+            c.Sim.Chronicle.Note(c.Now, $"{witnesses[0].Label}{others} caught {self.Label} stealing from a larder.", 1, self.Position);
+            c.Sim.Diplomacy.OnTheft(_target.SettlementId, self);
             return ActionStatus.Succeeded;
         }
     }

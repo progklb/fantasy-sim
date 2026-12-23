@@ -39,6 +39,20 @@ try
         System.IO.File.WriteAllLines(options.ChronicleFile, sim.Chronicle.Entries.Select(e => e.ToString()));
         Console.WriteLine($"Chronicle written to {options.ChronicleFile}");
     }
+    if (options.LivesFile != null)
+    {
+        var lives = sim.Lives.All();
+        System.IO.File.WriteAllLines(options.LivesFile, new[] { $"# The lives of seed {sim.Config.Seed}, until year {sim.Clock.Year}", "" }.Concat(lives.SelectMany(LifeText.Markdown)));
+        Console.WriteLine($"{lives.Count} lives written to {options.LivesFile}");
+    }
+    if (options.LifeOf != null)
+    {
+        var found = sim.Lives.Find(options.LifeOf);
+        Console.WriteLine();
+        if (found.Count == 0) Console.WriteLine($"Nobody called {options.LifeOf} ever lived here.");
+        else foreach (var line in LifeText.Wrapped(sim.Lives.Of(found[0].Id)!, 100)) Console.WriteLine(line);
+        if (found.Count > 1) Console.WriteLine($"\nThere were others: {string.Join(", ", found.Skip(1).Take(8).Select(c => c.FullName))}{(found.Count > 9 ? $" and {found.Count - 9} more" : "")}.");
+    }
     return 0;
 }
 catch (SaveException e) { Console.Error.WriteLine(e.Message); return 1; }

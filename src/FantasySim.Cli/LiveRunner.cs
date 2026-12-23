@@ -33,7 +33,11 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help, _lore, _trade, _kinds;
+        private bool _help, _lore, _trade, _kinds, _life;
+        /// <summary>The first line of a life story on screen.</summary>
+        private int _scroll;
+        /// <summary>The name being typed, or null.</summary>
+        private string? _search;
 
         public LiveRunner(Simulation.Simulation sim, SaveStore store, string saveName)
         {
@@ -86,7 +90,7 @@ namespace FantasySim.Cli
                 while (true)
                 {
                     if (!HandleInput()) break;
-                    if (!_paused) _sim.Run(HoursPerFrame[_speed]);
+                    if (!_paused && _search == null) _sim.Run(HoursPerFrame[_speed]);
                     Draw();
                     int wait = 80 - (int)frame.ElapsedMilliseconds;
                     if (wait > 0) Thread.Sleep(wait);
@@ -106,6 +110,8 @@ namespace FantasySim.Cli
             while (Console.KeyAvailable)
             {
                 var key = Console.ReadKey(true);
+                if (_search != null) { Type(key); continue; }
+                if (_life && Scroll(key.Key)) continue;
                 var divine = _sim.Divine;
                 var target = _sim.FindCreature(new EntityId(_followed));
                 switch (char.ToLowerInvariant(key.KeyChar))
@@ -114,10 +120,16 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; _lore = _trade = _kinds = false; break;
-                    case 'l': _lore = !_lore; _help = _trade = _kinds = false; break;
-                    case 't': _trade = !_trade; _help = _lore = _kinds = false; break;
-                    case 'e': _kinds = !_kinds; _help = _lore = _trade = false; break;
+                    case '?': _help = !_help; _lore = _trade = _kinds = _life = false; break;
+                    case 'l': _lore = !_lore; _help = _trade = _kinds = _life = false; break;
+                    case 't': _trade = !_trade; _help = _lore = _kinds = _life = false; break;
+                    case 'e': _kinds = !_kinds; _help = _lore = _trade = _life = false; break;
+                    case 'h':
+                        _life = !_life && HasLife();
+                        _help = _lore = _trade = _kinds = false;
+                        _scroll = 0;
+                        break;
+                    case 'n': _search = ""; break;
                     case 'v': Save(); break;
                     case 'z': Load(); return true;
                     case 'f': FollowNext(c => c.Species.IsSapient); break;
@@ -147,8 +159,44 @@ namespace FantasySim.Cli
             var candidates = _sim.Creatures.All.Where(filter).OrderBy(c => c.Id.Value).ToList();
             if (candidates.Count == 0) { _status = "No one to follow."; return; }
             var next = candidates.FirstOrDefault(c => c.Id.Value > _followed) ?? candidates[0];
-            _followed = next.Id.Value;
-            _status = $"Following {next.FullName}.";
+            Follow(next);
+        }
+
+        private void Follow(Creature c)
+        {
+            _followed = c.Id.Value;
+            _scroll = 0;
+            _status = c.IsAlive ? $"Following {c.FullName}." : $"{c.FullName} is dead. Press h to read their life.";
+        }
+
+        private bool HasPerson() => _sim.FindCreature(new EntityId(_followed))?.Species.IsSapient == true;
+
+        private bool HasLife()
+        {
+            if (HasPerson()) return true;
+            _status = "Follow a person first (f), or find one by name (n).";
+            return false;
+        }
+
+        /// <summary>Takes a key while a name is being typed. The world waits.</summary>
+        private void Type(ConsoleKeyInfo key)
+        {
+            if (key.Key == ConsoleKey.Escape) _search = null;
+            else if (key.Key == ConsoleKey.Backspace) _search = _search!.Length == 0 ? null : _search.Substring(0, _search.Length - 1);
+            else if (key.Key == ConsoleKey.Enter)
+            {
+                var found = _sim.Lives.Find(_search!).FirstOrDefault();
+                if (found != null) Follow(found); else _status = "Nobody by that name.";
+                _search = null;
+            }
+            else if (!char.IsControl(key.KeyChar)) _search += key.KeyChar;
+        }
+
+        private bool Scroll(ConsoleKey key)
+        {
+            int by = key switch { ConsoleKey.UpArrow => -1, ConsoleKey.DownArrow => 1, ConsoleKey.PageUp => -20, ConsoleKey.PageDown => 20, _ => 0 };
+            _scroll = Math.Max(0, _scroll + by);
+            return by != 0;
         }
 
         private GridPoint RandomLand()
@@ -166,9 +214,9 @@ namespace FantasySim.Cli
         {
             var snap = _sim.TakeSnapshot(includeTiles: true);
             var map = _renderer.Render(snap, _followed);
-            var panel = BuildPanel(snap);
             int panelWidth = Math.Max(20, Console.WindowWidth - snap.Width - 2);
             int rows = Math.Min(Console.WindowHeight - 1, Math.Max(snap.Height, 1) + 8);
+            var panel = _search != null ? SearchPanel() : _life ? LifePanel(panelWidth, rows) : BuildPanel(snap);
 
             var sb = new StringBuilder();
             sb.Append("\u001b[H");
@@ -182,6 +230,30 @@ namespace FantasySim.Cli
                 sb.Append("\u001b[K\n");
             }
             Console.Write(sb.ToString());
+        }
+
+        private List<string> SearchPanel()
+        {
+            var p = new List<string> { "Find: " + _search + "_", new string('─', 36) };
+            var found = _sim.Lives.Find(_search!);
+            p.AddRange(found.Take(20).Select(c => $"  {c.FullName}{(c.IsAlive ? $", {(int)c.AgeYears(_sim.Clock)}" : ", dead")}"));
+            if (found.Count > 20) p.Add($"  and {found.Count - 20} more");
+            p.Add(_search == "" ? "Type a part of a name. The dead can be found, too." : found.Count == 0 ? "Nobody by that name." : "Enter picks the first one. Esc goes back.");
+            return p;
+        }
+
+        /// <summary>The whole life of the one who is followed.</summary>
+        private List<string> LifePanel(int width, int rows)
+        {
+            var life = _sim.Lives.Of(new EntityId(_followed));
+            if (life == null) { _life = false; return new List<string>(); }
+            var lines = LifeText.Wrapped(life, width);
+            int room = Math.Max(1, rows - 2);
+            _scroll = Math.Min(_scroll, Math.Max(0, lines.Count - room));
+            var p = lines.Skip(_scroll).Take(room).ToList();
+            p.Add(new string('─', 36));
+            p.Add($"{_sim.Clock}. {(lines.Count <= room ? "" : "Up and down to read on. ")}h closes the book.");
+            return p;
         }
 
         private List<string> BuildPanel(SimulationSnapshot snap)
@@ -222,7 +294,7 @@ namespace FantasySim.Cli
             {
                 var c = snap.Creatures.FirstOrDefault(x => x.Id == _followed);
                 if (c != null) AddCreature(p, c, snap);
-                else p.Add(_followed == 0 ? "No one followed." : "The one you followed is gone.");
+                else p.Add(_followed == 0 ? "No one followed." : HasPerson() ? "The one you followed is gone. Press h to read their life." : "The one you followed is gone.");
             }
 
             p.Add(new string('─', 36));

@@ -1,0 +1,47 @@
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+
+namespace FantasySim.Simulation.History
+{
+    /// <summary>Everything that is known about one person, from the first day to what came after the last.</summary>
+    public sealed class LifeStory
+    {
+        public EntityId Id { get; }
+        public string Name { get; }
+        /// <summary>Who this is, in a sentence or two.</summary>
+        public string Summary { get; }
+        /// <summary>Parents, partners and children, one line each.</summary>
+        public IReadOnlyList<string> Family { get; }
+        public IReadOnlyList<LifeChapter> Chapters { get; }
+        /// <summary>How things stand with someone who is still alive. Empty for the dead.</summary>
+        public IReadOnlyList<string> Now { get; }
+
+        internal LifeStory(EntityId id, string name, string summary, IReadOnlyList<string> family, IReadOnlyList<LifeChapter> chapters, IReadOnlyList<string> now)
+        { Id = id; Name = name; Summary = summary; Family = family; Chapters = chapters; Now = now; }
+
+        public IEnumerable<LifeEvent> Events => Chapters.SelectMany(c => c.Events);
+    }
+
+    /// <summary>A part of a life, such as childhood.</summary>
+    public sealed class LifeChapter
+    {
+        public string Title { get; }
+        public IReadOnlyList<LifeEvent> Events { get; }
+        internal LifeChapter(string title, IReadOnlyList<LifeEvent> events) { Title = title; Events = events; }
+    }
+
+    /// <summary>One thing that happened to someone.</summary>
+    public sealed class LifeEvent
+    {
+        public long Tick { get; }
+        /// <summary>For example "Y4 Summer 1".</summary>
+        public string Date { get; }
+        /// <summary>How old they were, or null if they were dead by then.</summary>
+        public int? Age { get; }
+        public string Text { get; }
+        /// <summary>1 = minor, 2 = notable, 3 = legendary.</summary>
+        public int Importance { get; }
+        internal LifeEvent(long tick, string date, int? age, string text, int importance) { Tick = tick; Date = date; Age = age; Text = text; Importance = importance; }
+    }
+}

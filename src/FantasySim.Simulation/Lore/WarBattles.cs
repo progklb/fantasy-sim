@@ -199,11 +199,11 @@ namespace FantasySim.Simulation.Lore
                     : champion != null && !championFell ? Fresh("driven off", $"When the raiders had had enough, {champion.Name} was still standing there", $"The raiders tried the fence, and then the gate, and then the road home", $"{captain.Name} shouted for one more try, and found that they were shouting to themselves")
                     : "The village held, and the raiders went home";
             }
-            Publish("battle", captain, $"{story}. {Toll(battle)}", 3, e.Defender.Center);
+            Publish("battle", captain, $"{story}. {Toll(battle)}", 3, e.Defender.Center, battle);
         }
 
-        private void Publish(string key, Creature? about, string story, int importance, Groundwork.Foundation.GridPoint where)
-            => _sim.Events.Publish(new WarMomentEvent(Now, key, about, story, importance, where));
+        private void Publish(string key, Creature? about, string story, int importance, Groundwork.Foundation.GridPoint where, BattleRecord? battle = null)
+            => _sim.Events.Publish(new WarMomentEvent(Now, key, about, story, importance, where, battle));
 
         /// <summary>Who died, by name if there are few enough to name them all.</summary>
         private string Toll(BattleRecord battle)
