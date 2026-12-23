@@ -105,6 +105,11 @@ better at it, so geography and talent slowly turn villages into specialists (dwa
 Caravans barter one village's plenty for another's. Their feet wear roads into the land, the roads draw robbers, and a
 neighbour's hard winter shows who is a friend.
 
+**Village life.** Every season a village follows whoever stands highest there: `Settlements.Standings` says who that is and why (renown,
+experience, charm, age, custom, or the treasure they carry). `VillageStories` remembers what comes of it: who had to make way and
+resents it, who fed whom in a hungry year and who refused, and who stays away from the feast because of someone else. Villages act on
+it, too. Those who were refused food are less willing to send any, even years later.
+
 **Evolving species.** Newborns inherit their parents' genes, and the land pulls those genes a little: cold favours thick blood,
 hills favour strong backs, years of war favour hot tempers. Where people stay and marry among themselves the changes add up,
 and after a generation or so the village may be a people of its own, such as the Frost Goblins, with a name, stats and a place in
@@ -156,7 +161,9 @@ Players should come away with stories that nobody else has. The magical artifact
 the simulation and in any front end. When you add something that ends up in the chronicle:
 
 1. **Start from something true.** A moment needs a cause that is really there: this rival, that dead child, the killer who still lives
-   next door. The details may be colourful, but the cause is never made up.
+   next door. **Anything a player could act on must be so in the simulation:** if a line says that someone resents the leader, stayed away
+   from the feast or was fed by a neighbour, then their opinion, the list of guests and the larder say so too. Only harmless colour may
+   be made up.
 2. **Name people and say what they are to each other.** "Took it from Disin, their partner" is a story. "An artifact was stolen" is a log.
 3. **Leave something changed.** Someone moves out, forgives, takes revenge or loses the village's trust, so that the next story can
    grow from this one.
@@ -170,7 +177,7 @@ the simulation and in any front end. When you add something that ends up in the 
 9. **One event, one line.** When several systems have something to say about the same event, the chronicle adds it to the line that is
    already there. See "One event, one line" in `Chronicle.cs`.
 
-`EnchantmentMoments.cs` and the `Family*.cs` and `War*.cs` files next to it are the examples to copy. A new kind of story starts from
+`EnchantmentMoments.cs` and the `Family*.cs`, `War*.cs` and `Village*.cs` files next to it are the examples to copy. A new kind of story starts from
 `StoryTeller`, which picks the moments and keeps them rare. Use `LooseEnds` for what should come back later.
 
 ## Using it from code (and Unity)

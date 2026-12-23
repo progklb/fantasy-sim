@@ -65,6 +65,12 @@ namespace FantasySim.Simulation.Lore
         Traitor,
         /// <summary>Who and Other buried their partners after the same war, on different sides.</summary>
         Widows,
+        /// <summary>Who led a village, the <see cref="LooseEnd.Thing"/>, until Other took their place, and has not forgiven it.</summary>
+        Ousted,
+        /// <summary>Who was given food by Other when there was none left.</summary>
+        FedBy,
+        /// <summary>Who asked Other for food when there was none left, and was turned away.</summary>
+        TurnedAway,
     }
 
     public sealed class LooseEnd
@@ -153,6 +159,9 @@ namespace FantasySim.Simulation.Lore
                 LooseEndKind.Lie => $"Has not told {other} how {about} really died",
                 LooseEndKind.Traitor => "Saw the enemy coming, and has told nobody",
                 LooseEndKind.Widows => $"Mourns with {other}, who was on the other side",
+                LooseEndKind.Ousted => $"Has not forgiven {other} for taking their place as the leader of {e.Thing}",
+                LooseEndKind.FedBy => $"Was fed by {other} when there was no food",
+                LooseEndKind.TurnedAway => $"Was turned away by {other} when there was no food",
                 LooseEndKind.Jealous => $"Would like to give {other} back",
                 _ => null,
             };

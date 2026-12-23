@@ -104,7 +104,8 @@ namespace FantasySim.Simulation.Trade
                 if (other == s || other.Population < 8 || other.StoredFood > other.Population * 0.35f || !_sim.Diplomacy.InContact(s, other)) continue;
                 var relation = _sim.Diplomacy.Ledger.Between(s.Id, other.Id);
                 if (relation.Pact == Pact.War) continue;
-                float kindness = leader.Personality.Altruism + 0.3f * s.Culture.Customs.Strength(Custom.Virtue(Virtues.Hospitality)) + relation.Trust * 0.006f;
+                float nature = leader.Personality.Altruism + 0.3f * s.Culture.Customs.Strength(Custom.Virtue(Virtues.Hospitality)) + relation.Trust * 0.006f;
+                float memory = _sim.Villages.Owes(s, other), kindness = nature + memory; // who fed us, and who did not
                 if (kindness > 0.55f)
                 {
                     var crew = Crew(s, 3);
@@ -113,7 +114,7 @@ namespace FantasySim.Simulation.Trade
                     SetOut(s, other, Bargain.Gift(new[] { new Lot(StandardGoods.Food, grain, 1f) }), RouteBetween(s.Id, other.Id), crew, relief: true);
                     return true;
                 }
-                if (kindness < 0.35f && s.StoredFood > s.Population * 3f) _sim.Diplomacy.OnGrainWithheld(other, s);
+                if (kindness < 0.35f && (s.StoredFood > s.Population * 3f || memory < 0f)) _sim.Diplomacy.OnGrainWithheld(other, s);
             }
             return false;
         }

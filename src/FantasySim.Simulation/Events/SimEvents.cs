@@ -122,8 +122,10 @@ namespace FantasySim.Simulation.Events
     {
         public Social.Settlement Settlement { get; }
         public Creature Leader { get; }
-        public LeaderChangedEvent(long tick, Social.Settlement settlement, Creature leader) : base(tick)
-        { Settlement = settlement; Leader = leader; }
+        /// <summary>Whoever led before, dead or alive. Null if this is the first leader.</summary>
+        public Creature? Previous { get; }
+        public LeaderChangedEvent(long tick, Social.Settlement settlement, Creature leader, Creature? previous = null) : base(tick)
+        { Settlement = settlement; Leader = leader; Previous = previous; }
     }
 
     public sealed class ExtinctionEvent : SimEvent

@@ -27,6 +27,8 @@ namespace FantasySim.Simulation.Social
 
         /// <summary>The traditions its people hold in common.</summary>
         public FolkCulture Culture { get; } = new FolkCulture();
+        /// <summary>The feasts that have been held here at least once.</summary>
+        internal HashSet<string> FeastsHeld { get; } = new HashSet<string>();
         /// <summary>The rite planned or under way today, if any.</summary>
         public Gathering? Gathering { get; internal set; }
         /// <summary>What people here would pray for right now, or null if times are good.</summary>

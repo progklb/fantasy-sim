@@ -41,6 +41,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<BirthEvent>(OnBirth);
             bus.Subscribe<CreatureBornEvent>(e => { if (IsRare(e.Child.Species)) Tell(e, $"A {e.Child.Species.Name.ToLowerInvariant()} named {e.Child.Name} was born to {e.Mother.Name}.", 3, e.Child.Position); });
             bus.Subscribe<FamilyMomentEvent>(OnFamilyMoment);
+            bus.Subscribe<VillageMomentEvent>(OnVillageMoment);
             bus.Subscribe<CreatureDiedEvent>(OnDied);
             bus.Subscribe<PartnershipEvent>(OnPartnership);
             bus.Subscribe<CallingEvent>(OnCalling);
@@ -88,9 +89,10 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<SpecialityEvent>(e => Tell(e, $"{e.Settlement.Name} has become known for its {Ware(e.Good)}.", 2, e.Settlement.Center));
             bus.Subscribe<ShortageEvent>(e => Tell(e, $"{Capitalise(e.Good.Name)} {(IsPlural(e.Good) ? "are" : "is")} scarce in {e.Settlement.Name}, and worth {Times(e.Dearness)} the usual price.", 2, e.Settlement.Center));
             bus.Subscribe<VeinExhaustedEvent>(e => Tell(e, $"The miners of {e.Settlement.Name} have dug the last ore out of a vein that fed their forges.", 2, e.Place));
-            bus.Subscribe<CaravanDepartedEvent>(e => Tell(e, e.Caravan.IsRelief
-                ? $"{e.Home.Name} sent food to its hungry neighbours in {e.Host.Name}, with {e.Master.Label} leading the way."
-                : $"{e.Master.Label} left {e.Home.Name} for {e.Host.Name} with a load of {List(e.Caravan.Plan.Exports)}.", e.Caravan.IsRelief ? 2 : 1, e.Home.Center, Led(e.Master), null, e.Host.Name));
+            bus.Subscribe<CaravanDepartedEvent>(e => // food for the hungry is told when it arrives
+            {
+                if (!e.Caravan.IsRelief) Tell(e, $"{e.Master.Label} left {e.Home.Name} for {e.Host.Name} with a load of {List(e.Caravan.Plan.Exports)}.", 1, e.Home.Center, Led(e.Master), null, e.Host.Name);
+            });
             bus.Subscribe<CaravanTradedEvent>(OnTraded);
             bus.Subscribe<CaravanLostEvent>(e => Tell(e, $"The caravan that left {e.Home.Name}{(e.Host == null ? "" : " for " + e.Host.Name)} never came home.", 3, e.Home.Center, Were(e.Caravan.Members, "was with it")));
             bus.Subscribe<RoadEvent>(OnRoad);
@@ -179,6 +181,14 @@ namespace FantasySim.Simulation.History
             var wedding = JustTold(e.Tick, x => x.Topic == "Partnership" && x.Involves(e.Person.Id) && x.People.Take(2).All(p => _sim.FindCreature(p.Who) is Creature c && Casting.IsMentioned(story, c)));
             if (wedding != null) Retell(wedding, story, e.Importance);
             else Tell(e, story, e.Importance, e.Location, e.Person);
+        }
+
+        private void OnVillageMoment(VillageMomentEvent e)
+        {
+            string story = Capitalise(e.Story) + ".", village = e.Village.Name;
+            var line = e.Topic == null ? null : JustTold(e.Tick, x => x.Topic == e.Topic && (x.Place == village || x.Place == null && (Casting.IsNamedIn(x.Text, village) || x.Involves(e.Person.Id))));
+            if (line != null) Retell(line, e.IsAddition ? $"{line.Text} {story}" : story, e.Importance);
+            else if (e.Topic != "LeaderChanged") Tell(e, story, e.Importance, e.Village.Center, e.Person); // else it has been told how that came about
         }
 
         private void OnPartnership(PartnershipEvent e)
@@ -372,7 +382,9 @@ namespace FantasySim.Simulation.History
             var village = _sim.Settlements?.Get(s.SettlementId);
             if (s.Kind == StructureKind.Farm || e.Cause == "decay" && village == null) return; // nobody was there to see it
             string where = village == null ? "" : " in " + village.Name;
-            Note(e.Tick, e.Cause == "decay" ? $"A {s.Spec.Name}{where} had not been mended for years, and fell down." : $"A {s.Spec.Name}{where} was destroyed ({e.Cause}).", 1, s.Position);
+            var namesake = _sim.Villages?.NamesakeOf(s.Id);
+            if (namesake != null) Note(e.Tick, $"The {s.Spec.Name}{where} that was named after {namesake.Label} {(e.Cause == "decay" ? "had not been mended for years, and fell down" : $"was destroyed ({e.Cause})")}.", 2, s.Position);
+            else Note(e.Tick, e.Cause == "decay" ? $"A {s.Spec.Name}{where} had not been mended for years, and fell down." : $"A {s.Spec.Name}{where} was destroyed ({e.Cause}).", 1, s.Position);
         }
 
         /// <summary>It is a scandal the first time. After that people know what to expect of someone.</summary>
@@ -394,7 +406,7 @@ namespace FantasySim.Simulation.History
         {
             var k = e.Structure.Kind;
             if (k == StructureKind.Hut || k == StructureKind.Farm || k == StructureKind.Campfire) return;
-            Tell(e, $"{e.Builder.Label} completed a {e.Structure.Spec.Name}{InPlace(e.Builder)}.", 2, e.Structure.Position, e.Builder);
+            Tell(e, $"{e.Builder.Label} built a {e.Structure.Spec.Name}{InPlace(e.Builder)}.", 1, e.Structure.Position, new[] { new ChronicleRole(e.Builder.Id) }, null, _sim.Settlements.Get(e.Builder.SettlementId)?.Name);
         }
 
         private void OnTradition(TraditionEvent e)
@@ -427,7 +439,7 @@ namespace FantasySim.Simulation.History
         private void OnTraded(CaravanTradedEvent e)
         {
             string home = e.Home.Name, host = e.Host.Name, given = List(e.Given), got = List(e.Received);
-            if (e.Caravan.IsRelief) Tell(e, $"Food from {home} reached {host} in its hour of need. It will not be forgotten there.", 3, e.Host.Center, Were(e.Caravan.Members, "helped to bring it"));
+            if (e.Caravan.IsRelief) Tell(e, $"{e.Master.Label} brought food from {home} to {host}, where people were starving.", 2, e.Host.Center, Led(e.Master).Concat(Were(e.Caravan.Members.Where(id => id != e.Master.Id), "helped to bring it")), null, host);
             else if (e.ShortChanged) Tell(e, $"Traders from {home} brought {given} to {host} and were sent away with {(e.Received.Count == 0 ? "nothing" : "far less than it was worth")}.", 2, e.Host.Center, Were(e.Caravan.Members, "was one of them"));
             else if (e.IsFirst) Tell(e, $"The first caravan from {home} came to {host}, led by {e.Master.Label}. It swapped {given} for {got}.", 3, e.Host.Center, Led(e.Master), null, host);
             else Tell(e, $"{e.Master.Label} of {home} swapped {given} for {got} in {host}.", 1, e.Host.Center, Led(e.Master), null, host);
@@ -471,12 +483,18 @@ namespace FantasySim.Simulation.History
             return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
         }
 
+        /// <summary>An ordinary feast is only news the first time. What happened at one is told by <see cref="VillageStories"/>.</summary>
         private void OnRite(RiteHeldEvent e)
-            => Tell(e, Capitalise($"{NumberWords.Of(e.Gathering.Attendance)} people of {e.Settlement.Name} gathered for the {e.Gathering.Rite.Subject}."), 1, e.Settlement.Center);
+        {
+            if (!e.Gathering.IsFirst) return;
+            string village = e.Settlement.Name, first = $"{village} held its first {e.Gathering.Rite.Subject}";
+            Tell(e, $"{first}. {Capitalise(NumberWords.Of(e.Gathering.Attendance))} people came.", 1, e.Settlement.Center, Enumerable.Empty<ChronicleRole>(), null, village);
+        }
 
         private void OnPrayer(PrayerEvent e)
         {
             string wish = Prayer.Describe(e.Prayer.Kind), place = e.Settlement.Name;
+            if (e.Outcome == PrayerOutcome.Asked && _entries.Any(x => e.Tick - x.Tick < 2 * _sim.Clock.TicksPerYear && x.Text == $"The people of {place} are praying for {wish}.")) return;
             switch (e.Outcome)
             {
                 case PrayerOutcome.Asked: Tell(e, $"The people of {place} are praying for {wish}.", 2, e.Settlement.Center); break;

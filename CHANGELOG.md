@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.14.0 (2026-12-23)
+
+Village life is told as stories now, and what they say about people is true in the simulation. The same seeds give different worlds.
+Older saves still load.
+
+- **Leaders are chosen for a reason,** and the chronicle says which: a troll they slew, a crown they carry, the calling people honour.
+  `Settlements.Standings` has the whole list with the reasons.
+- **Those who had to make way remember it.** Someone proud resents the new leader, talks people out of trusting them, stays away from
+  their feasts, moves out, wins the place back, or comes at night with a knife. Someone kind is the first to congratulate them.
+- **Villages remember who fed them and who refused.** They send food more readily to those who once helped, and turn down those who
+  did not. Attacking a village that fed yours costs a leader respect.
+- **Hungry neighbours** are fed or turned away, the food really changes hands, and both are paid back later. A leader with a full larder
+  in a starving village is found out.
+- **Feasts bring people together.** Enemies make peace or come to blows, a killer is forgiven or sent home on the day of the dead, the
+  lonely are asked to join in, and the trial of youth has a winner.
+- **Buildings:** the first of its kind in a village is news, and some are named after the dead.
+- **What is between people** shows up under "Unfinished" when you follow someone, with these new grudges and debts.
+- Food for a starving village is told once, when it arrives. Ordinary feasts are only news the first time, and prayers less often.
+- For writers: anything a player could act on must be so in the simulation. See README, "How stories are told".
+
 ## 0.13.0 (2026-12-23)
 
 The chronicle is clearer: less repetition, plainer endings, and names that belong to one monster only. The same seeds give different

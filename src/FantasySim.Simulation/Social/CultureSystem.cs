@@ -26,6 +26,8 @@ namespace FantasySim.Simulation.Social
         public long EndsAt { get; }
         internal HashSet<EntityId> Attendees { get; } = new HashSet<EntityId>();
         public int Attendance => Attendees.Count;
+        /// <summary>True if the village had never held this feast before.</summary>
+        public bool IsFirst { get; internal set; }
 
         internal Gathering(Custom rite, long starts, long ends) { Rite = rite; StartsAt = starts; EndsAt = ends; }
         public bool IsOn(long tick) => tick >= StartsAt && tick < EndsAt;
@@ -318,7 +320,7 @@ namespace FantasySim.Simulation.Social
         private void Conclude(Settlement s, Gathering g)
         {
             s.Gathering = null;
-            if (g.Attendance >= 3) { _sim.Events.Publish(new RiteHeldEvent(_sim.Clock.Tick, s, g)); return; }
+            if (g.Attendance >= 3) { g.IsFirst = s.FeastsHeld.Add(g.Rite.Subject); _sim.Events.Publish(new RiteHeldEvent(_sim.Clock.Tick, s, g)); return; }
             foreach (var c in Residents(s)) c.Customs.Adjust(g.Rite, -0.1f); // nobody came
         }
 

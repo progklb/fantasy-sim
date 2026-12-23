@@ -1,0 +1,140 @@
+using System;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+using FantasySim.Stats;
+using Groundwork.Dice;
+
+namespace FantasySim.Simulation.Lore
+{
+    /// <summary>Who leads and why, and what becomes of those who had to make way.</summary>
+    public sealed partial class VillageStories
+    {
+        private void OnLeader(LeaderChangedEvent e)
+        {
+            var village = e.Settlement;
+            var (now, before) = (e.Leader, e.Previous);
+            long since = _leadsSince.TryGetValue(village.Id, out long t) ? t : village.FoundedTick;
+            _leadsSince[village.Id] = Now;
+            if (before == null)
+            {
+                _told.Add($"leader:{village.Id}:{now.Id.Value}:"); // the first leader, who may well come back
+                return;
+            }
+
+            var back = Ends.Find(LooseEndKind.Ousted, now);
+            bool isBack = back != null && back.Other == before.Id && back.Thing == village.Name;
+            Ends.RemoveAll(l => l.Kind == LooseEndKind.Ousted && l.Thing == village.Name && (l.Who == now.Id || l.Other == before.Id));
+
+            bool isThere = before.IsAlive && before.SettlementId == village.Id;
+            string term = $"leader:{village.Id}:{now.Id.Value}:";
+            string again = _told.Any(t => t.StartsWith(term, StringComparison.Ordinal)) ? " again" : "";
+            bool isNews = _told.Add($"leader:{village.Id}:{now.Id.Value}:{before.Id.Value}");
+            bool isProud = isThere && before.Relationships.Opinion(now.Id) < 50f && !Disposition.IsKin(before, now) && (before.Personality.Aggression + 1f - before.Personality.Altruism > 1.05f || before.Relationships.Opinion(now.Id) < -20f);
+            if (isProud)
+            {
+                Ends.Add(LooseEndKind.Ousted, before, now, null, Now).Thing = village.Name;
+                Set(before, now, Math.Min(-25f, before.Relationships.Opinion(now.Id) - 45f));
+            }
+            bool isUsurper = !before.IsAlive && before.KilledBy == now.Id && Now - before.DeathTick < 3 * Day;
+            if (!isNews && !isBack && !isUsurper) return;
+
+            string why = Why(village, now, isThere ? before : null);
+            string story;
+            if (isBack) story = $"{now.Label} leads {village.Name} again, {Span(Now - back!.Since)} after {before.Label} took their place";
+            else if (!before.IsAlive && Now - before.DeathTick < 3 * Day)
+                story = Disposition.IsKin(now, before) ? $"After the death of {before.Label}, their {Kinship.WordFor(before, now)}, {now.Label} became the leader of {village.Name}{again}"
+                    : isUsurper ? $"The people of {village.Name} chose {now.Label}, who had killed {before.Label}, as their leader{again}"
+                    : $"After the death of {before.Label}, the people of {village.Name} chose {now.Label} as their leader{again}{why}";
+            else story = $"The people of {village.Name} chose {now.Label} as their leader{again}{why}";
+            if (isThere)
+            {
+                string led = Now - since >= Day * 7 && !isBack ? $", who had led them for {Span(Now - since)}," : "";
+                if (isProud) story += $". {before.Label}{led} has not forgiven {now.Name} for it";
+                else if (before.Personality.Altruism > 0.6f && !Disposition.IsKin(before, now))
+                {
+                    before.Relationships.Adjust(now.Id, 25f, Now);
+                    now.Relationships.Adjust(before.Id, 35f, Now);
+                    story += $". {before.Label}{led} was the first to congratulate them";
+                }
+                else if (led != "") story += $". Until then they had been led by {before.Label}";
+            }
+            Publish("chosen", village, now, story, isProud || isBack || isUsurper ? 3 : 2, "LeaderChanged");
+        }
+
+        /// <summary>For example ", because nobody there is better known". Empty if there is no good reason to give.</summary>
+        private string Why(Settlement village, Creature now, Creature? before)
+        {
+            var standing = _sim.Settlements.StandingOf(village, now);
+            var other = before != null ? _sim.Settlements.StandingOf(village, before) : _sim.Settlements.Standings(village).Where(s => s.Who != now).Select(s => (Standing?)s).FirstOrDefault();
+            string calling = now.Calling.ToString().ToLowerInvariant();
+            return standing.ReasonOver(other) switch
+            {
+                StandingReason.Renown when DeedOf(now) is string deed => $", because they {deed}",
+                StandingReason.Renown when _sim.Settlements.Standings(village).All(s => s.Renown <= standing.Renown) => Fresh("known", ", because nobody there is better known", ", because everyone there knows their name", ""),
+                StandingReason.Treasure => $", because of {now.Treasure!.Name}, the {now.Treasure.Kind.ToString().ToLowerInvariant()} they carry",
+                StandingReason.Custom => $", because people there honour the {calling} above all others",
+                StandingReason.Charm => Fresh("charm", ", because people like to listen to them", ", because they get on with everyone", ", because they know how to talk to people"),
+                StandingReason.Experience when now.Calling > Calling.Commoner && before?.Calling == now.Calling => $", because they are the better {calling} of the two",
+                StandingReason.Experience when now.Calling > Calling.Commoner => $", because they are a better {calling} than {(before == null ? "anyone else" : before.Name + " is a " + before.Calling.ToString().ToLowerInvariant())}",
+                StandingReason.Age => ", because of their age",
+                _ => "",
+            };
+        }
+
+        /// <summary>The fight they are best known for, as it really happened, or null.</summary>
+        private string? DeedOf(Creature c)
+            => _sim.Tales.Book.Tales.Where(t => t.HeroId == c.Id && t.TrueCount > 0).OrderByDescending(t => t.Fame).ThenBy(t => t.Id).FirstOrDefault()?.TruePhrase;
+
+        private void AboutTheLeader(Moments m, Creature c, Settlement village)
+        {
+            var end = Ends.Find(LooseEndKind.Ousted, c);
+            var leader = LeaderOf(village);
+            if (end == null || leader == null || end.Other != leader.Id || end.Thing != village.Name || Now - end.Since < 3 * Day) return;
+            var p = c.Personality;
+            string lost = $"who led {village.Name} until {leader.Label} took their place {Span(Now - end.Since)} ago";
+
+            m.Add("undermined", 4f * (1f - p.Altruism), () =>
+            {
+                leader.Renown = Math.Max(0f, leader.Renown - 6f);
+                VillageThinks(village, leader, -8f);
+                Say("undermined", c, $"{c.Label}, {lost}, " + Fresh("undermined", $"goes from door to door and says that {leader.Name} is not fit to lead. People have begun to listen",
+                    $"has been telling people about every mistake that {leader.Name} makes. {leader.Name} is not as well liked as before", $"asked {leader.Name} in front of everyone what they had done for the village so far. Nobody spoke up for {leader.Name}"));
+            });
+            if (Now - end.Since > Year / 2) m.Add("asked for advice", 5f * leader.Personality.Altruism, () =>
+            {
+                Ends.Remove(end);
+                Set(c, leader, 25f);
+                leader.Relationships.Adjust(c.Id, 30f, Now);
+                Say("asked for advice", leader, $"{leader.Label} went to {c.Label}, {(Now - end.Since < Year ? "who used to lead" : $"who had led {village.Name} before them")}, and asked for advice. The two are on good terms again");
+            });
+            if (_sim.Settlements.RefugeFor(c, village) is Settlement away)
+            {
+                m.Add("would not be led", 2f * p.Bravery, () =>
+                {
+                    Ends.Remove(end);
+                    Say("would not be led", c, $"{c.Label}, {lost}, has had enough of it, and left to live in {away.Name}", 3);
+                    _sim.Settlements.Resettle(c, away);
+                });
+            }
+            if (p.Aggression > 0.6f && p.Altruism < 0.45f && Now - end.Since > Year / 4 && leader.Position.StepsTo(c.Position) <= 20) m.Add("knife", 2.5f * p.Aggression, () =>
+            {
+                if (Checks.Opposed(_rng, c.Skills.Bonus(Skill.Stealth, c.Abilities) + c.AttackBonus, leader.Abilities.Modifier(Ability.Wisdom) + leader.AttackBonus))
+                {
+                    Ends.Remove(end);
+                    _sim.Kill(leader, "slain by " + c.Label, c);
+                    Publish("usurper", village, c, $"{c.Name} had led {village.Name} until {leader.Name} took their place {Span(Now - end.Since)} ago", 3, "CreatureDied", isAddition: true);
+                    return;
+                }
+                c.Renown = 0f;
+                VillageThinks(village, c, -40f);
+                leader.Relationships.Adjust(c.Id, -100f, Now);
+                var exile = _sim.Settlements.RefugeFor(c, village);
+                Say("knife", c, $"{c.Label}, {lost}, came to the house of {leader.Name} at night with a knife, and was caught. " + (exile == null ? $"Nobody in {village.Name} trusts them now" : $"The village sent them away, and they live in {exile.Name} now"), 3);
+                if (exile != null) { Ends.Remove(end); _sim.Settlements.Resettle(c, exile); }
+            });
+        }
+    }
+}

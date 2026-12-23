@@ -196,28 +196,26 @@ namespace FantasySim.Simulation.Social
             return _sim.World.Map.FindNearest(middle, Radius, t => t.IsPassable && !t.IsWater)?.Position ?? middle;
         }
 
+        /// <summary>What the people of a village think of one of them, and what for.</summary>
+        public Standing StandingOf(Settlement s, Creature c)
+            => new Standing(c, c.Renown, c.Level * 2f, c.Abilities.Modifier(Ability.Charisma) * 3f, c.AgeYears(_sim.Clock) * 0.05f, CultureSystem.Esteem(s, c), c.Treasure?.Majesty ?? 0f,
+                c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear ? 15f : 0f);
+
+        /// <summary>Everyone who could lead the village, whoever would be chosen today first.</summary>
+        public IReadOnlyList<Standing> Standings(Settlement s)
+            => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.IsAdult(_sim.Clock)).Select(c => StandingOf(s, c)).OrderByDescending(x => x.Total).ToList();
+
         /// <summary>Whoever the people would choose today, or null if there is nobody.</summary>
-        internal Creature? BestLeader(Settlement s)
-        {
-            Creature? best = null; float bestScore = float.MinValue;
-            foreach (var c in _sim.Creatures.All)
-            {
-                if (c.SettlementId != s.Id || !c.IsAdult(_sim.Clock)) continue;
-                float score = c.Renown + c.Level * 2f + c.Abilities.Modifier(Ability.Charisma) * 3f + c.AgeYears(_sim.Clock) * 0.05f
-                    + CultureSystem.Esteem(s, c) + (c.Treasure?.Majesty ?? 0f);
-                if (c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear) score -= 15f;
-                if (score > bestScore) { bestScore = score; best = c; }
-            }
-            return best;
-        }
+        internal Creature? BestLeader(Settlement s) => Standings(s).Select(x => x.Who).FirstOrDefault();
 
         internal void ElectLeader(Settlement s)
         {
             var best = BestLeader(s);
             if (best == null || best.Id == s.LeaderId) return;
+            var previous = _sim.FindCreature(s.LeaderId);
             s.LeaderId = best.Id;
             best.Renown += 1f;
-            _sim.Events.Publish(new LeaderChangedEvent(_sim.Clock.Tick, s, best));
+            _sim.Events.Publish(new LeaderChangedEvent(_sim.Clock.Tick, s, best, previous));
         }
 
         /// <summary>Fields owned by a living farmer are tended: replanted, watered and weeded.</summary>

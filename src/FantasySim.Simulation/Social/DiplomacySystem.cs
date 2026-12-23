@@ -99,7 +99,7 @@ namespace FantasySim.Simulation.Social
             if (r.GrievancesOf(hungry.Id).Any(g => g.Reason == "withheld grain")) return;
             r.Wrong(hungry.Id, "withheld grain", 14f, _sim.Clock.Tick);
             _sim.Events.Publish(new QuarrelEvent(_sim.Clock.Tick, hungry, hoarder, "withheld grain",
-                $"{hungry.Name} is starving, and {hoarder.Name} will not share its full larders", hungry.Center));
+                _sim.Villages.Refuse(hungry, hoarder), hungry.Center));
         }
 
         /// <summary>

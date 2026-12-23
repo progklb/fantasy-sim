@@ -28,7 +28,8 @@ namespace FantasySim.Simulation.Behaviours
             if (c.IsInfant) return false;
             _village = c.Sim.Settlements.Get(c.Self.SettlementId);
             var rite = _village?.Gathering;
-            return rite != null && rite.IsOn(c.Now) && _village!.Center.StepsTo(c.Self.Position) <= 20 && c.Self.Customs.Strength(rite.Rite) > 0.15f;
+            return rite != null && rite.IsOn(c.Now) && _village!.Center.StepsTo(c.Self.Position) <= 20 && c.Self.Customs.Strength(rite.Rite) > 0.15f
+                && !c.Sim.Villages.StaysAway(c.Self, _village);
         }
 
         protected override ActionStatus Run(CreatureContext c)

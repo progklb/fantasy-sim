@@ -290,7 +290,7 @@ namespace FantasySim.Simulation.Lore
                 .Take((children.Count + 2) / 3).ToList();
             if (homes.Count == 0) return;
             for (int i = 0; i < children.Count; i++) TakeIn(homes[i % homes.Count], children[i], dead);
-            string many = $"The {NumberWords.Of(children.Count)} children of {dead.Label} had nobody left. ";
+            string many = $"The {NumberWords.Of(children.Count)} children {(children.All(k => dead.Children.Contains(k.Id)) ? "of " + dead.Label : $"whom {dead.Label} was bringing up")} had nobody left. ";
             Say("scattered", children[0], many + (homes.Count == 1 ? $"{homes[0].Label} took them all, because there was nobody else"
                 : Fresh("scattered", $"{homes[0].Label} went from house to house with them, and found room for them all in {NumberWords.Of(homes.Count)} houses",
                     $"They live in {NumberWords.Of(homes.Count)} different houses now[, and every evening they all sit on the roof of {homes[0].Label}, until they are called in]",

@@ -71,6 +71,7 @@ namespace FantasySim.Simulation
         /// <summary>What happens in families, and everything between people that is not over yet.</summary>
         public FamilyStories Families { get; }
         public WarStories Wars { get; }
+        public VillageStories Villages { get; }
         /// <summary>Tells the life of one person.</summary>
         public Biographer Lives { get; }
         /// <summary>The stories people tell.</summary>
@@ -121,6 +122,7 @@ namespace FantasySim.Simulation
             Enchantments = new EnchantmentSystem(this, Rng.Fork(22));
             Wars = new WarStories(this, Rng.Fork(24)); // hears of a death before the family forgets what was left unfinished
             Families = new FamilyStories(this, Rng.Fork(23));
+            Villages = new VillageStories(this, Rng.Fork(25));
             Divine = new DivineInterventions(this);
             Lives = new Biographer(this);
             _lastSeason = Clock.Season;
@@ -293,6 +295,7 @@ namespace FantasySim.Simulation
             Enchantments.DailyUpdate();
             Families.DailyUpdate();
             Wars.DailyUpdate();
+            Villages.DailyUpdate();
             Tales.DailyUpdate();
             Population.DailyUpdate();
             Evolution.DailyUpdate();
