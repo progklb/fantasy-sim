@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0 (2026-12-23)
+
+Tales go further astray, and some treasures are magical. The same seeds now give different worlds. Older saves still load.
+
+- **No more fifty.** Every tale has a limit of its own, up to 50 above the truth, and numbers are told exactly: "forty-one trolls".
+- **More to tell.** The simulation now remembers the scene and the reason of each deed, for example "slew a troll while badly
+  wounded, to avenge Anna". There are tales about founders, robbers, thieves, relief caravans, great ages and mad people too.
+- **The wrong reason.** Tellers can get the reason wrong. A hero whose kindness is told as greed is angry with the teller, and
+  loses renown. When a greedy deed is told as a kind one, those who dislike the hero are sick of hearing it.
+- **Magical artifacts.** Fewer than half of new artifacts are magical, and nobody knows until it shows. They can lengthen life, win
+  a love that ends when they are lost, make someone admired, inspire songs and wonders, or strike harder. Some make people ill, and
+  some do not keep their shape.
+- **Madness.** Three kinds take hold of their bearer's mind: with power, confusion or greed. The mad start wars, kill, or vanish
+  into the wilds, and go after their treasure when they lose it. Sensible leaders burn it, bury it, or send it to an enemy.
+- Artifacts can break.
+- `ArtifactSnapshot` has `Magic`, `MagicEffect` and `IsMagicKnown`, and `CreatureSnapshot` has `Obsession` and `ObsessionId`.
+  In the live view, `l` marks known magic with a star.
+
 ## 0.7.3 (2026-12-23)
 
 Nothing changes in the game. The same seeds give the same worlds, and older saves still load.
