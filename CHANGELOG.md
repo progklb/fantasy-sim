@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 (2026-12-23)
+
+The same seeds give different worlds.
+
+- **Founders are old enough to be parents.** The first people of a world could be only a few years older than their own children. Now
+  they were grown when those were born, and have as many years left to live as before.
+
 ## 0.12.0 (2026-12-23)
 
 You can read one person's whole life now. The same seeds give the same worlds as in 0.11.0. Older saves still load, and have lives in

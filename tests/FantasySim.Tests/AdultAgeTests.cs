@@ -18,6 +18,24 @@ public class AdultAgeTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(42)]
+    public void Founders_WereGrown_WhenTheirChildrenWereBorn(int seed)
+    {
+        var sim = Sim.Create(SimulationConfig.Default(seed));
+        int children = 0;
+        foreach (var parent in sim.Creatures.All.Where(c => c.Species.IsSapient))
+            foreach (var child in parent.Children.Select(id => sim.Creatures.Get(id)!))
+            {
+                children++;
+                Assert.True(child.BirthTick - parent.BirthTick >= (long)(parent.Species.MaturityYears * sim.Clock.TicksPerYear), $"{parent.FullName} was too young to have {child.Name}.");
+                Assert.True(parent.LifespanTicks > sim.Clock.Tick - parent.BirthTick);
+            }
+        Assert.True(children > 0);
+    }
+
+    [Theory]
     [InlineData(3)]
     [InlineData(8)]
     public void NobodyMarriesOrHasChildren_Before18(int seed)

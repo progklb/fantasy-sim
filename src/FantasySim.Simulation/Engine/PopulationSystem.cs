@@ -95,6 +95,8 @@ namespace FantasySim.Simulation.Engine
                     {
                         child.LeaderId = mother.Id;
                         var father = clan.FirstOrDefault(c => c.Id == mother.PartnerId);
+                        BeGrownBefore(mother, child);
+                        if (father != null) BeGrownBefore(father, child);
                         child.MotherId = mother.Id;
                         child.FatherId = father?.Id ?? EntityId.None;
                         mother.Children.Add(child.Id);
@@ -107,6 +109,15 @@ namespace FantasySim.Simulation.Engine
                 FoundingCustoms.Teach(clan, rng);
                 foreach (var c in clan) _sim.Spawn(c);
             }
+        }
+
+        /// <summary>Makes a founder old enough to be the parent of this child, with as many years left to live as before.</summary>
+        private void BeGrownBefore(Creature parent, Creature child)
+        {
+            long missing = parent.BirthTick + (long)(parent.Species.MaturityYears * _sim.Clock.TicksPerYear) - child.BirthTick;
+            if (missing <= 0) return;
+            parent.BirthTick -= missing;
+            parent.LifespanTicks += missing;
         }
 
         private void SeedBeasts(SpeciesDefinition species, int count)
