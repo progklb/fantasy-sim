@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0 (2026-12-23)
+
+Magic now changes people's lives in many more ways. The same seeds give different worlds. Older saves still load.
+
+- **More than 50 new moments for magical artifacts,** each growing out of something that really happened. They come at most once to the
+  same person, and leave something changed.
+  - **Long life:** its bearer can shake off the plague, outlive a child, share their years with a neighbour, or give them all to someone
+    who is dying.
+  - **Love:** it can warm a marriage that has gone cold or take someone who is married. Rivals pine, and the honest confess.
+  - **Glory:** strangers move house to be near its bearer, villages change leaders, and one brave talk can end a war.
+  - **Inspiration:** laments, unkind songs about the leader, painted halls, enemies who laugh together, and pupils who inherit.
+  - **Battle:** it saves its bearer, starts fights by itself, warns of raids, and is fought over in duels.
+  - **Shape-changers** fool thieves, and sometimes become a weapon when war comes.
+  - **Illness:** the wrong person is blamed and driven out, and years later the truth comes too late.
+  - **Madness:** the wise can resist it, family can step in, and the greedy make copies to fool thieves.
+- **Magical things remember.** A new bearer can dream of a murdered one, and see the killer's face.
+- About half of new artifacts are magical now, a little more than before.
+- There is a new event, `MagicMomentEvent`.
+- Things hidden by their owner are no longer described as taken from a grave.
+- The README has a new section, "How stories are told", with the rules that everything in the game should follow.
+
 ## 0.8.0 (2026-12-23)
 
 Tales go further astray, and some treasures are magical. The same seeds now give different worlds. Older saves still load.
