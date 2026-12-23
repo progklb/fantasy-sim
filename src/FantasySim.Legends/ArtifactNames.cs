@@ -1,30 +1,33 @@
 using System;
 using Groundwork.Foundation;
+using Groundwork.Names;
 
 namespace FantasySim.Legends
 {
     /// <summary>Invents names for artifacts, from the deed that made them famous where there was one.</summary>
     public static class ArtifactNames
     {
-        private static readonly string[] First =
-            { "Ash", "Bramble", "Dusk", "Ember", "Gale", "Grief", "Hearth", "Hollow", "Oath", "Raven", "River", "Salt", "Thorn", "Winter", "Cinder", "Mourn" };
-        private static readonly string[] BladeEnd = { "bite", "edge", "fang", "kiss", "tongue", "whisper", "render", "gleam", "thirst" };
-        private static readonly string[] SlayerEnd = { "bite", "render", "sorrow", "bane", "splitter", "woe" };
-        private static readonly string[] Quality = { "Pale", "Weeping", "Burning", "Silent", "Crooked", "Laughing", "Hollow", "Moonlit", "Red", "Patient", "Sleepless", "Oaken" };
+        private static readonly Grammar Names = new Grammar()
+            .Add("slayer", "{Foe}{slayerEnd}")
+            .Add("battle", "the Woe of {enemy}", "the Sorrow of {enemy}", "the Reckoning of {enemy}", "the Bane of {enemy}", "the Lesson of {enemy}")
+            .Add("weapon", "{first}{weaponEnd}")
+            .Add("work", "the {quality} {kind}")
+            .Add("first", "Ash", "Bramble", "Dusk", "Ember", "Gale", "Grief", "Hearth", "Hollow", "Oath", "Raven", "River", "Salt", "Thorn", "Winter", "Cinder", "Mourn")
+            .Add("weaponEnd", "bite", "edge", "fang", "kiss", "tongue", "whisper", "render", "gleam", "thirst")
+            .Add("slayerEnd", "bite", "render", "sorrow", "bane", "splitter", "woe")
+            .Add("quality", "Pale", "Weeping", "Burning", "Silent", "Crooked", "Laughing", "Hollow", "Moonlit", "Red", "Patient", "Sleepless", "Oaken");
 
         /// <summary>A name for a weapon proven against some kind of foe, e.g. "Trollsorrow".</summary>
         public static string ForSlayer(string foe, Rng rng, Func<string, bool> taken)
-            => Unique(() => Capital(foe) + rng.Pick(SlayerEnd), taken);
+            => Unique(() => Names.Invent(rng, "slayer", ("foe", foe)), taken);
 
         /// <summary>A name for a weapon proven in battle, e.g. "the Woe of Ravenglen".</summary>
         public static string ForBattle(string enemy, Rng rng, Func<string, bool> taken)
-            => Unique(() => $"the {rng.Pick(new[] { "Woe", "Sorrow", "Reckoning", "Bane", "Lesson" })} of {enemy}", taken);
+            => Unique(() => Names.Invent(rng, "battle", ("enemy", enemy)), taken);
 
         /// <summary>A name for a new-made thing.</summary>
         public static string ForWork(ArtifactKind kind, Rng rng, Func<string, bool> taken)
-            => Unique(() => kind <= ArtifactKind.Bow ? rng.Pick(First) + rng.Pick(BladeEnd) : $"the {rng.Pick(Quality)} {kind}", taken);
-
-        private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+            => Unique(() => Names.Invent(rng, kind <= ArtifactKind.Bow ? "weapon" : "work", ("kind", kind.ToString())), taken);
 
         private static string Unique(Func<string> invent, Func<string, bool> taken)
         {

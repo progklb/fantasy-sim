@@ -16,6 +16,7 @@ using Groundwork.Dice;
 using Groundwork.Events;
 using Groundwork.Foundation;
 using Groundwork.Genetics;
+using Groundwork.Names;
 using Groundwork.Needs;
 using Groundwork.Pathfinding;
 using Groundwork.Saves;
@@ -38,7 +39,7 @@ namespace FantasySim.Simulation.Saving
         private static readonly Lazy<GraphSettings> Settings = new Lazy<GraphSettings>(() => new GraphSettings(new[]
         {
             typeof(Simulation), typeof(SimClock), typeof(Rng), typeof(AbilityScores), typeof(DiceRoll), typeof(StandardNeeds), typeof(UtilityBrain<>), typeof(Genome), typeof(SpellDefinition), typeof(FolkCulture),
-            typeof(GameWorld), typeof(GridPathfinder), typeof(EventBus), typeof(NeedSet), typeof(DiplomaticLedger), typeof(Tale), typeof(Market), typeof(FamilyTree)
+            typeof(GameWorld), typeof(GridPathfinder), typeof(EventBus), typeof(NameBook), typeof(NeedSet), typeof(DiplomaticLedger), typeof(Tale), typeof(Market), typeof(FamilyTree)
         }.Select(t => t.Assembly).ToArray())
             // These moved to Groundwork in 0.7.1.
             .Renamed("FantasySim.Core.Rng", "Groundwork.Foundation.Rng")

@@ -9,6 +9,7 @@ using FantasySim.Stats;
 using FantasySim.World.Flora;
 using FantasySim.World.Structures;
 using Groundwork.Foundation;
+using Groundwork.Names;
 
 namespace FantasySim.Simulation.Social
 {
@@ -19,16 +20,7 @@ namespace FantasySim.Simulation.Social
     public sealed class SettlementSystem
     {
         internal const int Radius = 8;
-        private readonly HashSet<string> _usedNames = new HashSet<string>();
-
-        private string UniqueName()
-        {
-            string name = _sim.Factory.Names.PlaceName(_sim.Rng);
-            for (int i = 0; i < 20 && _usedNames.Contains(name); i++) name = _sim.Factory.Names.PlaceName(_sim.Rng);
-            if (_usedNames.Contains(name)) name = "New " + name;
-            _usedNames.Add(name);
-            return name;
-        }
+        private readonly NameBook _names = new NameBook();
 
         private readonly Simulation _sim;
         private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
@@ -69,7 +61,7 @@ namespace FantasySim.Simulation.Social
 
             var all = neighbours.Append(s).ToList();
             var center = MiddleOf(all);
-            var settlement = new Settlement(_nextId++, UniqueName(), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
+            var settlement = new Settlement(_nextId++, _names.Take(() => WorldNames.PlaceName(_sim.Rng)), _sim.Clock.Tick, builder.Species.Id, center, builder.Id);
             _settlements[settlement.Id] = settlement;
             foreach (var x in all) Attach(settlement, x);
             Recount(settlement);
@@ -80,7 +72,7 @@ namespace FantasySim.Simulation.Social
         /// <summary>Founds a daughter village at a chosen site. Its people travel there and build it themselves.</summary>
         internal Settlement FoundColony(Settlement parent, GridPoint site, Creature founder)
         {
-            var colony = new Settlement(_nextId++, UniqueName(), _sim.Clock.Tick, founder.Species.Id, site, founder.Id, parent.Id);
+            var colony = new Settlement(_nextId++, _names.Take(() => WorldNames.PlaceName(_sim.Rng)), _sim.Clock.Tick, founder.Species.Id, site, founder.Id, parent.Id);
             _settlements[colony.Id] = colony;
             return colony;
         }

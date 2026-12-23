@@ -125,7 +125,7 @@ namespace FantasySim.Simulation.Social
                 var child = _sim.Factory.CreateOffspring(mother, p, species, mother.Position, genome => _sim.Evolution.ShapeNewborn(genome, species, mother));
                 _sim.Evolution.RecordBirthplace(child, mother);
                 if (species.IsSapient)
-                    child.FamilyName = father?.FamilyName ?? mother.FamilyName ?? _sim.Factory.Names.FamilyName(species.Root.Id, _sim.Rng);
+                    child.FamilyName = father?.FamilyName ?? mother.FamilyName ?? WorldNames.FamilyName(species.Root.Id, _sim.Rng);
                 child.HomeId = mother.HomeId;
                 child.SettlementId = mother.SettlementId;
                 child.LeaderId = species.Social == SocialStyle.Pack ? (mother.LeaderId.IsNone ? mother.Id : mother.LeaderId) : mother.Id;

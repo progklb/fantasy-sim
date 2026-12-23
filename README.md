@@ -55,6 +55,7 @@ Groundwork.Needs      Need definitions, decay, urgency curves, harm when critica
 Groundwork.Dice       Dice notation, 4d6-drop-lowest, d20 checks
 Groundwork.Events     The event bus
 Groundwork.Pathfinding A* over the tile map
+Groundwork.Names      Names from rules, and a book of the ones already taken
 ```
 
 The utility AI is generic over a context type, so the same brain drives a goblin here or a shopkeeper in another game.

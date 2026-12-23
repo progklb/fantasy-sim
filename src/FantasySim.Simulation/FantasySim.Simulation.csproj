@@ -17,6 +17,7 @@
     <ProjectReference Include="../FantasySim.Economy/FantasySim.Economy.csproj" />
     <ProjectReference Include="../FantasySim.Evolution/FantasySim.Evolution.csproj" />
     <ProjectReference Include="../FantasySim.Legends/FantasySim.Legends.csproj" />
+    <ProjectReference Include="../../shared/groundwork/src/Core/Names/Groundwork.Names.csproj" />
     <ProjectReference Include="../../shared/groundwork/src/Core/Saves/Groundwork.Saves.csproj" />
   </ItemGroup>
 </Project>

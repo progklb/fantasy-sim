@@ -51,6 +51,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Groundwork.Events", "shared
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Groundwork.Pathfinding", "shared\groundwork\src\Core\Pathfinding\Groundwork.Pathfinding.csproj", "{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Groundwork.Names", "shared\groundwork\src\Core\Names\Groundwork.Names.csproj", "{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -141,9 +143,13 @@ Global
 		{FEDE4ADD-7D86-41AB-8A93-5517EEED0669}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FEDE4ADD-7D86-41AB-8A93-5517EEED0669}.Release|Any CPU.Build.0 = Release|Any CPU
 		{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C0210196-2ACD-4340-BD6F-C84EF4AD17EF} = {8DF41958-A4F4-492F-A50A-FC24E0DCC476}
@@ -167,5 +173,6 @@ Global
 		{477B4A9F-D7CA-4207-B5C9-52513DC991AD} = {07EE7003-D8A5-44E6-9855-F598C0AD989D}
 		{FEDE4ADD-7D86-41AB-8A93-5517EEED0669} = {07EE7003-D8A5-44E6-9855-F598C0AD989D}
 		{61BC8686-DF5F-4936-B027-2AE4E3EDDC4F} = {07EE7003-D8A5-44E6-9855-F598C0AD989D}
+		{3F0B6C1E-7A5D-4E0B-9C62-5D1A84E7B2F6} = {07EE7003-D8A5-44E6-9855-F598C0AD989D}
 	EndGlobalSection
 EndGlobal

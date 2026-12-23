@@ -8,6 +8,7 @@ using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.World.Map;
 using Groundwork.Foundation;
+using Groundwork.Names;
 
 namespace FantasySim.Simulation.Trade
 {
@@ -52,7 +53,7 @@ namespace FantasySim.Simulation.Trade
         private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly List<Gang> _gangs = new List<Gang>();
-        private readonly HashSet<string> _usedNames = new HashSet<string>();
+        private readonly NameBook _names = new NameBook();
         private int _nextId = 1;
 
         public IReadOnlyList<Gang> Gangs => _gangs;
@@ -103,7 +104,7 @@ namespace FantasySim.Simulation.Trade
             if (gang.Count < SmallestGang) return;
 
             int origin = gang.GroupBy(c => c.SettlementId).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
-            var g = new Gang(_nextId++, ChooseName(leader), route, origin, hideout.Value, leader.Id, _sim.Clock.Tick);
+            var g = new Gang(_nextId++, _names.Take(() => GangNames.Invent(_rng, "gang")), route, origin, hideout.Value, leader.Id, _sim.Clock.Tick);
             foreach (var c in gang)
             {
                 g.MemberIds.Add(c.Id);
@@ -151,18 +152,9 @@ namespace FantasySim.Simulation.Trade
             return best?.Position;
         }
 
-        private static readonly string[] Colours = { "Black", "Grey", "Red", "Ragged", "Silent", "Crooked", "Hollow", "Ash" };
-        private static readonly string[] Things = { "Hoods", "Knives", "Crows", "Lanterns", "Hands", "Boots", "Foxes", "Cloaks" };
-
-        private string ChooseName(Creature leader)
-        {
-            for (int i = 0; i < 12; i++)
-            {
-                string name = $"the {_rng.Pick(Colours)} {_rng.Pick(Things)}";
-                if (_usedNames.Add(name)) return name;
-            }
-            return leader.Name + "'s gang";
-        }
+        private static readonly Grammar GangNames = new Grammar().Add("gang", "the {colour} {thing}")
+            .Add("colour", "Black", "Grey", "Red", "Ragged", "Silent", "Crooked", "Hollow", "Ash")
+            .Add("thing", "Hoods", "Knives", "Crows", "Lanterns", "Hands", "Boots", "Foxes", "Cloaks");
 
         // ---------------- Living as outlaws ----------------
 

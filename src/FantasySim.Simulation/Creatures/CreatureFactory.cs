@@ -19,7 +19,6 @@ namespace FantasySim.Simulation.Creatures
         private readonly IdGenerator _ids;
         private readonly Rng _rng;
         private readonly SimClock _clock;
-        public NameGenerator Names { get; } = new NameGenerator();
         public MutationSettings Mutation { get; set; } = MutationSettings.Default;
 
         public CreatureFactory(IdGenerator ids, Rng rng, SimClock clock)
@@ -48,7 +47,7 @@ namespace FantasySim.Simulation.Creatures
             var c = Build(species, sex, genome, position, birth, EntityId.None, EntityId.None, 0);
             if (species.IsSapient)
             {
-                c.FamilyName = familyName ?? Names.FamilyName(species.Root.Id, _rng);
+                c.FamilyName = familyName ?? WorldNames.FamilyName(species.Root.Id, _rng);
                 c.Belief.Set(_rng.Range(0.05f, 0.3f), _rng.Gaussian(0.1f, 0.15f));
             }
             return c;
@@ -76,7 +75,7 @@ namespace FantasySim.Simulation.Creatures
             EntityId mother, EntityId father, int generation)
         {
             var abilities = AbilitiesFromGenome(species, genome);
-            string name = Names.FirstName(species.Root.Id, sex, _rng);
+            string name = WorldNames.FirstName(species.Root.Id, sex, _rng);
             var c = new Creature(_ids.Next(), name, species, sex, genome, abilities, position, birthTick, mother, father, generation);
 
             float longevity = 0.75f + genome.Get(GeneKeys.Longevity) * 0.5f;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3 (2026-12-23)
+
+Nothing changes in the game. The same seeds give the same worlds, and older saves still load.
+
+- The names of people, places, gangs, cults and artifacts now come from `Groundwork.Names`, in
+  [Groundwork](https://github.com/progklb/groundwork) 0.17.0.
+- A world loaded from an older save no longer knows which village and gang names it has used, so one can come up again.
+- Run `git submodule update --init` after pulling.
+
 ## 0.7.2 (2026-12-22)
 
 Nothing changes in the game. Saves from 0.7.0 and 0.7.1 still load, and the same seeds give the same worlds.

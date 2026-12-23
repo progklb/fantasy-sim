@@ -53,7 +53,7 @@ namespace FantasySim.Simulation.Engine
                 var site = FindHabitat(species, t => _sim.World.Map.FindNearest(t.Position, 6, w => TerrainInfo.IsDrinkable(w.Terrain)) != null);
                 if (site == null) return;
                 var clan = new List<Creature>();
-                string family = _sim.Factory.Names.FamilyName(species.Id, rng) ?? "";
+                string family = WorldNames.FamilyName(species.Id, rng) ?? "";
                 for (int i = 0; i < size; i++)
                 {
                     float age = i < size - 1
@@ -192,7 +192,7 @@ namespace FantasySim.Simulation.Engine
             int group = s.IsSapient ? rng.Range(2, 4) : rng.Range(2, 5);
             Creature? first = null;
             var band = new List<Creature>();
-            string? family = s.IsSapient ? _sim.Factory.Names.FamilyName(s.Id, rng) : null;
+            string? family = s.IsSapient ? WorldNames.FamilyName(s.Id, rng) : null;
             for (int i = 0; i < group; i++)
             {
                 float age = rng.Range(s.MaturityYears, s.MaturityYears + (s.LifespanYears - s.MaturityYears) * 0.3f);
