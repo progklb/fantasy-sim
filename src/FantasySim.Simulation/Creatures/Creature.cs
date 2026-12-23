@@ -156,7 +156,7 @@ namespace FantasySim.Simulation.Creatures
         public EntityId LastAttackerId { get; internal set; }
 
         // ---------- Life ----------
-        public long BirthTick { get; }
+        public long BirthTick { get; internal set; }
         public long LifespanTicks { get; internal set; }
         public long? DeathTick { get; private set; }
         public string? CauseOfDeath { get; private set; }
@@ -205,6 +205,8 @@ namespace FantasySim.Simulation.Creatures
 
         public float AgeYears(SimClock clock) => clock.TicksToYears(clock.Tick - BirthTick);
         public bool IsAdult(SimClock clock) => AgeYears(clock) >= Species.MaturityYears;
+        /// <summary>Half-grown, or older: no work, war or marriage yet, but they bring food home (from twelve, for most peoples).</summary>
+        public bool IsOldEnoughToHelp(SimClock clock) => AgeYears(clock) >= Species.MaturityYears * 2f / 3f;
         /// <summary>Very young creatures depend on their mother.</summary>
         public bool IsInfant(SimClock clock) => AgeYears(clock) < Species.MaturityYears * 0.25f;
         public bool IsElder(SimClock clock) => clock.Tick - BirthTick > LifespanTicks * 0.8f;

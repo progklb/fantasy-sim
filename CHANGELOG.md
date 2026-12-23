@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.1 (2026-12-23)
+
+Nobody counts as an adult before 18. The same seeds give different worlds.
+
+- **Goblins, orcs, half-orcs and humans now grow up at 18.** Before, goblins were adults at 8, orcs at 12, half-orcs at 14 and humans
+  at 16. Until then nobody works, fights, marries or has children. The other peoples already grew up later, and beasts are unchanged.
+- **Older children help.** From two thirds of the way to adulthood, which is 12 for most peoples, they gather food for the family.
+- **Rebalanced,** so that villages keep going: goblins, orcs and half-orcs live longer, and they and humans have children more often.
+- **Older saves still load.** Whoever was already grown is made older to match, with as many years left to live as before.
+- A people added by a game grows up at 18 too, even if it asks for less (`SpeciesDefinition.AdultAge`).
+
 ## 0.10.0 (2026-12-23)
 
 Families have stories now. The same seeds give different worlds. Older saves still load.

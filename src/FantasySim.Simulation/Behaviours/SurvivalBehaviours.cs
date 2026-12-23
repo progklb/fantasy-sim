@@ -152,7 +152,7 @@ namespace FantasySim.Simulation.Behaviours
         }
     }
 
-    /// <summary>Sapients stockpile food for winter when they are industrious and the larder is low.</summary>
+    /// <summary>Sapients stockpile food for winter when they are industrious and the larder is low. Older children help.</summary>
     public sealed class GatherFoodBehaviour : CreatureBehaviour
     {
         private GridPoint? _target;
@@ -175,7 +175,7 @@ namespace FantasySim.Simulation.Behaviours
         }
 
         protected override bool IsAvailable(CreatureContext c)
-            => c.Self.Species.IsSapient && c.IsAdult && c.Self.Inventory.FreeSpace > 1f && c.Satisfaction(StandardNeeds.Hunger) > 0.45f;
+            => c.Self.Species.IsSapient && c.Self.IsOldEnoughToHelp(c.Clock) && c.Self.Inventory.FreeSpace > 1f && c.Satisfaction(StandardNeeds.Hunger) > 0.45f;
 
         protected override void Begin(CreatureContext c) => _target = null;
 

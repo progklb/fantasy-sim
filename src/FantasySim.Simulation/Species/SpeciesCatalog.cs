@@ -23,8 +23,10 @@ namespace FantasySim.Simulation.Species
         public SpeciesDefinition this[string id] => _species[id];
         public SpeciesDefinition? TryGet(string id) => _species.TryGetValue(id, out var s) ? s : null;
 
+        /// <summary>Adds a species. Peoples that would grow up before <see cref="SpeciesDefinition.AdultAge"/> grow up then instead.</summary>
         public SpeciesDefinition Add(SpeciesDefinition s)
         {
+            if (s.IsSapient && s.MaturityYears < SpeciesDefinition.AdultAge) s.MaturityYears = SpeciesDefinition.AdultAge;
             _species[s.Id] = s;
             return s;
         }
@@ -89,7 +91,7 @@ namespace FantasySim.Simulation.Species
 
             // ---------------- Sapient races ----------------
             c.Add(Sapient("human", "Human", "Humans", 'H', new AbilityScores(11, 11, 11, 11, 11, 11),
-                life: 70, maturity: 16, gestation: 14, fertility: 0.30f, comfort: 5f, magic: 0.10f,
+                life: 70, maturity: 18, gestation: 14, fertility: 0.38f, comfort: 5f, magic: 0.10f,
                 temperament: T(("aggression", 0.45f), ("sociability", 0.6f), ("curiosity", 0.55f), ("industry", 0.6f), ("altruism", 0.5f), ("bravery", 0.5f)),
                 terrain: new[] { Terrain.Grassland, Terrain.Forest }, initial: 20, minViable: 6));
 
@@ -104,7 +106,7 @@ namespace FantasySim.Simulation.Species
                 terrain: new[] { Terrain.Hills }, initial: 12, minViable: 4, traits: Trait.Darkvision | Trait.Hardy, speed: 2.5f));
 
             c.Add(Sapient("orc", "Orc", "Orcs", 'O', new AbilityScores(13, 10, 12, 8, 9, 9),
-                life: 50, maturity: 12, gestation: 12, fertility: 0.38f, comfort: 0f, magic: 0.05f,
+                life: 60, maturity: 18, gestation: 12, fertility: 0.48f, comfort: 0f, magic: 0.05f,
                 temperament: T(("aggression", 0.72f), ("sociability", 0.5f), ("curiosity", 0.35f), ("industry", 0.45f), ("altruism", 0.3f), ("bravery", 0.75f)),
                 terrain: new[] { Terrain.Hills, Terrain.Grassland, Terrain.Swamp }, initial: 14, minViable: 5, traits: Trait.Darkvision,
                 metabolism: 1.15f));
@@ -115,7 +117,7 @@ namespace FantasySim.Simulation.Species
                 terrain: new[] { Terrain.Grassland }, initial: 10, minViable: 4, size: CreatureSize.Small, speed: 2.5f));
 
             c.Add(Sapient("goblin", "Goblin", "Goblins", 'g', new AbilityScores(8, 13, 11, 9, 9, 8),
-                life: 35, maturity: 8, gestation: 9, fertility: 0.45f, comfort: 2f, magic: 0.07f,
+                life: 50, maturity: 18, gestation: 9, fertility: 0.58f, comfort: 2f, magic: 0.07f,
                 temperament: T(("aggression", 0.62f), ("sociability", 0.6f), ("curiosity", 0.6f), ("industry", 0.35f), ("altruism", 0.25f), ("bravery", 0.3f)),
                 terrain: new[] { Terrain.Swamp, Terrain.Hills, Terrain.Forest }, initial: 14, minViable: 5, size: CreatureSize.Small,
                 traits: Trait.Darkvision | Trait.Nocturnal, litterMax: 2));
@@ -126,7 +128,7 @@ namespace FantasySim.Simulation.Species
                 terrain: new[] { Terrain.Forest, Terrain.Grassland }, initial: 0, minViable: 0, traits: Trait.Darkvision));
 
             c.Add(Sapient("halforc", "Half-Orc", "Half-Orcs", 'o', new AbilityScores(13, 10, 12, 9, 10, 10),
-                life: 60, maturity: 14, gestation: 13, fertility: 0.32f, comfort: 2f, magic: 0.06f,
+                life: 65, maturity: 18, gestation: 13, fertility: 0.4f, comfort: 2f, magic: 0.06f,
                 temperament: T(("aggression", 0.58f), ("sociability", 0.55f), ("curiosity", 0.45f), ("industry", 0.55f), ("altruism", 0.4f), ("bravery", 0.7f)),
                 terrain: new[] { Terrain.Grassland, Terrain.Hills }, initial: 0, minViable: 0, traits: Trait.Darkvision));
 

@@ -61,6 +61,9 @@ namespace FantasySim.Simulation.Species
     /// </summary>
     public sealed class SpeciesDefinition
     {
+        /// <summary>No people counts as grown before this age, so nobody works, fights, marries or has children younger than this.</summary>
+        public const float AdultAge = 18f;
+
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
         public string Plural { get; set; } = "";
@@ -92,7 +95,8 @@ namespace FantasySim.Simulation.Species
         public float Speed { get; set; } = 3f;
 
         public float LifespanYears { get; set; } = 60f;
-        public float MaturityYears { get; set; } = 16f;
+        /// <summary>When it is grown. Never before <see cref="AdultAge"/> for peoples: the catalog sees to that.</summary>
+        public float MaturityYears { get; set; } = AdultAge;
         public float GestationDays { get; set; } = 20f;
         public int LitterMin { get; set; } = 1;
         public int LitterMax { get; set; } = 1;

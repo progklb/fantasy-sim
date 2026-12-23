@@ -10,6 +10,7 @@ using FantasySim.Evolution;
 using FantasySim.Legends;
 using FantasySim.Magic;
 using FantasySim.Needs;
+using FantasySim.Simulation.Species;
 using FantasySim.Stats;
 using FantasySim.World;
 using Groundwork.Dice;
@@ -116,7 +117,27 @@ namespace FantasySim.Simulation.Saving
             // The systems are built and connected as usual, and then given back what they knew.
             var sim = new Simulation(GraphReader.Read<SimulationConfig>(from, Settings.Value));
             GraphReader.Fill(from, sim, Settings.Value);
+            GrowUpLater(sim);
             return sim;
+        }
+
+        /// <summary>
+        /// Before 0.10.1 some peoples were grown at eight. In a world from then, whoever was already grown becomes as much older
+        /// as growing up now takes longer, with as many years left to live as before. Children just have further to go.
+        /// </summary>
+        private static void GrowUpLater(Simulation sim)
+        {
+            var hurried = sim.Species.All.Where(s => s.IsSapient && s.MaturityYears < SpeciesDefinition.AdultAge).ToList();
+            foreach (var species in hurried)
+            {
+                long extra = sim.Clock.YearsToTicks(SpeciesDefinition.AdultAge - species.MaturityYears);
+                foreach (var c in sim.Creatures.All.Where(c => c.Species == species && c.IsAdult(sim.Clock)))
+                {
+                    c.BirthTick -= extra;
+                    c.LifespanTicks += extra;
+                }
+                species.MaturityYears = SpeciesDefinition.AdultAge;
+            }
         }
     }
 }

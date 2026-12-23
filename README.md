@@ -125,10 +125,11 @@ someone's life. Great deeds become tales. The `DeedKeeper` records what
 really happened, how and why, and the `TaleSystem` spreads the story between villages, where the numbers grow and the reason gets
 twisted. Heroes mind how they are spoken of. The `SagaKeeper` divides the whole history into named ages and tells each one in a paragraph.
 
-**Families.** Births, marriages, affairs and deaths leave loose ends: a child who looks like the neighbour, a father who stayed away
-from the wedding, a daughter who learned the name of a killer. `LooseEnds` keeps them, and `FamilyStories` comes back to them, often
-years later, when the child is grown or the father is old. What people do about it depends on who they are. Some take revenge, and
-some find that they have the wrong house.
+**Families.** Births, marriages, affairs and deaths leave loose ends: a child who looks like the neighbour, a father who
+stayed away from the wedding, a daughter who learned the name of a killer. `LooseEnds` keeps them, and `FamilyStories` comes
+back to them, often years later, when the child is grown or the father is old. What people do about it depends on who they
+are. Some take revenge, and some find that they have the wrong house. Nobody works, fights, marries or has children before
+18, whatever their people.
 
 **Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.

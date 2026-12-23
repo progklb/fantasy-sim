@@ -58,7 +58,7 @@ namespace FantasySim.Simulation.Engine
                 {
                     float age = i < size - 1
                         ? rng.Range(species.MaturityYears, species.MaturityYears + (species.LifespanYears - species.MaturityYears) * 0.5f)
-                        : rng.Range(0.1f, species.MaturityYears * 0.8f);
+                        : rng.Range(0.1f, species.MaturityYears * 0.95f);
                     var pos = NearbyWalkable(site.Position, 2);
                     var c = _sim.Factory.CreateFounder(species, pos, age, rng.Chance(0.6f) ? family : null);
                     if (c.IsAdult(_sim.Clock))
