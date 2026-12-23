@@ -144,8 +144,8 @@ namespace FantasySim.Simulation.Creatures
         public int CaravansLed { get; internal set; }
 
         // ---------- Family ----------
-        public EntityId MotherId { get; }
-        public EntityId FatherId { get; }
+        public EntityId MotherId { get; internal set; }
+        public EntityId FatherId { get; internal set; }
         public EntityId PartnerId { get; internal set; }
         /// <summary>The creature this one follows: a pack alpha, a mother, or a necromancer master.</summary>
         public EntityId LeaderId { get; internal set; }

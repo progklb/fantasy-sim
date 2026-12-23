@@ -25,22 +25,6 @@ namespace FantasySim.Simulation.Lore
         private const float MomentChance = 0.055f, UrgentChance = 0.4f;
         private const int DaysBetweenMoments = 6;
 
-        /// <summary>Something that could happen today. These are made fresh every time and never kept, so they need not be saved.</summary>
-        private sealed class Moment
-        {
-            public string Key { get; }
-            public float Weight { get; }
-            /// <summary>True if it cannot wait: tomorrow the chance may be gone.</summary>
-            public bool IsUrgent { get; }
-            public Action Happen { get; }
-            public Moment(string key, float weight, bool urgent, Action happen) { Key = key; Weight = weight; IsUrgent = urgent; Happen = happen; }
-        }
-
-        private sealed class Moments : List<Moment>
-        {
-            public void Add(string key, float weight, Action happen, bool urgent = false) => Add(new Moment(key, weight, urgent, happen));
-        }
-
         private void MaybeMoment(Artifact a, Creature c)
         {
             if (Now < a.NextMomentTick || c.WarbandId != 0 || c.CaravanId != 0) return;
@@ -108,19 +92,19 @@ namespace FantasySim.Simulation.Lore
                 Tell(a, c, $"{c.Label} lay dying of the plague with {a.Name} in both hands, and got up the next morning asking for breakfast", reveals: true);
             }, urgent: true);
 
-            var lost = LostKin(c).FirstOrDefault(k => c.Children.Contains(k.Id) && Now - k.DeathTick < _sim.Clock.TicksPerYear);
+            var lost = _sim.LostKin(c).FirstOrDefault(k => c.Children.Contains(k.Id) && Now - k.DeathTick < _sim.Clock.TicksPerYear);
             if (lost != null && borrowed > 0.5f) m.Add("outlived", 2f, () =>
             {
                 c.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.4f);
-                Tell(a, c, $"{c.Label} stood at the grave of {lost.Label}, their {KinWord(lost, c)}, and asked {a.Name} why it had kept the wrong one alive");
+                Tell(a, c, $"{c.Label} stood at the grave of {lost.Label}, their {Kinship.WordFor(lost, c)}, and asked {a.Name} why it had kept the wrong one alive");
             });
 
-            var dying = LivingKin(c).FirstOrDefault(k => k.Treasure == null && k.IsAdult(_sim.Clock) && (k.IsElder(_sim.Clock) || k.HealthFraction < 0.35f) && k.Position.StepsTo(c.Position) <= 12);
+            var dying = _sim.LivingKin(c).FirstOrDefault(k => k.Treasure == null && k.IsAdult(_sim.Clock) && (k.IsElder(_sim.Clock) || k.HealthFraction < 0.35f) && k.Position.StepsTo(c.Position) <= 12);
             if (dying != null && borrowed > 0.3f && c.Personality.Altruism > 0.45f) m.Add("gift", 3f, () =>
             {
                 Discover(a);
                 string state = dying.HealthFraction < 0.35f ? "was dying" : "had grown old";
-                _sim.Artifacts.Give(a, dying, ArtifactChange.Given, $"{c.Label} closed the hands of {dying.Label}, their {KinWord(dying, c)}, who {state}, around {a.Name}, and told them never to let go");
+                _sim.Artifacts.Give(a, dying, ArtifactChange.Given, $"{c.Label} closed the hands of {dying.Label}, their {Kinship.WordFor(dying, c)}, who {state}, around {a.Name}, and told them never to let go");
                 dying.Heal(dying.MaxHitPoints * 0.5f);
                 dying.Relationships.Adjust(c.Id, 60f, Now);
             }, urgent: dying.HealthFraction < 0.35f);
@@ -138,7 +122,7 @@ namespace FantasySim.Simulation.Lore
                 Tell(a, c, $"{old.Label}, who is {(int)old.AgeYears(_sim.Clock)}, begged {c.Label} to lend them {a.Name} for a single night, and was sent away", 2);
             });
 
-            int graves = LostKin(c).Count;
+            int graves = _sim.LostKin(c).Count;
             if (pastTheirTime && graves >= 2 && borrowed > 1f) m.Add("tired", 1f, () =>
             {
                 Discover(a);
@@ -187,7 +171,7 @@ namespace FantasySim.Simulation.Lore
                 if (stays) Tell(a, c, $"{beloved.Label} thought about it for a night and a day, hung {a.Name} on the wall, and stayed with {c.Label}");
                 else
                 {
-                    Part(c, beloved);
+                    Kinship.Part(c, beloved);
                     beloved.Relationships.Adjust(c.Id, -120f, Now);
                     Tell(a, c, $"{beloved.Label} walked out of the house of {c.Label} with {a.Name}, and has not spoken to them since");
                 }
@@ -211,7 +195,7 @@ namespace FantasySim.Simulation.Lore
             if (stolen == null || left == null || !left.IsAlive || Disposition.IsKin(left, c)) return;
             m.Add("stolen heart", 2f, () =>
             {
-                Part(stolen, left);
+                Kinship.Part(stolen, left);
                 left.Relationships.Adjust(c.Id, -150f, Now);
                 left.Relationships.Adjust(stolen.Id, -70f, Now);
                 c.Relationships.Adjust(stolen.Id, 80f, Now, 0.5f);
@@ -298,12 +282,12 @@ namespace FantasySim.Simulation.Lore
             var near = Neighbours(c, 14).Where(o => o.IsAdult(_sim.Clock)).ToList();
             void Create() { a.Lent += 1f; c.Renown += 3f; }
 
-            var lost = LostKin(c).FirstOrDefault(k => Now - k.DeathTick < _sim.Clock.TicksPerYear);
+            var lost = _sim.LostKin(c).FirstOrDefault(k => Now - k.DeathTick < _sim.Clock.TicksPerYear);
             if (lost != null) m.Add("lament " + lost.Id.Value, 4f, () =>
             {
                 Create();
                 foreach (var o in near) o.Relationships.Adjust(c.Id, 15f, Now);
-                Tell(a, c, $"{c.Label} sang about {lost.Label}, their {KinWord(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day");
+                Tell(a, c, $"{c.Label} sang about {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day");
             });
 
             var (x, y) = WorstOfEnemies(near);
@@ -329,7 +313,7 @@ namespace FantasySim.Simulation.Lore
                 Create();
                 c.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.3f);
                 c.Needs.TryGet(StandardNeeds.Rest)?.Satisfy(-0.4f);
-                var worried = LivingKin(c).FirstOrDefault(k => k.IsAdult(_sim.Clock));
+                var worried = _sim.LivingKin(c).FirstOrDefault(k => k.IsAdult(_sim.Clock));
                 Tell(a, c, $"{c.Label} did not eat or sleep for three days, because {a.Name} was not finished with them yet" + (worried == null ? "" : $". {worried.Label} sat down beside them and held the spoon"), 2);
             });
 
@@ -534,7 +518,7 @@ namespace FantasySim.Simulation.Lore
             {
                 var c = _sim.Creatures.Get(a.HolderId);
                 if (c == null || !c.IsAlive || c == dead || !Disposition.IsKin(c, dead) || c.Position.StepsTo(dead.Position) > 12) continue;
-                string who = $"{dead.Label}, their {KinWord(dead, c)}";
+                string who = $"{dead.Label}, their {Kinship.WordFor(dead, c)}";
                 if (c.Personality.Altruism > 0.35f)
                 {
                     Discover(a);
@@ -567,18 +551,18 @@ namespace FantasySim.Simulation.Lore
                 Discard(a, c, offer);
             });
 
-            var saviour = c.Obsession < Troubled ? null : LivingKin(c).FirstOrDefault(k => k.IsAdult(_sim.Clock) && k.Position.StepsTo(c.Position) <= 10 && k.Personality.Altruism > 0.45f);
+            var saviour = c.Obsession < Troubled ? null : _sim.LivingKin(c).FirstOrDefault(k => k.IsAdult(_sim.Clock) && k.Position.StepsTo(c.Position) <= 10 && k.Personality.Altruism > 0.45f);
             if (saviour != null) m.Add("taken away", 1.5f, () =>
             {
                 Discover(a);
                 c.Relationships.Adjust(saviour.Id, -90f, Now);
-                Discard(a, saviour, $"{saviour.Label} waited until {c.Label}, their {KinWord(c, saviour)}, was asleep, took {a.Name} from under their hand and");
+                Discard(a, saviour, $"{saviour.Label} waited until {c.Label}, their {Kinship.WordFor(c, saviour)}, was asleep, took {a.Name} from under their hand and");
             });
 
             var partner = _sim.Creatures.Get(c.PartnerId);
             if (partner != null && partner.IsAlive && c.Obsession >= Troubled) m.Add("choose", 0.8f, () =>
             {
-                Part(c, partner);
+                Kinship.Part(c, partner);
                 partner.Relationships.Adjust(c.Id, -80f, Now);
                 Tell(a, c, $"{partner.Label} told {c.Label} to choose between them and {a.Name}, and was gone by morning");
             });
@@ -614,16 +598,16 @@ namespace FantasySim.Simulation.Lore
 
         private void OfConfusion(Moments m, Artifact a, Creature c, Settlement? village)
         {
-            var dead = LostKin(c).FirstOrDefault(k => Now - k.DeathTick > _sim.Clock.TicksPerYear / 2);
+            var dead = _sim.LostKin(c).FirstOrDefault(k => Now - k.DeathTick > _sim.Clock.TicksPerYear / 2);
             if (dead != null) m.Add("table", 2f, () =>
             {
                 c.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.5f);
-                Tell(a, c, $"{c.Label} lays a place at the table for {dead.Label}, their {KinWord(dead, c)}, who died {Ago(dead)}, and laughs at their jokes", 2);
+                Tell(a, c, $"{c.Label} lays a place at the table for {dead.Label}, their {Kinship.WordFor(dead, c)}, who died {Ago(dead)}, and laughs at their jokes", 2);
             });
             var former = FormerBearers(a, c).FirstOrDefault(f => !f.IsAlive);
             if (former != null) m.Add("another name", 2.5f, () =>
             {
-                foreach (var kin in LivingKin(c)) kin.Relationships.Adjust(c.Id, -15f, Now);
+                foreach (var kin in _sim.LivingKin(c)) kin.Relationships.Adjust(c.Id, -15f, Now);
                 Tell(a, c, $"{c.Label} only answers to the name of {former.Name} now. {former.Label} carried {a.Name} before them, and has been dead for {For(former)}");
             });
             var band = village == null ? null : MarchingOn(village);
@@ -669,13 +653,13 @@ namespace FantasySim.Simulation.Lore
                     if (orphan != null && c.Personality.Altruism > 0.45f && !c.IsObsessedWith(a)) m.Add("brought back", 3f, () =>
                     {
                         orphan.Relationships.Adjust(c.Id, 50f, Now);
-                        _sim.Artifacts.Give(a, orphan, ArtifactChange.Given, $"{c.Label} could not sleep with {a.Name} in the house, and took it to {orphan.Label}, whose {KinWord(former, orphan)} they had killed for it");
+                        _sim.Artifacts.Give(a, orphan, ArtifactChange.Given, $"{c.Label} could not sleep with {a.Name} in the house, and took it to {orphan.Label}, whose {Kinship.WordFor(former, orphan)} they had killed for it");
                     });
                 }
                 else if (Disposition.IsKin(former, c) || c.Relationships.Get(former.Id)?.Bond == Bond.Partner) m.Add("heard " + former.Id.Value, 1.5f, () =>
                 {
                     c.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.4f);
-                    Tell(a, c, $"{c.Label} holds {a.Name} to their ear when it is quiet, and says they can hear {former.Label}, their {KinWord(former, c)}, breathing", 2);
+                    Tell(a, c, $"{c.Label} holds {a.Name} to their ear when it is quiet, and says they can hear {former.Label}, their {Kinship.WordFor(former, c)}, breathing", 2);
                 });
             }
         }
@@ -694,27 +678,6 @@ namespace FantasySim.Simulation.Lore
 
         private List<Creature> FormerBearers(Artifact a, Creature now)
             => a.BearerIds.Where(id => id != now.Id).Distinct().Select(id => _sim.FindCreature(id)).Where(f => f != null && f.Species.IsSapient).Select(f => f!).Reverse().ToList();
-
-        private IEnumerable<EntityId> KinIds(Creature c)
-            => c.Children.Concat(c.Relationships.All.Where(r => r.Bond == Bond.Partner).Select(r => r.Other)).Append(c.MotherId).Append(c.FatherId).Where(id => !id.IsNone).Distinct();
-
-        /// <summary>Partners, parents and children who have died, the latest first.</summary>
-        private List<Creature> LostKin(Creature c)
-            => KinIds(c).Select(id => _sim.FindCreature(id)).Where(k => k != null && !k.IsAlive && k.Species.IsSapient).Select(k => k!).OrderByDescending(k => k.DeathTick).ThenBy(k => k.Id).ToList();
-
-        private List<Creature> LivingKin(Creature c)
-            => KinIds(c).Select(id => _sim.Creatures.Get(id)).Where(k => k != null && k.IsAlive && k.Species.IsSapient).Select(k => k!).ToList();
-
-        /// <summary>What <paramref name="kin"/> is to <paramref name="of"/>.</summary>
-        private static string KinWord(Creature kin, Creature of)
-        {
-            bool she = kin.Sex == Sex.Female;
-            if (kin.Id == of.MotherId) return "mother";
-            if (kin.Id == of.FatherId) return "father";
-            if (of.Children.Contains(kin.Id)) return she ? "daughter" : "son";
-            if (!kin.MotherId.IsNone && kin.MotherId == of.MotherId || !kin.FatherId.IsNone && kin.FatherId == of.FatherId) return she ? "sister" : "brother";
-            return "partner";
-        }
 
         private string AgeOf(Creature c) { int years = (int)c.AgeYears(_sim.Clock); return years < 1 ? "not yet one" : NumberWords.Of(years); }
 

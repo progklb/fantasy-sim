@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FantasySim.Core;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
@@ -30,24 +31,18 @@ namespace FantasySim.Simulation.Social
                 a.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.3f);
                 b.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.3f);
                 BondIfFree(a, b);
-                // Infidelity wounds the jilted partner.
+                // What the jilted partner does about it, if they ever find out, is up to them.
                 foreach (var (x, y) in new[] { (a, b), (b, a) })
                 {
                     if (x.PartnerId.IsNone || x.PartnerId == y.Id) continue;
                     var jilted = _sim.Creatures.Get(x.PartnerId);
-                    if (jilted != null && jilted.Position.StepsTo(x.Position) < 8)
-                    {
-                        bool alreadyKnew = jilted.Relationships.Opinion(y.Id) <= -40f;
-                        jilted.Relationships.Adjust(x.Id, -35f, now);
-                        jilted.Relationships.Adjust(y.Id, -50f, now);
-                        if (!alreadyKnew) _sim.Chronicle.Note(now, $"{jilted.Label} discovered that {x.Label} was unfaithful with {y.Label}.", 2, x.Position);
-                    }
+                    if (jilted != null && jilted.IsAlive) _sim.Families.Betray(x, y, jilted);
                 }
             }
 
             var mother = a.Sex == Sex.Female ? a : b;
             var father = a.Sex == Sex.Female ? b : a;
-            if (mother.Pregnancy != null) return;
+            if (mother.Pregnancy != null || !mother.IsAlive || !father.IsAlive) return;
             var childSpecies = _sim.Species.OffspringSpecies(mother.Species, father.Species, _sim.Rng);
             if (childSpecies == null) return;
             if (mother.IsElder(_sim.Clock) && mother.Species.IsSapient) return;
@@ -119,13 +114,18 @@ namespace FantasySim.Simulation.Social
             var species = _sim.Species.OffspringSpecies(mother.Species, p.FatherSpecies, _sim.Rng) ?? mother.Species;
             var father = _sim.FindCreature(p.FatherId);
             int litter = _sim.Rng.Range(species.LitterMin, species.LitterMax);
+            var children = new List<Creature>();
+            Creature? raiser = father, namedAfter = null;
 
             for (int i = 0; i < litter; i++)
             {
                 var child = _sim.Factory.CreateOffspring(mother, p, species, mother.Position, genome => _sim.Evolution.ShapeNewborn(genome, species, mother));
                 _sim.Evolution.RecordBirthplace(child, mother);
                 if (species.IsSapient)
-                    child.FamilyName = father?.FamilyName ?? mother.FamilyName ?? WorldNames.FamilyName(species.Root.Id, _sim.Rng);
+                {
+                    raiser = _sim.Families.WhoRaises(mother, father, child);
+                    child.FamilyName = raiser?.FamilyName ?? mother.FamilyName ?? WorldNames.FamilyName(species.Root.Id, _sim.Rng);
+                }
                 child.HomeId = mother.HomeId;
                 child.SettlementId = mother.SettlementId;
                 child.LeaderId = species.Social == SocialStyle.Pack ? (mother.LeaderId.IsNone ? mother.Id : mother.LeaderId) : mother.Id;
@@ -144,9 +144,13 @@ namespace FantasySim.Simulation.Social
                     child.Name = hero.Name;
                     child.Namesake = hero.FullName;
                 }
+                else if (species.IsSapient && i == 0) namedAfter = _sim.Families.NameAfterKin(child, mother, raiser);
+                children.Add(child);
                 _sim.Spawn(child);
                 _sim.Events.Publish(new CreatureBornEvent(now, child, mother, father));
             }
+
+            if (species.IsSapient && children.Count > 0) _sim.Events.Publish(new BirthEvent(now, mother, raiser, father, children, namedAfter));
 
             mother.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.15f);
             mother.Needs.TryGet(StandardNeeds.Rest)?.Satisfy(-0.2f);

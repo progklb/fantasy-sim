@@ -272,6 +272,7 @@ namespace FantasySim.Cli
             }
             var partner = snap.Creatures.FirstOrDefault(x => x.Id == c.PartnerId && c.PartnerId != 0);
             if (partner != null) p.Add($"  Partner: {partner.Name}");
+            foreach (var line in c.Unfinished.Take(4)) p.Add("  " + line);
         }
 
         /// <summary>The current age, the famous things and the tales people tell.</summary>

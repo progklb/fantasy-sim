@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Legends;
+using FantasySim.Needs;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+
+namespace FantasySim.Simulation.Lore
+{
+    public sealed partial class FamilyStories
+    {
+        private const float DeathStoryChance = 0.7f, VowChance = 0.5f, BrokenHeartChance = 0.4f, CallingStoryChance = 0.3f;
+
+        private void OnDied(CreatureDiedEvent e)
+        {
+            var c = e.Creature;
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            if (partner != null && !partner.IsAlive) partner = null;
+
+            VowsAbout(c, e.Killer);
+            var m = new Moments();
+            Funeral(m, c, partner);
+            Deathbed(m, c, e.Cause);
+            if (e.Killer != null && e.Killer.IsAlive && e.Killer.Species.IsSapient) Vengeance(m, c, e.Killer);
+            if (e.Cause == "childbirth" && partner != null) InChildbirth(m, c, partner);
+            if (partner != null && !c.IsAdult(_sim.Clock)) partner = null;
+            if (!c.IsAdult(_sim.Clock)) LostChild(m, c);
+            if (partner != null && c.IsAdult(_sim.Clock)) BrokenHeart(m, c, partner);
+            if (_rng.Chance(DeathStoryChance)) Tell(c, m);
+
+            if (partner != null) _ends.Add(LooseEndKind.Widowed, partner, c, null, Now);
+            Orphans(c, partner);
+            Forget(c);
+        }
+
+        /// <summary>What the dead leave unfinished, and nobody can finish any more.</summary>
+        private void Forget(Creature c)
+        {
+            _ends.RemoveAll(l => l.Who == c.Id
+                || l.Other == c.Id && (l.Kind == LooseEndKind.Affair || l.Kind == LooseEndKind.Vow || l.Kind == LooseEndKind.Flame || l.Kind == LooseEndKind.Estranged || l.Kind == LooseEndKind.Stepchild
+                    || l.Kind == LooseEndKind.UntilGrown || l.Kind == LooseEndKind.Parted || l.Kind == LooseEndKind.Jealous || l.Kind == LooseEndKind.Claimed || l.Kind == LooseEndKind.Parentage)
+                || l.About == c.Id && (l.Kind == LooseEndKind.Affair || l.Kind == LooseEndKind.UntilGrown));
+        }
+
+        /// <summary>Someone had sworn that this person would answer for a death. Now they have, one way or another.</summary>
+        private void VowsAbout(Creature c, Creature? killer)
+        {
+            foreach (var vow in _ends.All.Where(l => l.Kind == LooseEndKind.Vow && l.Other == c.Id && l.IsKnown).ToList())
+            {
+                var avenger = _sim.Creatures.Get(vow.Who); var dead = _sim.FindCreature(vow.About);
+                if (avenger == null || !avenger.IsAlive || dead == null || !avenger.IsAdult(_sim.Clock)) continue;
+                string what = $"killed {dead.Label}, their {Kinship.WordFor(dead, avenger)}";
+                if (killer == avenger)
+                {
+                    avenger.Renown += 6f;
+                    Say("avenged", avenger, $"{avenger.Label} had carried the name of {c.Label} with them for {Span(Now - vow.Since)}, ever since {c.Name} {what}. " + Fresh("avenged",
+                        "They slept well that night, and badly every night after", "They cleaned the knife, went home, and could not think of anything to do next", "On the way home they stopped at the grave, and said that it was done"), 3);
+                    _sim.Deeds.Avenged(avenger, c, dead);
+                }
+                else if (!_told.Contains(Once("cheated", avenger)))
+                {
+                    _told.Add(Once("cheated", avenger));
+                    avenger.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.3f);
+                    Say("cheated", avenger, $"{avenger.Label} had sworn to kill {c.Label}, who {what}. When they heard that {c.Name} {(killer == null ? "had died without any help from them" : "had been killed by someone else")}, they went out and chopped wood until it was dark");
+                }
+            }
+        }
+
+        // ---------------- At the grave ----------------
+
+        private void Funeral(Moments m, Creature c, Creature? partner)
+        {
+            var affair = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Affair && l.Who == c.Id && !l.IsKnown);
+            var lover = affair == null ? null : _sim.Creatures.Get(affair.Other);
+            if (affair != null && lover != null && lover.IsAlive && partner != null && affair.About == partner.Id) m.Add("stranger at the grave", 9f, () =>
+            {
+                partner.Relationships.Adjust(lover.Id, -80f, Now);
+                foreach (var birth in _ends.All.Where(l => l.Kind == LooseEndKind.Parentage && l.About == partner.Id && l.Other == lover.Id)) birth.IsKnown = true;
+                Say("stranger at the grave", c, Fresh("stranger", $"{lover.Label} wept louder at the grave of {c.Label} than {partner.Label}, who was married to them. {partner.Name} looked at {lover.Name} for a long time, and then at the grave",
+                    $"{partner.Label} found fresh flowers on the grave of {c.Label}, their partner, every morning for a week. On the eighth morning they got up earlier, and found {lover.Label}",
+                    $"{partner.Label} was asked to say a few words at the grave of {c.Label}, their partner, and could not think of any. {lover.Label} could, and went on for much too long"), 3);
+            });
+
+            var secret = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Affair && l.Other == c.Id && !l.IsKnown);
+            var mourner = secret == null ? null : _sim.Creatures.Get(secret.Who);
+            var deceived = secret == null ? null : _sim.Creatures.Get(secret.About);
+            if (mourner != null && mourner.IsAlive && deceived != null && deceived.IsAlive) m.Add("secret mourner", 6f, () =>
+            {
+                mourner.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.6f);
+                mourner.Relationships.Adjust(deceived.Id, 20f, Now);
+                Say("secret mourner", c, Fresh("secret mourner", $"{mourner.Label} cannot tell anyone why they are crying for {c.Label}, least of all {deceived.Label}, who has made them soup",
+                    $"{mourner.Label} says that it is only a cold. {deceived.Label}, who is married to them, has noticed that it began on the day {c.Label} died"));
+            });
+
+            var flame = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Flame && l.Other == c.Id);
+            var admirer = flame == null ? null : _sim.Creatures.Get(flame.Who);
+            if (flame != null && admirer != null && admirer.IsAlive && Now - flame.Since > Year / 4) m.Add("never said", 7f, () =>
+            {
+                admirer.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.5f);
+                if (partner != null) foreach (var (x, y) in new[] { (partner, admirer), (admirer, partner) }) x.Relationships.Adjust(y.Id, 40f, Now);
+                Say("never said", c, $"{admirer.Label} helped to carry {c.Label} to the grave. {(partner == null ? "Someone" : partner.Label)} thanked them, and asked if they had known {c.Name} well. Not very well, said {admirer.Name}, who had loved them for {Span(Now - flame.Since)}");
+            });
+
+            var broken = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Estranged && l.Other == c.Id);
+            var child = broken == null ? null : _sim.Creatures.Get(broken.Who);
+            if (broken != null && child != null && child.IsAlive && child.AgeYears(_sim.Clock) >= 8f) m.Add("too late", 7f, () =>
+            {
+                child.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.6f);
+                var spouse = _sim.Creatures.Get(broken.About);
+                if (spouse != null) child.Relationships.Adjust(spouse.Id, -20f, Now);
+                Say("too late", c, $"{child.Label} had been meaning to make peace with {c.Label}, their {Kinship.WordFor(c, child)}, for {Span(Now - broken.Since)}. They came to the grave when everyone else had gone, and told it to the stones");
+            });
+        }
+
+        // ---------------- Last words ----------------
+
+        private void Deathbed(Moments m, Creature c, string cause)
+        {
+            if (cause != "old age" && cause != "plague" && cause != "a wasting sickness") return;
+            var family = _sim.LivingKin(c).Where(k => k.IsAlive && k.Position.StepsTo(c.Position) <= 20).ToList();
+            var children = family.Where(k => c.Children.Contains(k.Id)).ToList();
+
+            var birth = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Parentage && children.Any(k => k.Id == l.Who && !k.IsInfant(_sim.Clock)));
+            var heir = birth == null ? null : children.First(k => k.Id == birth.Who);
+            var father = birth == null ? null : _sim.FindCreature(birth.Other);
+            var raiser = birth == null ? null : _sim.FindCreature(birth.About);
+            if (birth != null && heir != null && father != null && raiser != null) m.Add("confession", 12f, () =>
+            {
+                _ends.Remove(birth);
+                if (father != c) heir.Relationships.Adjust(father.Id, 40f, Now);
+                if (father != c && raiser.IsAlive && !birth.IsKnown) raiser.Relationships.Adjust(father.Id, -80f, Now);
+                if (father == c) Say("confession", c, $"With their last breath, {c.Label} told {heir.Label} that they were their father. " + (birth.IsKnown ? $"{raiser.Label}, who had raised them, had known all along" : $"{raiser.Label}, who had raised them, {(raiser.IsAlive ? "is not to hear of it" : "had died without knowing")}"), 3);
+                else Say("confession", c, $"With their last breath, {c.Label} told {heir.Label}, their {Kinship.WordFor(heir, c)}, that {raiser.Label} was not their father, and that {father.Label} was. " + (raiser.IsAlive
+                    ? birth.IsKnown ? $"{raiser.Name} nodded" : $"{raiser.Name} was standing in the doorway" : father.IsAlive ? $"{heir.Name} sees {father.Name} every day, and has never noticed anything" : "There is nobody left to ask"), 3);
+            });
+
+            for (int i = 0; i < children.Count; i++)
+                for (int j = i + 1; j < children.Count; j++)
+                {
+                    var (x, y) = (children[i], children[j]);
+                    if (x.IsInfant(_sim.Clock) || y.IsInfant(_sim.Clock) || Math.Min(x.Relationships.Opinion(y.Id), y.Relationships.Opinion(x.Id)) > -20f) continue;
+                    m.Add("last wish", 8f, () =>
+                    {
+                        Set(x, y, 45f);
+                        Set(y, x, 45f);
+                        Say("last wish", c, $"{c.Label} would not die until {x.Label} and {y.Label}, who had not spoken to each other in a long time, had each taken one of their hands. Then they put the two hands together, and died");
+                    });
+                }
+
+            var before = _sim.LostKin(c).FirstOrDefault(d => d.Relationships.Get(c.Id)?.Bond == Bond.Partner);
+            var nearest = children.Where(k => k.IsAdult(_sim.Clock)).OrderByDescending(k => k.Relationships.Opinion(c.Id)).FirstOrDefault();
+            if (cause != "old age" || nearest == null) return;
+            if (before != null) m.Add("last words", 4f, () =>
+            {
+                nearest.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.3f);
+                nearest.Relationships.Adjust(before.Id, 10f, Now);
+                Say("last words", c, $"{c.Label} died in bed at {Age(c)}, with {nearest.Label}, their {Kinship.WordFor(nearest, c)}, beside them. They asked whether {before.Name} had come in yet. {before.Label} has been dead for {Span(Now - before.DeathTick!.Value)}, and {nearest.Name} said yes");
+            });
+            if (children.Count >= 3) m.Add("full house", 3f, () =>
+            {
+                foreach (var a in children) foreach (var b in children) if (a != b) a.Relationships.Adjust(b.Id, 20f, Now);
+                Say("full house", c, $"{c.Label} died at {Age(c)} with {NumberWords.Of(children.Count)} of their children in the room, " + Fresh("full house",
+                    "and asked them all to stop breathing so loudly", "after telling each of them, in secret, that they had been the favourite", "in the middle of a story, and now none of them knows how it ends"));
+            });
+        }
+
+        // ---------------- Those who are left ----------------
+
+        private void Vengeance(Moments m, Creature c, Creature killer)
+        {
+            if (!_rng.Chance(VowChance) || Disposition.IsKin(c, killer)) return;
+            var sworn = _sim.LivingKin(c).Concat(_sim.Siblings(c)).Where(k => k.IsAlive && k.AgeYears(_sim.Clock) >= 4f && !Disposition.IsKin(k, killer) && _ends.Find(LooseEndKind.Vow, k) == null
+                    && (!k.IsAdult(_sim.Clock) || k.Personality.Aggression + k.Personality.Bravery > 0.85f))
+                .OrderByDescending(k => k.Personality.Aggression + k.Personality.Bravery + (k.IsAdult(_sim.Clock) ? 0f : 0.2f)).FirstOrDefault();
+            if (sworn != null) m.Add("vow", 6f, () =>
+            {
+                _ends.Add(LooseEndKind.Vow, sworn, killer, c, Now);
+                sworn.Relationships.Adjust(killer.Id, -120f, Now);
+                string who = $"{sworn.Label}, the {Kinship.WordFor(sworn, c)} of {c.Label}";
+                Say("vow", c, sworn.IsAdult(_sim.Clock) || sworn.AgeYears(_sim.Clock) > 12f
+                    ? who + Fresh("vow", $", did not cry at the grave. They asked where {killer.Label} lives", $", has hung {c.Name}'s belt by the door, and will not take it down while {killer.Label} is alive", $", drank to the health of {killer.Label} in front of everyone, and said that they would need it")
+                    : who + $", is {Age(sworn)}. " + Fresh("young vow", $"They asked how to spell {killer.Label}, and have written it above their bed", $"They asked how old one has to be to kill {killer.Label}, and somebody told them", $"When the other children play, they are always {killer.Name}'s death"), 3);
+            });
+        }
+
+        private void InChildbirth(Moments m, Creature c, Creature partner)
+        {
+            var child = c.Children.Select(id => _sim.FindCreature(id)).LastOrDefault(k => k != null && k.IsAlive && Now - k.BirthTick < Day);
+            if (child != null) m.Add("childbirth", 9f, () =>
+            {
+                bool cold = partner.Personality.Altruism < 0.45f;
+                if (cold) _ends.Add(LooseEndKind.Estranged, child, partner, c, Now); else Kinship.Adopt(partner, child, 100f);
+                partner.Relationships.Adjust(child.Id, cold ? -100f : 20f, Now);
+                Say("childbirth", c, $"{c.Label} died giving birth to {child.Name}. " + (cold
+                    ? $"{partner.Label} has not yet asked what the child is called" : $"{partner.Label} walks up and down with the child all night, and tells them what {c.Name} was like"), 3);
+            });
+        }
+
+        private void LostChild(Moments m, Creature c)
+        {
+            var mother = _sim.Creatures.Get(c.MotherId);
+            var other = mother == null ? null : _sim.Creatures.Get(mother.PartnerId);
+            if (mother == null || other == null || !mother.IsAlive || !other.IsAlive || !other.Children.Contains(c.Id)) return;
+            bool closer = mother.Personality.Compatibility(other.Personality) > 0.6f;
+            m.Add(closer ? "grief shared" : "grief alone", 1.2f, () =>
+            {
+                foreach (var (x, y) in new[] { (mother, other), (other, mother) }) x.Relationships.Adjust(y.Id, closer ? 30f : -80f, Now);
+                string lost = $"Since {c.Name}, their {Kinship.WordFor(c, mother)}, {Fate(c)}, {mother.Label} and {other.Label} ";
+                Say(closer ? "grief shared" : "grief alone", c, closer ? lost + Fresh("grief shared", "have slept holding hands", "have not let each other out of sight", "finish each other's sentences, and sometimes nobody finishes them")
+                    : lost + Fresh("grief alone", "have not been able to look at each other", "talk about the roof, the goats and the price of iron", "each think that it was the other one's fault, and neither will say so"));
+            });
+        }
+
+        /// <summary>Some do not stay behind for long.</summary>
+        private void BrokenHeart(Moments m, Creature c, Creature partner)
+        {
+            var end = _ends.Find(LooseEndKind.Widowed, c);
+            if (!partner.IsElder(_sim.Clock) || partner.Relationships.Opinion(c.Id) < 50f || !_rng.Chance(BrokenHeartChance) || end != null) return;
+            m.Add("broken heart", 6f, () =>
+            {
+                partner.LifespanTicks = Math.Min(partner.LifespanTicks, Now - partner.BirthTick + _rng.Range(4, 20) * Day);
+                Say("broken heart", c, $"{partner.Label}, who is {Age(partner)}, came home from the grave of {c.Label}, their partner, and put everything in order: the tools, the blankets, and who should get what. They say that they will not be long");
+            });
+        }
+
+        /// <summary>Children who have nobody left are taken in by someone, for a reason.</summary>
+        private void Orphans(Creature c, Creature? partner)
+        {
+            var children = c.Children.Select(id => _sim.Creatures.Get(id)).Where(k => k != null && k.IsAlive && !k.IsAdult(_sim.Clock) && k.Species.IsSapient)
+                .Concat(_ends.All.Where(l => l.Kind == LooseEndKind.Adopted && l.Other == c.Id).Select(l => _sim.Creatures.Get(l.Who)).Where(k => k != null && k.IsAlive && !k.IsAdult(_sim.Clock)))
+                .Select(k => k!).Distinct().Where(k => !HasSomeone(k, c)).ToList();
+            // Whoever raised them all along simply carries on.
+            foreach (var k in children.Where(k => partner?.Relationships.Get(k.Id)?.Bond == Bond.Kin).ToList())
+            {
+                TakeIn(partner!, k, c);
+                children.Remove(k);
+            }
+            if (children.Count == 0) return;
+            var eldest = children[0];
+            string names = children.Count == 1 ? $"{eldest.Label}, who is {Age(eldest)}," : string.Join(", ", children.Take(children.Count - 1).Select(k => k.Name)) + " and " + children[children.Count - 1].Label;
+            string alone = names + $" {(children.Count == 1 ? "has" : "have")} nobody left since {c.Label} {Fate(c)}. ", them = children.Count == 1 ? eldest.Name : "them";
+
+            var near = Near(eldest, 20).Where(o => o.IsAlive && o != c && o.IsAdult(_sim.Clock) && o.WarbandId == 0 && o.CaravanId == 0 && o.GangId == 0).ToList();
+            var options = new List<(Creature Who, float Weight, string Why)>();
+            void Offer(Creature? who, float weight, string why) { if (who != null) options.Add((who, weight, why)); }
+
+            Offer(partner, 20f, partner == null ? "" : Fresh("stepparent", $"{partner.Label}, who had married into the family, unpacked again", $"{partner.Label}, who had been married to {c.Name}, said that they knew how everyone liked their porridge, and that this was a start", $"{partner.Label}, who had been married to {c.Name}, asked {them} if they could stay"));
+            var brother = _sim.Siblings(eldest).FirstOrDefault(near.Contains);
+            Offer(brother, 5f, brother == null ? "" : $"{brother.Label}, their {Kinship.WordFor(brother, eldest)}, is {Age(brother)}, and is learning to cook");
+            var old = _sim.Grandparents(eldest).FirstOrDefault(near.Contains);
+            Offer(old, 5f, old == null ? "" : $"{old.Label}, their {(old.Sex == Sex.Female ? "grandmother" : "grandfather")}, said that they were much too old for this, and made up {(children.Count == 1 ? "a bed" : NumberWords.Of(children.Count) + " beds")}");
+            var killer = near.FirstOrDefault(o => o.Id == c.KilledBy && o.Personality.Altruism > 0.4f && !_told.Contains(Once("atonement", o)) && IsStillNews("atonement"));
+            Offer(killer, 6f, killer == null ? "" : Fresh("atonement", $"It was {killer.Label}, who had killed {c.Name}, who came for them. Nobody knew what to say, so nobody stopped them",
+                $"{killer.Label}, who had killed {c.Name}, left bread at the door every morning. One morning they stayed", $"{killer.Label}, who had killed {c.Name}, asked who would look after {them} now. When nobody answered, they did"));
+            var father = _ends.Find(LooseEndKind.Parentage, eldest) is LooseEnd birth ? near.FirstOrDefault(o => o.Id == birth.Other) : null;
+            Offer(father, 6f, father == null ? "" : $"{father.Label} took {them} in before anyone could ask why, and some people did wonder why");
+            var bereaved = near.FirstOrDefault(o => o.Personality.Altruism > 0.35f && o.Children.Select(id => _sim.FindCreature(id)).Any(k => k != null && !k.IsAlive && k.DeathTick - k.BirthTick < _sim.Clock.YearsToTicks(k.Species.MaturityYears)));
+            var gone = bereaved?.Children.Select(id => _sim.FindCreature(id)).First(k => k != null && !k.IsAlive);
+            Offer(bereaved, 4f, bereaved == null ? "" : Fresh("bereaved", $"{bereaved.Label} came with a blanket that had belonged to {gone!.Name}, their {Kinship.WordFor(gone, bereaved)}, and took {them} home",
+                $"{bereaved.Label} opened the room that nobody had gone into since {gone.Name}, their {Kinship.WordFor(gone, bereaved)}, died", $"{bereaved.Label}, who has not laughed since {gone.Name}, their {Kinship.WordFor(gone, bereaved)}, {Fate(gone)}, was heard laughing within a week"));
+            var kind = near.OrderByDescending(o => o.Personality.Altruism + Disposition.Regard(_sim, o, eldest)).FirstOrDefault();
+            Offer(kind, 1f, kind == null ? "" : Fresh("taken in", $"{kind.Label} set another place at the table and said nothing about it", $"{kind.Label} found {them} asleep in the hay, and carried {them} in", $"{kind.Label} said that it would only be for one night"));
+            if (options.Count == 0) return;
+
+            var (who, _, why) = _rng.PickWeighted(options, o => o.Weight);
+            if (who == killer)
+            {
+                _told.Add(Once("atonement", who));
+                _timesTold["atonement"] = TimesTold("atonement") + 2;
+            }
+            foreach (var k in children) TakeIn(who, k, c);
+            if (IsStillNews("taken in")) Say("taken in", eldest, alone + why);
+            else Say("taken in", eldest, $"{who.Label} took in {(children.Count == 1 ? eldest.Label : names)} after the death of {c.Label}", 1);
+            _timesTold["taken in"] = TimesTold("taken in") + 1;
+        }
+
+        private void TakeIn(Creature who, Creature child, Creature dead)
+        {
+            _ends.RemoveAll(l => l.Kind == LooseEndKind.Adopted && l.Who == child.Id || l.Kind == LooseEndKind.Stepchild && l.Who == child.Id && l.Other == who.Id);
+            _ends.Add(LooseEndKind.Adopted, child, who, dead, Now);
+            Kinship.Adopt(who, child, 60f);
+            foreach (var own in _sim.LivingKin(who)) if (own != child) Kinship.Adopt(own, child, 25f);
+            child.HomeId = who.HomeId;
+            child.SettlementId = who.SettlementId;
+            child.LeaderId = who.Id;
+        }
+
+        /// <summary>True if a child still has a parent, or someone who has taken their place.</summary>
+        private bool HasSomeone(Creature child, Creature dead)
+            => new[] { _sim.Creatures.Get(child.MotherId), _ends.Find(LooseEndKind.Parentage, child) == null ? _sim.Creatures.Get(child.FatherId) : null, Guardian(child) }.Any(p => p != null && p.IsAlive && p != dead);
+
+        // ---------------- Coming of age ----------------
+
+        private void OnCalling(CallingEvent e)
+        {
+            var c = e.Creature;
+            string trade = e.Calling.ToString().ToLowerInvariant();
+            var m = new Moments();
+            var dead = _sim.LostKin(c).FirstOrDefault(p => p.Calling == e.Calling && p.Children.Contains(c.Id));
+            string? tool = e.Calling switch { Calling.Warrior => "sword", Calling.Ranger => "bow", Calling.Rogue => "lockpicks", Calling.Wizard => "books", Calling.Cleric => "robe", Calling.Druid => "staff", Calling.Bard => "lute", _ => null };
+            if (dead != null && tool != null) m.Add("footsteps", 5f, () =>
+            {
+                c.GainExperience(30f);
+                Say("footsteps", c, $"{c.Label} came of age and took down the {tool} of {dead.Label}, their {Kinship.WordFor(dead, c)}, who {Fate(dead)} {Ago(dead)}. {(e.Calling == Calling.Cleric ? "It fitted" : e.Calling == Calling.Rogue || e.Calling == Calling.Wizard ? "Nobody had touched them since" : "Nobody had touched it since")}. They are a {trade} now, too");
+            });
+            var living = _sim.LivingKin(c).FirstOrDefault(p => p.Children.Contains(c.Id) && p.Calling > Calling.Commoner && p.Calling != e.Calling && p.Personality.Compatibility(c.Personality) < 0.8f);
+            if (living != null) m.Add("disappointment", 2f, () =>
+            {
+                living.Relationships.Adjust(c.Id, -30f, Now);
+                c.Relationships.Adjust(living.Id, -20f, Now);
+                Say("disappointment", c, $"{living.Label} had looked forward to teaching {c.Label}, their {Kinship.WordFor(c, living)}, everything a {living.Calling.ToString().ToLowerInvariant()} knows. {c.Name} has become a {trade}, and {living.Name} says that this is very nice");
+            });
+            if (_rng.Chance(CallingStoryChance)) Tell(c, m);
+        }
+    }
+}

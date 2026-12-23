@@ -70,7 +70,7 @@ namespace FantasySim.Simulation.Social
 
         private void KeepWithFamily(Creature child)
         {
-            var guardian = _sim.Creatures.Get(child.MotherId) ?? _sim.Creatures.Get(child.FatherId);
+            var guardian = _sim.Creatures.Get(child.MotherId) ?? _sim.Families.Guardian(child) ?? _sim.Creatures.Get(child.FatherId);
             if (guardian != null)
             {
                 child.HomeId = guardian.HomeId;

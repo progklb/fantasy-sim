@@ -374,7 +374,7 @@ namespace FantasySim.Simulation.Lore
 
         private void Leave(Creature c)
         {
-            Part(c, _sim.Creatures.Get(c.PartnerId));
+            Kinship.Part(c, _sim.Creatures.Get(c.PartnerId));
             _sim.Settlements.LeaveHome(c);
             c.SettlementId = 0;
         }
@@ -420,7 +420,7 @@ namespace FantasySim.Simulation.Lore
                 return;
             }
             bool alive = former.IsAlive;
-            Part(former, beloved);
+            Kinship.Part(former, beloved);
             beloved.Relationships.Adjust(former.Id, -110f, Now);
             if (!alive) { Reveal(a, former, $"{beloved.Label} did not weep for {former.Label}, and could not say why they had ever married, once {a.Name} was gone"); return; }
             string story = $"{beloved.Label} looked at {former.Label} the day {a.Name} was gone, and felt nothing at all";
@@ -429,13 +429,6 @@ namespace FantasySim.Simulation.Lore
             // The one who was loved still loves, and knows what it would take.
             former.ObsessionId = a.Id;
             former.Obsession = Math.Max(former.Obsession, 0.5f);
-        }
-
-        private static void Part(Creature a, Creature? b)
-        {
-            if (b == null || a.PartnerId != b.Id) return;
-            a.PartnerId = b.PartnerId = EntityId.None;
-            foreach (var bond in new[] { a.Relationships.Get(b.Id), b.Relationships.Get(a.Id) }) if (bond != null) bond.Bond = Bond.Acquaintance;
         }
 
         /// <summary>Those who have lost what they were obsessed with fight to get it back, until time heals them.</summary>

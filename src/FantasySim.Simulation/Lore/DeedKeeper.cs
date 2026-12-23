@@ -150,6 +150,12 @@ namespace FantasySim.Simulation.Lore
             Quiet(e.A.Id, $"of {a.Name} married {e.B.FullName} of {b.Name} while their villages were at war", "", "", 0, 16f, Motive.Love);
         }
 
+        internal void Avenged(Creature avenger, Creature enemy, Creature dead)
+            => Quiet(avenger.Id, $"found and killed {enemy.FullName}", "", "", 0, 18f, Motive.Revenge, "to avenge " + dead.FullName);
+
+        internal void Forgave(Creature c, Creature enemy, Creature dead)
+            => Quiet(c.Id, $"went to kill {enemy.FullName}, and turned back at the door", "", "", 0, 14f, Motive.Kindness, $"even though it was {enemy.Name} who had killed {dead.FullName}");
+
         // ---------------- How and why ----------------
 
         private void Fight(Creature hero, string pattern, string one, string many, int count, float fame, (Motive, string?)? reason = null)

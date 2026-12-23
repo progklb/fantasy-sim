@@ -1,0 +1,232 @@
+using System;
+using System.Linq;
+using FantasySim.Core;
+using FantasySim.Legends;
+using FantasySim.Needs;
+using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
+using Groundwork.Foundation;
+
+namespace FantasySim.Simulation.Lore
+{
+    public sealed partial class FamilyStories
+    {
+        private const float WeddingStoryChance = 0.75f, CaughtChance = 0.2f;
+
+        // ---------------- Weddings ----------------
+
+        private void OnPartners(PartnershipEvent e)
+        {
+            var m = new Moments();
+            foreach (var (a, b) in new[] { (e.A, e.B), (e.B, e.A) }) Wedding(m, a, b);
+
+            var parted = _ends.Between(LooseEndKind.Parted, e.A, e.B);
+            if (parted != null) m.Add("again", 10f, () => Say("again", e.A, $"{e.A.Label} and {e.B.Label}, who left each other {Span(Now - parted.Since)} ago, are living in the same house again. Each of them says that the other one asked", 3));
+
+            var (x, y) = (_sim.Settlements.Get(e.A.BirthVillageId), _sim.Settlements.Get(e.B.BirthVillageId));
+            if (x != null && y != null && x != y && Hostile(x, y)) m.Add("across the feud", 6f, () =>
+            {
+                _sim.Diplomacy.Ledger.Between(x.Id, y.Id).AdjustTrust(10f);
+                Say("across the feud", e.A, $"{e.A.Label} of {x.Name} married {e.B.Label} of {y.Name}, though their villages {(_sim.Diplomacy.Ledger.AtWar(x.Id, y.Id) ? "are at war" : "cannot stand each other")}. Half the guests kept their knives on. By midnight they were using them to cut the cake", 3);
+            });
+
+            if (e.A.IsElder(_sim.Clock) && e.B.IsElder(_sim.Clock)) m.Add("late love", 6f, () =>
+            {
+                foreach (var c in new[] { e.A, e.B }) c.LifespanTicks += Year / 3;
+                Say("late love", e.A, $"{e.A.Label}, who is {Age(e.A)}, married {e.B.Label}, who is {Age(e.B)}. Asked why they were in such a hurry, they said that somebody had to be");
+            });
+
+            if (_rng.Chance(WeddingStoryChance)) Tell(e.A, m);
+
+            _ends.Remove(parted);
+            foreach (var c in new[] { e.A, e.B })
+            {
+                _ends.Remove(_ends.Find(LooseEndKind.Widowed, c));
+                _ends.RemoveAll(l => l.Kind == LooseEndKind.Flame && l.Who == c.Id || l.Kind == LooseEndKind.Affair && (l.Who == c.Id || l.About == c.Id) && l.About != e.A.Id && l.About != e.B.Id);
+            }
+        }
+
+        /// <summary>What there is to tell about <paramref name="a"/> marrying <paramref name="b"/>, from the side of <paramref name="a"/>.</summary>
+        private void Wedding(Moments m, Creature a, Creature b)
+        {
+            var flame = _ends.Find(LooseEndKind.Flame, b, a);
+            var before = flame == null ? null : _sim.FindCreature(flame.About);
+            if (flame != null && before != null && Now - flame.Since > Year / 4) m.Add("waited", 12f, () =>
+            {
+                a.Relationships.Adjust(b.Id, 40f, Now);
+                Say("waited", a, $"{b.Label} loved {a.Label} long before {a.Name} married {before.Label}, and danced at the wedding. They said nothing about it for {Span(Now - flame.Since)}, until {(before.IsAlive ? "it was over" : before.Name + " was in the ground")}. They were married today", 3);
+            });
+
+            var rival = Near(a, 16).Where(o => o != b && Suits(o, b) && b.Relationships.Opinion(o.Id) < 60f && o.Relationships.Opinion(b.Id) >= 18f && !Disposition.IsKin(o, a)).OrderByDescending(o => o.Relationships.Opinion(b.Id)).FirstOrDefault();
+            if (rival != null) m.Add("passed over", 3f, () =>
+            {
+                bool gracious = rival.Personality.Altruism > 0.45f;
+                _ends.Add(LooseEndKind.Flame, rival, b, a, Now);
+                rival.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.3f);
+                if (!gracious) rival.Relationships.Adjust(a.Id, -80f, Now);
+                Say("passed over", b, gracious
+                    ? $"{rival.Label} danced longer than anyone at the wedding of {a.Label} and {b.Label}, laughed at every joke, and walked home alone. They had meant to ask {b.Name} themselves"
+                    : $"{rival.Label} had meant to ask {b.Label} themselves. They left the wedding of {b.Name} and {a.Label} before the food came, and took the food");
+            });
+
+            var parent = _sim.LivingKin(a).FirstOrDefault(p => p.Children.Contains(a.Id) && p != b && (Loathes(p, b) || p.Relationships.Opinion(b.Id) <= -12f));
+            if (parent != null) Disapproval(m, a, b, parent);
+
+            var widowed = _ends.Find(LooseEndKind.Widowed, a);
+            var first = widowed == null ? null : _sim.FindCreature(widowed.Other);
+            if (widowed != null && first != null && first != b)
+            {
+                m.Add("second marriage", 4f, () =>
+                {
+                    bool kind = b.Personality.Altruism > 0.45f;
+                    a.Relationships.Adjust(b.Id, kind ? 30f : -30f, Now);
+                    bool soon = Now - widowed.Since < Year / 4;
+                    string story = $"{a.Label} married {b.Label}, {(soon ? $"before the flowers on the grave of {first.Label} had wilted" : $"{Span(Now - widowed.Since)} after burying {first.Label}")}. ";
+                    Say("second marriage", a, story + (kind
+                        ? Fresh("kind successor", $"{first.Name}'s coat still hung by the door, and {b.Name} hung their own next to it", $"{b.Name} asked what {first.Name} had been like, and kept asking until it was light", $"On the first evening they took {first.Name} some of the wedding cake")
+                        : Fresh("jealous successor", $"{first.Name}'s coat was still hanging by the door in the morning. By evening it was gone", $"{b.Name} has asked, politely, that people stop telling them how well {first.Name} could cook", $"{b.Name} turned the bed around so that it faces away from the grave")));
+                });
+                var child = a.Children.Where(first.Children.Contains).Select(id => _sim.Creatures.Get(id)).FirstOrDefault(k => k != null && k.IsAlive && !k.IsAdult(_sim.Clock) && k.AgeYears(_sim.Clock) >= 3f);
+                if (child != null && b.Id != child.FatherId && b.Id != child.MotherId) m.Add("stepchild", 5f, () =>
+                {
+                    _ends.Add(LooseEndKind.Stepchild, child, b, first, Now);
+                    child.Relationships.Adjust(b.Id, -50f, Now);
+                    Say("stepchild", a, $"{a.Label} married {b.Label}, {Span(Now - widowed.Since)} after burying {first.Label}. {child.Label}, who is {Age(child)}, " + Fresh("stepchild",
+                        $"has laid a place for {first.Name} at the table every evening since, and it is always where {b.Name} sits", $"calls {b.Name} \"the visitor\", and asks every morning how long they are staying", $"wore {first.Name}'s hat to the wedding, and has not taken it off since"));
+                });
+            }
+
+            var slain = _sim.LostKin(a).FirstOrDefault(d => !d.KilledBy.IsNone && (d.KilledBy == b.Id || _sim.LivingKin(b).Concat(_sim.LostKin(b)).Any(k => k.Id == d.KilledBy)));
+            if (slain != null) m.Add("blood between them", 12f, () =>
+            {
+                var killer = _sim.FindCreature(slain.KilledBy)!;
+                var family = _sim.LivingKin(a).Append(a).Select(k => k.Id).ToList();
+                _ends.RemoveAll(v => v.Kind == LooseEndKind.Vow && v.Other == killer.Id && family.Contains(v.Who));
+                Say("blood between them", a, $"{a.Label} married {b.Label}, " + (killer == b ? $"who killed {slain.Label}, their {Kinship.WordFor(slain, a)}, {Ago(slain)}"
+                    : $"whose {Kinship.WordFor(killer, b)}, {killer.Label}, killed {slain.Label}, {a.Name}'s {Kinship.WordFor(slain, a)}") + ". Someone had to be the first to stop, they said", 3);
+            });
+
+            var expected = a.Pregnancy;
+            var real = expected == null || expected.FatherId == b.Id ? null : _sim.FindCreature(expected.FatherId);
+            if (real != null && b.Personality.Altruism > 0.4f) m.Add("cradle maker", 9f, () =>
+            {
+                _ends.Add(LooseEndKind.Claimed, a, b, real, Now);
+                a.Relationships.Adjust(b.Id, 40f, Now);
+                Say("cradle maker", a, $"{b.Label} married {a.Label} knowing whose child {a.Name} is carrying. They have already started on the cradle, and have asked {(real.IsAlive ? real.Label : "everyone")} not to say anything");
+            });
+        }
+
+        private bool Loathes(Creature p, Creature other) => !p.Species.IsRelatedTo(other.Species) && _sim.Species.Relation(p.Species, other.Species) < -0.05f;
+
+        private void Disapproval(Moments m, Creature a, Creature b, Creature parent)
+        {
+            bool people = Loathes(parent, b);
+            string child = $"{a.Label}, their {Kinship.WordFor(a, parent)},";
+            if (people && parent.Personality.Altruism > 0.55f) m.Add("changed their mind", 5f, () =>
+            {
+                parent.Relationships.Adjust(b.Id, 60f, Now);
+                Say("changed their mind", a, $"{parent.Label} had always sworn never to sit at a table with {A(b)}. At the wedding of {child} and {b.Label} they sat next to one all evening, and lost at cards");
+            });
+            else m.Add("disapproved", 6f, () =>
+            {
+                _ends.Add(LooseEndKind.Estranged, a, parent, b, Now);
+                parent.Relationships.Adjust(b.Id, -60f, Now);
+                foreach (var (x, y) in new[] { (a, parent), (parent, a) }) x.Relationships.Adjust(y.Id, -90f, Now);
+                Say("disapproved", a, $"{parent.Label} stayed at home on the day that {child} married {b.Label}. " + (people
+                    ? $"No {b.Species.Name.ToLowerInvariant()} will ever sit at their table, they said, and set one place less for supper"
+                    : $"They know what {b.Name} is like, they said, and they do not want to be there when {a.Name} finds out"));
+            });
+        }
+
+        // ---------------- Affairs ----------------
+
+        /// <summary><paramref name="cheat"/> has been with <paramref name="lover"/>. Nobody need know, but people do walk in on each other.</summary>
+        internal void Betray(Creature cheat, Creature lover, Creature jilted)
+        {
+            var affair = _ends.Find(LooseEndKind.Affair, cheat, lover);
+            if (affair != null && affair.About != jilted.Id) { _ends.Remove(affair); affair = null; }
+            affair ??= _ends.Add(LooseEndKind.Affair, cheat, lover, jilted, Now, isKnown: false);
+            if (affair.IsKnown) { jilted.Relationships.Adjust(cheat.Id, -15f, Now); return; }
+            if (jilted.Position.StepsTo(cheat.Position) < 8 && _rng.Chance(CaughtChance))
+                Discover(affair, jilted, cheat, lover, Fresh("walked in", $"{jilted.Label} came home early and found {cheat.Label}, their partner, with {lover.Label}",
+                    $"{jilted.Label} went to borrow an axe from {lover.Label}, and found {cheat.Label}, their own partner, there", $"{jilted.Label} went to look for {cheat.Label}, their partner, and heard them laughing in the house of {lover.Label}"));
+        }
+
+        /// <summary>The truth is out. What happens next depends on the one who was deceived.</summary>
+        private void Discover(LooseEnd affair, Creature c, Creature cheat, Creature lover, string how)
+        {
+            affair.IsKnown = true;
+            c.Relationships.Adjust(cheat.Id, -35f, Now);
+            c.Relationships.Adjust(lover.Id, -60f, Now);
+            foreach (var birth in _ends.All.Where(l => l.Kind == LooseEndKind.Parentage && l.About == c.Id && l.Other == lover.Id)) birth.IsKnown = true;
+
+            var p = c.Personality;
+            var village = _sim.Settlements.Get(c.SettlementId);
+            var refuge = village == null || c.WarbandId != 0 || c.CaravanId != 0 ? null : _sim.Settlements.RefugeFor(c, village);
+            var own = _ends.All.FirstOrDefault(l => l.Kind == LooseEndKind.Affair && l.Who == c.Id && !l.IsKnown && l.About == cheat.Id);
+            var m = new Moments();
+
+            if (own != null && _sim.FindCreature(own.Other) is Creature other) m.Add("both of them", 20f, () =>
+            {
+                own.IsKnown = true;
+                Set(c, cheat, 10f);
+                Say("affair", c, how + $". They were about to shout when {cheat.Name} asked about {other.Label}. The two of them have agreed never to mention any of it again");
+            });
+            if (lover.Position.StepsTo(c.Position) <= 14) m.Add("fists", 3f * p.Aggression, () =>
+            {
+                bool murder = p.Aggression > 0.7f && p.Altruism < 0.35f && !_told.Contains(Once("axe", c)) && _rng.Chance(0.3f);
+                Set(cheat, lover, -20f);
+                Set(lover, cheat, -20f);
+                if (!murder)
+                {
+                    lover.Damage(lover.HitPoints * 0.4f);
+                    lover.Relationships.Adjust(c.Id, -60f, Now);
+                    Say("affair", c, how + ". " + Fresh("fists", $"{lover.Name} left through the door, and most of their teeth stayed", $"It took three people to get {c.Name} off {lover.Name}", $"{lover.Name} now walks with a stick"));
+                    return;
+                }
+                _told.Add(Once("axe", c));
+                Say("affair", c, how + ". " + Fresh("axe", $"{c.Name} did not say a word, and went to fetch the axe", $"{c.Name} asked {lover.Name} to step outside", $"{c.Name} wished them both a good night, and came back later"), 3);
+                _sim.Kill(lover, "slain by " + c.Label, c);
+            });
+            m.Add("forgiven", 4f * p.Altruism * p.Altruism, () =>
+            {
+                Set(cheat, lover, -20f);
+                Set(lover, cheat, -20f);
+                c.Relationships.Adjust(cheat.Id, 40f, Now);
+                cheat.Relationships.Adjust(c.Id, 50f, Now);
+                Say("affair", c, how + ". " + Fresh("forgiven", $"{c.Name} put the kettle on and asked them both to sit down. It was a long night, and {cheat.Name} came home at the end of it",
+                    $"{c.Name} never said a word about it, but {cheat.Name} saw that they knew, and has been home before dark ever since", $"{c.Name} cried for a day, and forgave them {(Young(c, cheat).Count > 0 ? "for the sake of the children" : "because the house was too quiet")}. It took a year before it was true"));
+            });
+            if (refuge != null) m.Add("left", 1.5f * p.Bravery, () =>
+            {
+                int children = c.Sex == Sex.Female ? Young(c, cheat).Count : 0;
+                Separate(c, cheat);
+                _sim.Settlements.Resettle(c, refuge);
+                Say("affair", c, how + $". {c.Name} packed{(children == 0 ? "" : children == 1 ? ", took their child by the hand" : $", counted their {NumberWords.Of(children)} children")} and went to live in {refuge.Name}", 3);
+                Settle(cheat, lover);
+            });
+            m.Add("thrown out", 2f * (1f - p.Altruism), () =>
+            {
+                Separate(c, cheat);
+                cheat.HomeId = EntityId.None;
+                Say("affair", c, how + ". " + Fresh("thrown out", $"In the morning everything {cheat.Name} owned was in the street, sorted by size", $"{cheat.Name} came home to a locked door, and to their boots in the well", $"{c.Name} gave {lover.Name} the rest of {cheat.Name}'s clothes, and wished them luck"));
+                Settle(cheat, lover);
+            });
+            if (village != null) m.Add("told everyone", 2f * p.Sociability, () =>
+            {
+                foreach (var o in _sim.Artifacts.Residents(village)) if (o != c && o != cheat && o != lover && !Disposition.IsKin(o, lover)) o.Relationships.Adjust(lover.Id, -15f, Now);
+                lover.Renown = Math.Max(0f, lover.Renown - 4f);
+                Say("affair", c, how + ". " + Fresh("told everyone", $"By noon all of {village.Name} knew, and by evening there was a song", $"{c.Name} told it at the well, with voices, and {lover.Name} fetches water at night now"));
+            });
+            var chosen = _rng.PickWeighted(m, x => x.Weight / (1f + TimesTold(x.Key)));
+            Happen(c, chosen);
+        }
+
+        /// <summary>Those who are free now may as well stop hiding.</summary>
+        private void Settle(Creature cheat, Creature lover)
+        {
+            if (cheat.IsAlive && lover.IsAlive) _sim.Reproduction.BondIfFree(cheat, lover);
+        }
+    }
+}

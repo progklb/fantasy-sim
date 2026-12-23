@@ -53,7 +53,9 @@ namespace FantasySim.Simulation.History
             _sim = sim;
             _capacity = capacity;
             var bus = sim.Events;
-            bus.Subscribe<CreatureBornEvent>(OnBorn);
+            bus.Subscribe<BirthEvent>(OnBirth);
+            bus.Subscribe<CreatureBornEvent>(e => { if (IsRare(e.Child.Species)) Note(e.Tick, $"A {e.Child.Species.Name.ToLowerInvariant()} named {e.Child.Name} was born to {e.Mother.Name}.", 3, e.Child.Position); });
+            bus.Subscribe<FamilyMomentEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Importance, e.Location));
             bus.Subscribe<CreatureDiedEvent>(OnDied);
             bus.Subscribe<PartnershipEvent>(e => Note(e.Tick, $"{e.A.Label} and {e.B.Label} became partners.", 1, e.A.Position));
             bus.Subscribe<CallingEvent>(OnCalling);
@@ -145,18 +147,15 @@ namespace FantasySim.Simulation.History
             return $"Y{c.Year} {c.Season} {c.DayOfSeason}";
         }
 
-        private void OnBorn(CreatureBornEvent e)
+        private void OnBirth(BirthEvent e)
         {
-            var child = e.Child;
-            if (child.Species.IsSapient)
-            {
-                string parents = e.Father != null ? $"{e.Mother.Name} and {e.Father.Name}" : e.Mother.Name;
-                string kind = child.Species != e.Mother.Species ? $" a {child.Species.Name.ToLowerInvariant()}," : "";
-                string gift = (child.Namesake != null ? $" They named the child after {child.Namesake}." : "") + (child.IsGifted ? " The child bears the gift of magic." : "");
-                Note(e.Tick, $"{child.FullName},{kind} was born to {parents}{InPlace(e.Mother)}.{gift}", child.IsGifted || child.Namesake != null ? 2 : 1, child.Position);
-            }
-            else if (IsRare(child.Species))
-                Note(e.Tick, $"A {child.Species.Name.ToLowerInvariant()} named {child.Name} was born to {e.Mother.Name}.", 3, child.Position);
+            string parents = e.Raiser != null ? $"{e.Mother.Label} and {e.Raiser.Label}" : e.Mother.Label;
+            var hero = e.Children.FirstOrDefault(c => c.Namesake != null && e.NamedAfter == null);
+            var gifted = e.Children.Where(c => c.IsGifted).ToList();
+            string names = List(e.Children.Select((c, i) => i < e.Children.Count - 1 ? c.Name : c.FullName).ToList());
+            string kind = e.Children[0].Species != e.Mother.Species ? $", {Article(e.Children[0].Species.Name)} {e.Children[0].Species.Name.ToLowerInvariant()}," : "";
+            string more = (hero == null ? "" : $" {hero.Name} is named after {hero.Namesake}.") + (gifted.Count == 0 ? "" : $" {List(gifted.Select(c => c.Name).ToList())} {(gifted.Count == 1 ? "has" : "have")} the gift of magic.");
+            Note(e.Tick, $"{names}{kind} {(e.Children.Count == 1 ? "was" : "were")} born to {parents}{InPlace(e.Mother)}.{more}", more != "" ? 2 : 1, e.Mother.Position);
         }
 
         private void OnExtinct(ExtinctionEvent e)
@@ -176,28 +175,46 @@ namespace FantasySim.Simulation.History
                 e.Homeland != null ? 3 : 2, e.Homeland?.Center);
         }
 
-        private static bool IsRare(SpeciesDefinition s) => s.PopulationCap > 0 && s.PopulationCap <= 12;
+        private static bool IsRare(SpeciesDefinition s) => !s.IsSapient && s.PopulationCap > 0 && s.PopulationCap <= 12;
 
         private void OnDied(CreatureDiedEvent e)
         {
             var c = e.Creature;
-            if (!c.IsNamed) return;
-            float age = c.AgeYears(_sim.Clock);
-            string who = c.Species.IsSapient
-                ? $"{c.FullName}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())}"
+            bool isPerson = c.Species.IsSapient;
+            // Beasts die every day. Only the rare, the famous and those that were a danger to people are worth a line; the census counts the rest.
+            if (!isPerson && !IsRare(c.Species) && c.Epithet == null && c.Renown <= 8f && !(c.Species.IsPredator && c.IsNamed && e.Killer?.Species.IsSapient == true)) return;
+            string age = $" aged {c.AgeYears(_sim.Clock):0}";
+            string who = isPerson
+                ? $"{c.FullName}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},"
                 : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}";
             int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
-            string cause = e.Cause.StartsWith("slain") || e.Cause.StartsWith("burned") || e.Cause.StartsWith("drained") ? "was " + e.Cause : "died of " + e.Cause;
-            if (e.Cause == "turned to stone by the sun") cause = "was turned to stone by the sun";
-            if (e.Cause == "crumbled to dust" || e.Cause.StartsWith("unbound")) cause = e.Cause;
-            Note(e.Tick, $"{who}{(c.Species.IsSapient ? "," : "")} {cause} aged {age:0}{InPlace(c)}.", importance, c.Position);
+            Note(e.Tick, $"{who} {Fate(e.Cause)}{(isPerson || IsRare(c.Species) ? age : "")}{InPlace(c)}{LeftBehind(c)}.", importance, c.Position);
+        }
+
+        /// <summary>For example "was slain by Gorra Redmaw" or "died of plague".</summary>
+        internal static string Fate(string cause)
+        {
+            if (cause == "childbirth") return "died in childbirth";
+            if (cause == "crumbled to dust" || cause.StartsWith("unbound")) return cause;
+            return cause.StartsWith("slain") || cause.StartsWith("burned") || cause.StartsWith("drained") || cause.StartsWith("turned") ? "was " + cause : "died of " + cause;
+        }
+
+        /// <summary>For example ", leaving Osia and two children".</summary>
+        private string LeftBehind(Creature c)
+        {
+            if (!c.Species.IsSapient) return "";
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            int children = c.Children.Count(id => _sim.Creatures.Get(id)?.IsAlive == true);
+            var left = new List<string>();
+            if (partner != null && partner.IsAlive) left.Add(partner.Name);
+            if (children > 0) left.Add(children == 1 ? "one child" : NumberWords.Of(children) + " children");
+            return left.Count == 0 ? "" : ", leaving " + List(left);
         }
 
         private void OnCalling(CallingEvent e)
         {
             int imp = CallingInfo.IsCaster(e.Calling) ? 2 : 1;
-            string article = "aeiou".IndexOf(char.ToLowerInvariant(e.Calling.ToString()[0])) >= 0 ? "an" : "a";
-            Note(e.Tick, $"{e.Creature.Label} came of age and became {article} {e.Calling.ToString().ToLowerInvariant()}.", imp, e.Creature.Position);
+            Note(e.Tick, $"{e.Creature.Label} came of age and became {Article(e.Calling.ToString())} {e.Calling.ToString().ToLowerInvariant()}.", imp, e.Creature.Position);
         }
 
         private void OnLevel(LevelUpEvent e)
@@ -292,7 +309,13 @@ namespace FantasySim.Simulation.History
         private static string List(IReadOnlyList<FantasySim.Economy.Lot> lots)
         {
             var names = lots.Select(l => l.Good.Name).Take(3).ToList();
-            if (names.Count == 0) return "nothing";
+            return names.Count == 0 ? "nothing" : List(names);
+        }
+
+        private static string Article(string noun) => "aeiou".IndexOf(char.ToLowerInvariant(noun[0])) >= 0 ? "an" : "a";
+
+        private static string List(IReadOnlyList<string> names)
+        {
             return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
         }
 

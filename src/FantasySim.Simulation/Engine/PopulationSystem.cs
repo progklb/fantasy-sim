@@ -94,7 +94,13 @@ namespace FantasySim.Simulation.Engine
                     if (mother != null)
                     {
                         child.LeaderId = mother.Id;
+                        var father = clan.FirstOrDefault(c => c.Id == mother.PartnerId);
+                        child.MotherId = mother.Id;
+                        child.FatherId = father?.Id ?? EntityId.None;
                         mother.Children.Add(child.Id);
+                        father?.Children.Add(child.Id);
+                        Kinship.Adopt(mother, child, 70f);
+                        if (father != null) Kinship.Adopt(father, child, 55f);
                         child.FamilyName = mother.FamilyName;
                     }
                 }

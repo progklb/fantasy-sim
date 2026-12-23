@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Beliefs;
@@ -5,6 +6,7 @@ using FantasySim.Diplomacy;
 using FantasySim.Legends;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Trade;
 
@@ -167,6 +169,8 @@ namespace FantasySim.Simulation.Api
         public float Obsession { get; }
         /// <summary>The customs this person actively keeps, in words.</summary>
         public IReadOnlyList<string> Customs { get; }
+        /// <summary>What is not over yet between this person and others, in words: secrets, vows, quarrels and promises.</summary>
+        public IReadOnlyList<string> Unfinished { get; }
 
         private CreatureSnapshot(Simulation sim, Creature c)
         {
@@ -207,6 +211,7 @@ namespace FantasySim.Simulation.Api
             Obsession = c.Obsession;
             QuestArtifactId = c.QuestArtifactId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
+            Unfinished = c.Species.IsSapient ? sim.Families.LooseEnds.Of(c).Select(e => LooseEnds.Describe(sim, e, c)).OfType<string>().ToList() : (IReadOnlyList<string>)Array.Empty<string>();
         }
 
         internal static CreatureSnapshot From(Simulation sim, Creature c) => new CreatureSnapshot(sim, c);

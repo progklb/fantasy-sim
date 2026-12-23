@@ -19,13 +19,13 @@ namespace FantasySim.Simulation.Social
             return a.PartnerId == b.Id;
         }
 
-        /// <summary>Close blood relatives who must not mate.</summary>
+        /// <summary>Close relatives who must not mate, whether by blood or because one raised the other.</summary>
         public static bool IsCloseBlood(Creature a, Creature b)
         {
             if (a.MotherId == b.Id || a.FatherId == b.Id || b.MotherId == a.Id || b.FatherId == a.Id) return true;
             if (!a.MotherId.IsNone && a.MotherId == b.MotherId) return true;
             if (!a.FatherId.IsNone && a.FatherId == b.FatherId) return true;
-            return false;
+            return a.Relationships.Get(b.Id)?.Bond == Bond.Kin; // raised together, or by the other
         }
 
         public static bool AreAllied(Creature a, Creature b)
