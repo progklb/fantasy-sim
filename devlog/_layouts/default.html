@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{%- assign latest = site.entries | sort: "date" | last -%}
+{%- assign card = page.version | default: latest.version %}
+<title>{% if page.version %}{{ page.title | escape }} | {% endif %}{{ site.title }}</title>
+<meta name="description" content="{{ page.summary | default: site.description | escape }}">
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+<meta property="og:site_name" content="{{ site.title }}">
+<meta property="og:type" content="{% if page.version %}article{% else %}website{% endif %}">
+<meta property="og:title" content="{{ page.title | default: site.title | escape }}">
+<meta property="og:description" content="{{ page.summary | default: site.description | escape }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:image" content="{{ '/assets/share/' | append: card | append: '.jpg' | absolute_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An isometric picture of the simulated world in version {{ card }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14566e">
+<link rel="icon" href="{{ '/assets/icon.svg' | relative_url }}" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/feed.xml' | relative_url }}">
+<link rel="preload" href="{{ '/assets/fonts/grenze-gotisch-latin-600-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+<header>
+  <a class="name" href="{{ '/' | relative_url }}">Fantasy Sim</a>
+  <nav><a href="{{ '/' | relative_url }}#entries">Entries</a><a href="{{ '/feed.xml' | relative_url }}">RSS</a><a href="{{ site.repository_url }}">Code</a></nav>
+</header>
+{{ content }}
+<footer>
+  <p>Every picture and every line from a chronicle comes from a real run of the simulation.</p>
+  <p>Fantasy Sim is written in C#. <a href="{{ site.repository_url }}">Read the code</a> or <a href="{{ '/feed.xml' | relative_url }}">follow by RSS</a>.</p>
+</footer>
+</body>
+</html>

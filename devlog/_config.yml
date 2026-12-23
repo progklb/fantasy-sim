@@ -1,0 +1,13 @@
+title: Fantasy Sim devlog
+description: A fantasy world that runs itself. Each entry shows what changed, and what one world did with it.
+url: https://progklb.github.io
+baseurl: /fantasy-sim
+repository_url: https://github.com/progklb/fantasy-sim
+collections:
+  entries:
+    output: true
+    permalink: /:title/
+defaults:
+  - scope: { type: entries }
+    values: { layout: entry }
+exclude: [README.md]

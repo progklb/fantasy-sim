@@ -1,0 +1,62 @@
+---
+layout: default
+---
+{%- assign entries = site.entries | sort: "date" | reverse -%}
+{%- assign latest = entries | first -%}
+<main>
+  <section class="hero">
+    <div class="top">
+      <h1>A fantasy world that runs itself</h1>
+      <p>This is the devlog. Each new version of the simulation gets the same island and the same twelve years. The rules change, and history changes with them.</p>
+    </div>
+    <div class="map"><img id="world" src="{{ '/assets/worlds/' | append: latest.version | append: '.webp' | relative_url }}" width="2400" height="1180" alt="The whole island after twelve years, seen from above at an angle, with its villages named"></div>
+    <div class="versions">
+      <div class="steps" role="group" aria-label="Version of the simulation">
+        {%- assign oldest = entries | reverse -%}
+        {%- for e in oldest -%}
+        {%- assign n = site.data.worlds[e.version] %}
+        <button type="button" aria-pressed="{% if e.version == latest.version %}true{% else %}false{% endif %}" data-img="{{ '/assets/worlds/' | append: e.version | append: '.webp' | relative_url }}" data-url="{{ e.url | relative_url }}" data-title="{{ e.title | escape }}" data-people="{{ n.people }}" data-villages="{{ n.villages }}" data-buildings="{{ n.buildings }}" data-roads="{{ n.roads }}">{{ e.version }}</button>
+        {%- endfor %}
+      </div>
+      {%- assign n = site.data.worlds[latest.version] %}
+      <dl aria-live="polite">
+        <div><dt>people</dt><dd id="people">{{ n.people }}</dd></div>
+        <div><dt>villages</dt><dd id="villages">{{ n.villages }}</dd></div>
+        <div><dt>buildings</dt><dd id="buildings">{{ n.buildings }}</dd></div>
+        <div><dt>tiles of road</dt><dd id="roads">{{ n.roads }}</dd></div>
+      </dl>
+      <a id="read" href="{{ latest.url | relative_url }}">{{ latest.title }}</a>
+    </div>
+  </section>
+  <section id="entries">
+    {%- for e in entries %}
+    <a class="card" href="{{ e.url | relative_url }}">
+      <img src="{{ '/assets/worlds/' | append: e.version | append: '-close.webp' | relative_url }}" width="2000" height="960" alt="" {% unless forloop.first %}loading="lazy"{% endunless %}>
+      <span class="text">
+        <strong>{{ e.title }}</strong>
+        <span>{{ e.summary }}</span>
+        <small>Version {{ e.version }}, {{ e.date | date: "%-d %B %Y" }}</small>
+      </span>
+    </a>
+    {%- endfor %}
+  </section>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id), steps = [...document.querySelectorAll('.steps button')];
+  const show = b => {
+    steps.forEach(s => s.setAttribute('aria-pressed', s === b));
+    $('world').src = b.dataset.img;
+    for (const k of ['people', 'villages', 'buildings', 'roads']) $(k).textContent = b.dataset[k];
+    $('read').href = b.dataset.url; $('read').textContent = b.dataset.title;
+  };
+  steps.forEach((b, i) => {
+    b.addEventListener('click', () => show(b));
+    b.addEventListener('pointerenter', () => { new Image().src = b.dataset.img; });
+    b.addEventListener('keydown', e => {
+      const to = steps[i + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0)];
+      if (to && to !== b) { to.focus(); show(to); }
+    });
+  });
+}
+</script>

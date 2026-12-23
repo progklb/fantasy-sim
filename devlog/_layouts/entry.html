@@ -1,0 +1,47 @@
+---
+layout: default
+---
+{%- assign entries = site.entries | sort: "date" -%}
+{%- for e in entries -%}
+  {%- if e.version == page.version -%}
+    {%- assign i = forloop.index0 -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign after = i | plus: 1 -%}
+{%- assign before = i | minus: 1 -%}
+{%- assign link = page.url | absolute_url | url_encode -%}
+{%- assign text = page.title | url_encode | replace: "+", "%20" -%}
+<main class="entry">
+  <div class="top">
+    <h1>{{ page.title }}</h1>
+    <p>Version {{ page.version }}, <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time></p>
+  </div>
+  <figure class="wide"><img src="{{ '/assets/worlds/' | append: page.version | append: '-close.webp' | relative_url }}" width="2000" height="960" alt="Part of the island in version {{ page.version }}: forests, fields and villages seen from above at an angle"></figure>
+  <article>
+{{ content }}
+  </article>
+  <section class="share">
+    <h2>Share this entry</h2>
+    <div>
+      <button type="button" id="copy" data-link="{{ page.url | absolute_url }}">Copy link</button>
+      <a href="https://bsky.app/intent/compose?text={{ text }}%20{{ link }}">Bluesky</a>
+      <a href="https://x.com/intent/post?text={{ text }}&amp;url={{ link }}">X</a>
+      <a href="https://www.reddit.com/submit?title={{ text }}&amp;url={{ link }}">Reddit</a>
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ link }}">LinkedIn</a>
+      <a href="{{ '/assets/share/' | append: page.version | append: '.jpg' | relative_url }}" download="fantasy-sim-{{ page.version }}.jpg">Save the picture</a>
+    </div>
+  </section>
+  <nav class="next" aria-label="Other entries">
+    {%- if i > 0 -%}{%- assign e = entries[before] %}<a href="{{ e.url | relative_url }}"><small>Before this, {{ e.version }}</small>{{ e.title }}</a>{%- endif -%}
+    {%- if after < entries.size -%}{%- assign e = entries[after] %}<a class="after" href="{{ e.url | relative_url }}"><small>After this, {{ e.version }}</small>{{ e.title }}</a>{%- endif %}
+  </nav>
+</main>
+<script>
+{
+  const button = document.getElementById('copy');
+  button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(button.dataset.link); button.textContent = 'Link copied'; }
+    catch { button.textContent = button.dataset.link; }
+  });
+}
+</script>
