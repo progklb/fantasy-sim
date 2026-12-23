@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Beliefs;
 using FantasySim.Core;
+using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
@@ -87,6 +88,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<HeistPlannedEvent>(e => Note(e.Tick, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}.", 2, e.Thief.Position));
             bus.Subscribe<LegendBornEvent>(e => Note(e.Tick, $"The tale of how {e.Tale.Told} is now told in {e.Tale.KnownBy.Count} villages.", 3, null));
             bus.Subscribe<TaleGrewEvent>(e => Note(e.Tick, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center));
+            bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
             bus.Subscribe<PactEvent>(OnPact);
             bus.Subscribe<WarDeclaredEvent>(e => Note(e.Tick, e.War.WasBetrayal
                 ? $"{e.Leader.Label} of {e.Attacker.Name} betrayed {e.Defender.Name}, a sworn ally, over {e.War.Cause}. It is war."
@@ -110,6 +112,16 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<GangBrokenEvent>(e => Note(e.Tick, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
                 : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : e.Gang.Robberies == 1 ? 2 : 1, e.Gang.Hideout));
             bus.Subscribe<NewYearEvent>(e => Note(e.Tick, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
+        }
+
+        private void OnTaleTwisted(TaleTwistedEvent e)
+        {
+            if (e.Upset == null) return;
+            var t = e.Tale;
+            string claim = $"As {e.Teller.Label} tells it in {e.Settlement.Name}, {t.Told}.", truth = $"In truth, {t.Hero} {t.TruePhrase}.";
+            string mood = (t.TrueMotive.Honour() - t.ToldMotive.Honour()) switch { >= 3 => "is furious", 2 => "is angry", _ => "is not amused" };
+            string reaction = !e.Shamed ? $"{e.Upset.Label} is sick of hearing it." : $"{e.Upset.Label}{(e.Upset.Id == t.HeroId ? "" : ", who is family,")} {mood}.";
+            Note(e.Tick, $"{claim} {truth} {reaction}", 2, e.Settlement.Center);
         }
 
         /// <summary>Adds a free-form entry (systems and divine commands use this).</summary>

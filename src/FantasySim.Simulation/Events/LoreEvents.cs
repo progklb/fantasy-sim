@@ -56,4 +56,18 @@ namespace FantasySim.Simulation.Events
         public Social.Settlement Settlement { get; }
         public TaleGrewEvent(long tick, Tale tale, Social.Settlement settlement) : base(tick) { Tale = tale; Settlement = settlement; }
     }
+
+    /// <summary>A teller gave the wrong reason for a deed, and people believed it.</summary>
+    public sealed class TaleTwistedEvent : SimEvent
+    {
+        public Tale Tale { get; }
+        public Social.Settlement Settlement { get; }
+        public Creature Teller { get; }
+        /// <summary>Whoever took it badly: the hero, their family, or someone who envies them. Null if nobody did.</summary>
+        public Creature? Upset { get; }
+        /// <summary>True if the hero now looks worse than they deserve, false if better.</summary>
+        public bool Shamed { get; }
+        public TaleTwistedEvent(long tick, Tale tale, Social.Settlement settlement, Creature teller, Creature? upset, bool shamed) : base(tick)
+        { Tale = tale; Settlement = settlement; Teller = teller; Upset = upset; Shamed = shamed; }
+    }
 }

@@ -15,6 +15,7 @@ namespace FantasySim.Simulation.Lore
 {
     /// <summary>
     /// Great deeds become tales. Villages tell them in the evenings, travellers carry them on, and tellers improve them.
+    /// People care how they are spoken of, and a hero whose good deed is told as greed does not take it well.
     /// Children who grow up on a hero's tale want to be like them, and some are named after them.
     /// </summary>
     public sealed class TaleSystem
@@ -23,7 +24,6 @@ namespace FantasySim.Simulation.Lore
 
         private readonly Simulation _sim;
         private readonly Rng _rng;
-        private readonly Dictionary<EntityId, int> _wolves = new Dictionary<EntityId, int>();
         private readonly HashSet<int> _legends = new HashSet<int>(), _grown = new HashSet<int>();
 
         public TaleBook Book { get; } = new TaleBook();
@@ -33,56 +33,16 @@ namespace FantasySim.Simulation.Lore
             _sim = sim;
             _rng = rng;
             var bus = sim.Events;
-            bus.Subscribe<CreatureDiedEvent>(e =>
-            {
-                if (e.Killer != null && e.Killer.Species.IsSapient && e.Creature.Species.Is("wolf"))
-                    _wolves[e.Killer.Id] = (_wolves.TryGetValue(e.Killer.Id, out var n) ? n : 0) + 1;
-            });
-            bus.Subscribe<EpithetEvent>(OnEpithet);
-            bus.Subscribe<BattleEvent>(OnBattle);
-            bus.Subscribe<ArtifactEvent>(OnArtifact);
             bus.Subscribe<SettlementAbandonedEvent>(e => Book.ForgetCommunity(e.Settlement.Id));
             bus.Subscribe<SettlementFoundedEvent>(e => { foreach (var t in Book.KnownTo(e.Settlement.ParentId).ToList()) t.SpreadTo(e.Settlement.Id); });
             bus.Subscribe<SeasonChangedEvent>(_ => Book.Fade(0.12f));
         }
 
-        // ---------------- Deeds worth telling ----------------
-
-        private void OnEpithet(EpithetEvent e)
+        /// <summary>A new story to tell. The truth in it never changes again.</summary>
+        internal void Add(Creature hero, Deed deed, float fame)
         {
-            var c = e.Creature;
-            if (!c.Species.IsSapient) return;
-            switch (e.Epithet)
-            {
-                case "the Dragonslayer": Tell(c, "slew {0}", "a dragon", "dragons", 1, 60f); break;
-                case "the Trollbane": Tell(c, "slew {0}", "a troll", "trolls", 1, 25f); break;
-                case "Bearsbane": Tell(c, "slew {0}", "a great bear", "great bears", 1, 12f); break;
-                case "the Wolfslayer": Tell(c, "slew {0}", "a wolf", "wolves", Math.Max(2, _wolves.TryGetValue(c.Id, out var n) ? n : 1), 14f); break;
-                case "the Valiant": case "the Butcher": Tell(c, "killed {0}", "one foe", "foes", c.Kills, 18f); break;
-                case "the Oathbreaker": Tell(c, "broke a sworn oath and turned on their friends", "", "", 0, 30f); break;
-            }
-        }
-
-        private void OnBattle(BattleEvent e)
-        {
-            var hero = _sim.Creatures.Get(e.AttackersWon ? e.Band.CaptainId : e.Defender.LeaderId);
-            if (hero == null || e.Band.StartingSize < 2) return;
-            float fame = 14f + 4f * (e.Band.Losses + e.Band.EnemyLosses);
-            if (e.AttackersWon) { if (e.Band.Resisted) Tell(hero, "led {0} into " + e.Defender.Name + " and sacked it", "one fighter", "fighters", e.Band.StartingSize, fame); }
-            else Tell(hero, "held " + e.Defender.Name + " against {0}", "one raider", "raiders", e.Band.StartingSize, fame);
-        }
-
-        private void OnArtifact(ArtifactEvent e)
-        {
-            if (e.Bearer == null || !e.Bearer.Species.IsSapient) return;
-            if (e.Change == ArtifactChange.Returned) Tell(e.Bearer, $"brought {e.Artifact.Name} home", "", "", 0, 22f);
-        }
-
-        private void Tell(Creature hero, string pattern, string one, string many, int count, float fame)
-        {
-            string deed = hero.FullName + pattern;
-            if (Book.Tales.Any(t => t.HeroId == hero.Id && t.Hero + pattern == deed && t.TrueCount == count)) return;
-            Book.Add(hero.Id, hero.FullName, pattern, one, many, count, hero.SettlementId, fame, _sim.Clock.Tick);
+            if (Book.Tales.Any(t => t.IsAbout(hero.Id, deed))) return;
+            Book.Add(hero.Id, hero.FullName, deed, _rng.Range(0, Tale.MostAdded), hero.SettlementId, fame, _sim.Clock.Tick);
         }
 
         // ---------------- Telling them ----------------
@@ -110,11 +70,11 @@ namespace FantasySim.Simulation.Lore
             }
             if (teller == null) return;
             float skill = MathUtil.Clamp01(best / 12f);
-            tale.Tell(skill, _rng);
+            if (tale.Tell(skill, _rng) == Embellishment.Motive) Offend(tale, s, teller);
             teller.Skills.Practice(Skill.Persuasion, 1f, teller.Abilities);
             Admire(tale, youths);
 
-            if (tale.TrueCount > 0 && tale.ToldCount >= Math.Max(4, tale.TrueCount * 3) && _grown.Add(tale.Id))
+            if (tale.TrueCount > 0 && tale.ToldCount >= Math.Max(4, Math.Min(tale.TrueCount * 3, tale.TrueCount + 15)) && _grown.Add(tale.Id))
                 _sim.Events.Publish(new TaleGrewEvent(_sim.Clock.Tick, tale, s));
 
             if (tale.KnownBy.Count >= VillagesForLegend && tale.Fame >= 25f && _legends.Add(tale.Id)) _sim.Events.Publish(new LegendBornEvent(_sim.Clock.Tick, tale));
@@ -125,6 +85,34 @@ namespace FantasySim.Simulation.Lore
                 .Where(v => v != null && !tale.KnownBy.Contains(v.Id)).Select(v => v!).ToList();
             if (next.Count == 0) return;
             tale.SpreadTo(_rng.Pick(next).Id);
+        }
+
+        /// <summary>People now believe the wrong reason. The hero minds being thought worse of, and others mind the hero being thought better of.</summary>
+        private void Offend(Tale tale, Settlement s, Creature teller)
+        {
+            int change = tale.ToldMotive.Honour() - tale.TrueMotive.Honour();
+            var hero = _sim.FindCreature(tale.HeroId);
+            if (hero == null || change == 0 || hero == teller && change < 0) return;
+            long now = _sim.Clock.Tick;
+            var villagers = _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && c != hero && c != teller).ToList();
+            Creature? upset;
+            if (change < 0)
+            {
+                // Those who value kindness think less of the hero for it.
+                hero.Renown = Math.Max(0f, hero.Renown + 2f * change);
+                foreach (var c in villagers) if (c.Personality.Altruism > 0.55f) c.Relationships.Adjust(hero.Id, 5f * change, now);
+                bool hears = hero.IsAlive && tale.KnownBy.Contains(hero.SettlementId);
+                upset = hears ? hero : villagers.Where(c => Disposition.IsKin(c, hero)).OrderBy(c => c.BirthTick).FirstOrDefault();
+                upset?.Relationships.Adjust(teller.Id, 15f * change, now);
+            }
+            else
+            {
+                hero.Renown += change;
+                upset = !hero.IsAlive ? null : villagers.Where(c => c.Personality.Altruism < 0.5f && c.Relationships.Opinion(hero.Id) < 15f && !Disposition.IsKin(c, hero))
+                    .OrderBy(c => c.Relationships.Opinion(hero.Id)).ThenBy(c => c.BirthTick).FirstOrDefault();
+                upset?.Relationships.Adjust(hero.Id, -12f * change, now);
+            }
+            _sim.Events.Publish(new TaleTwistedEvent(now, tale, s, teller, upset, change < 0));
         }
 
         private void Admire(Tale tale, List<Creature> youths)

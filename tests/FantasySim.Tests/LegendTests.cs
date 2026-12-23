@@ -45,7 +45,7 @@ public class LegendTests
     public void Tales_GrowInTheTelling_ButTheTruthStays()
     {
         var book = new TaleBook();
-        var tale = book.Add(Anna, "Anna", "slew {0}", "a troll", "trolls", 1, 4, 20f, 0);
+        var tale = book.Add(Anna, "Anna", new Deed("slew {0}", "a troll", "trolls", 1), 50, 4, 20f, 0);
         Assert.Equal("Anna slew a troll", tale.Told);
         var rng = new Rng(5);
         for (int i = 0; i < 200; i++) tale.Tell(1f, rng);
@@ -54,12 +54,46 @@ public class LegendTests
         Assert.Equal("Anna slew a troll", tale.Truth);
     }
 
+    [Theory]
+    [InlineData(1, 0, "Anna slew a troll")]
+    [InlineData(1, 40, "Anna slew forty-one trolls")]
+    [InlineData(60, 50, "Anna slew a hundred and ten trolls")]
+    [InlineData(60, 500, "Anna slew a hundred and ten trolls")]
+    public void Tales_StopGrowing_AtTheirOwnLimit(int truth, int mostAdded, string start)
+    {
+        var tale = new TaleBook().Add(Anna, "Anna", new Deed("slew {0}", "a troll", "trolls", truth), mostAdded, 4, 20f, 0);
+        var rng = new Rng(5);
+        for (int i = 0; i < 2000; i++) { tale.Tell(1f, rng); Assert.InRange(tale.ToldCount, truth, truth + Math.Min(mostAdded, Tale.MostAdded)); }
+        Assert.StartsWith(start, tale.Told);
+    }
+
+    [Fact]
+    public void Tales_CanGetTheReasonWrong_AndTheTruthRemembersIt()
+    {
+        var deed = new Deed("slew {0}", "a troll", "trolls", 1) { Scene = "in a storm", Motive = Motive.Revenge, Because = "to avenge Bran" };
+        var tale = new TaleBook().Add(Anna, "Anna", deed, 0, 4, 20f, 0);
+        Assert.Equal("Anna slew a troll in a storm to avenge Bran", tale.Told);
+        var rng = new Rng(5);
+        var seen = new HashSet<Embellishment>();
+        for (int i = 0; i < 500; i++)
+        {
+            string before = tale.Told;
+            var change = tale.Tell(1f, rng);
+            seen.Add(change);
+            Assert.Equal(change != Embellishment.None, before != tale.Told);
+        }
+        Assert.Contains(Embellishment.Motive, seen);
+        Assert.NotEqual(Motive.Revenge, tale.ToldMotive);
+        Assert.DoesNotContain("avenge", tale.Told);
+        Assert.Equal("Anna slew a troll in a storm to avenge Bran", tale.Truth);
+    }
+
     [Fact]
     public void Tales_AreForgotten_WhenNobodyTellsThem()
     {
         var book = new TaleBook();
-        book.Add(Anna, "Anna", "slew {0}", "a wolf", "wolves", 2, 4, 20f, 0);
-        var other = book.Add(Bran, "Bran", "slew {0}", "a dragon", "dragons", 1, 5, 60f, 0);
+        book.Add(Anna, "Anna", new Deed("slew {0}", "a wolf", "wolves", 2), 50, 4, 20f, 0);
+        var other = book.Add(Bran, "Bran", new Deed("slew {0}", "a dragon", "dragons", 1), 50, 5, 60f, 0);
         other.SpreadTo(4);
         book.ForgetCommunity(4);
         Assert.Equal("Anna slew two wolves", Assert.Single(book.Fade(0.1f)).Told); // its only village is gone

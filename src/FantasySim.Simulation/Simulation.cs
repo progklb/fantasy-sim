@@ -80,6 +80,7 @@ namespace FantasySim.Simulation
         internal SpellEffects Spells { get; }
         internal ReproductionSystem Reproduction { get; }
         internal PopulationSystem Population { get; }
+        internal DeedKeeper Deeds { get; }
 
         internal Simulation(SimulationConfig config)
         {
@@ -108,6 +109,7 @@ namespace FantasySim.Simulation
             Census = new Census(this);
             Saga = new SagaKeeper(this);
             Tales = new TaleSystem(this, Rng.Fork(15));
+            Deeds = new DeedKeeper(this, Rng.Fork(21));
             Artifacts = new ArtifactSystem(this, Rng.Fork(16));
             Divine = new DivineInterventions(this);
             _lastSeason = Clock.Season;
