@@ -80,6 +80,7 @@ namespace FantasySim.Simulation.Lore
                 Add(great ? 9f : 2f, $"{e.Creature.Name} {e.Creature.FamilyName} {e.Reason} and was called {e.Epithet}.", great ? "the Age of " + e.Creature.FullName : null, great);
             });
             bus.Subscribe<ArtifactEvent>(OnArtifact);
+            bus.Subscribe<MagicMomentEvent>(e => { if (e.Importance >= 3) Add(2f + e.Artifact.Fame * 0.02f, e.Story + ".", null); });
             bus.Subscribe<MagicRevealedEvent>(e => Add(3f + e.Artifact.Fame * 0.02f, e.Story + ".", (e.Artifact.Magic.IsCurse() ? "the Curse of " : "the Wonder of ") + e.Artifact.Name));
             bus.Subscribe<MadnessEvent>(e => { if (e.Stage > 1) Add(e.Stage == 2 ? 3.5f : 5f, e.Story + ".", "the Madness of " + e.Creature.Name + " " + e.Creature.FamilyName); });
             bus.Subscribe<LegendBornEvent>(e => Add(3f, $"people far and wide were telling how {e.Tale.Told}.", "the Age of " + e.Tale.Hero));

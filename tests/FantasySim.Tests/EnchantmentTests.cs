@@ -2,6 +2,7 @@ using FantasySim.Legends;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Stats;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 
@@ -106,7 +107,8 @@ public class EnchantmentTests
     {
         var stages = new List<int>();
         _sim.Events.Subscribe<MadnessEvent>(e => stages.Add(e.Stage));
-        var c = Someone();
+        // The wise can resist it, and family can take it away. Neither helps this one.
+        var c = Someone(c => c.Abilities.Modifier(Ability.Wisdom) < 1 && c.PartnerId.IsNone);
         var a = Give(magic, c);
         Days(200, () => stages.Contains(2));
         Assert.Equal(new[] { 1, 1, 2 }, stages.Take(3));

@@ -83,6 +83,20 @@ namespace FantasySim.Simulation.Events
         { Artifact = artifact; Bearer = bearer; Story = story; Location = location; }
     }
 
+    /// <summary>The magic in an artifact changed something in someone's life.</summary>
+    public sealed class MagicMomentEvent : SimEvent
+    {
+        public Artifact Artifact { get; }
+        public Creature Bearer { get; }
+        /// <summary>What happened, as a sentence without the full stop.</summary>
+        public string Story { get; }
+        /// <summary>2 = notable, 3 = legendary.</summary>
+        public int Importance { get; }
+        public GridPoint Location { get; }
+        public MagicMomentEvent(long tick, Artifact artifact, Creature bearer, string story, int importance, GridPoint location) : base(tick)
+        { Artifact = artifact; Bearer = bearer; Story = story; Importance = importance; Location = location; }
+    }
+
     /// <summary>An artifact's hold on someone's mind grew, or drove them to do something.</summary>
     public sealed class MadnessEvent : SimEvent
     {

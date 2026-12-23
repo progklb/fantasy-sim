@@ -433,6 +433,18 @@ namespace FantasySim.Simulation.Social
 
             var loser = winner == null ? null : winner == a ? d : a;
             bool tribute = loser != null && Math.Abs(score) >= 6 && Ledger.OverlordOf(loser.Id) == 0;
+            End(war, a, d, outcome, winner, tribute);
+        }
+
+        /// <summary>Someone has talked both sides out of it, whoever was winning.</summary>
+        internal void TalkIntoPeace(War war)
+        {
+            var a = _sim.Settlements.Get(war.AttackerId); var d = _sim.Settlements.Get(war.DefenderId);
+            if (a != null && d != null) End(war, a, d, WarOutcome.Stalemate, null, false);
+        }
+
+        private void End(War war, Settlement a, Settlement d, WarOutcome outcome, Settlement? winner, bool tribute)
+        {
             long now = _sim.Clock.Tick;
             Ledger.MakePeace(war, outcome, tribute, now, now + (long)(TruceYears * _sim.Clock.TicksPerYear));
             _armiesAtStart.Remove(war.Id);

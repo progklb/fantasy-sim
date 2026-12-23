@@ -36,6 +36,8 @@ namespace FantasySim.Legends
     public sealed class Artifact
     {
         private readonly List<ProvenanceEntry> _history = new List<ProvenanceEntry>();
+        private readonly List<EntityId> _bearerIds = new List<EntityId>();
+        private readonly List<string> _happened = new List<string>();
 
         public int Id { get; }
         public string Name { get; }
@@ -58,6 +60,16 @@ namespace FantasySim.Legends
         public int Toll { get; set; }
         /// <summary>Whoever its magic has made fall in love with the bearer.</summary>
         public EntityId BelovedId { get; set; }
+        /// <summary>Someone else whose life it has changed, and whose story is not over: a pupil, or whoever was blamed for what it did.</summary>
+        public EntityId MarkedId { get; set; }
+        /// <summary>What it was made as.</summary>
+        public ArtifactKind FirstKind { get; }
+        public bool HasChanged { get; private set; }
+        /// <summary>The earliest that its magic may show itself again.</summary>
+        public long NextMomentTick { get; set; }
+        /// <summary>True if this has happened before, so that it never happens twice.</summary>
+        public bool HasHappened(string moment) => _happened.Contains(moment);
+        public void Happened(string moment) => _happened.Add(moment);
 
         public ArtifactState State { get; private set; }
         /// <summary>The bearer while <see cref="ArtifactState.Held"/>, otherwise none.</summary>
@@ -67,16 +79,21 @@ namespace FantasySim.Legends
         /// <summary>Where it lies while lost or buried.</summary>
         public GridPoint RestingPlace { get; private set; }
 
+        /// <summary>True if it lies in someone's grave, rather than wherever it was hidden.</summary>
+        public bool LiesInGrave { get; set; }
+
         /// <summary>The community that says this was taken from it, or 0.</summary>
         public int ClaimantId { get; set; }
         /// <summary>How many hands it has passed through.</summary>
         public int Bearers { get; private set; }
+        /// <summary>Everyone who has carried it, the first of them first. Some come up more than once.</summary>
+        public IReadOnlyList<EntityId> BearerIds => _bearerIds;
         public IReadOnlyList<ProvenanceEntry> History => _history;
 
         internal Artifact(int id, string name, ArtifactKind kind, string origin, int quality, long tick, Enchantment magic)
         {
             Magic = magic;
-            Id = id; Name = name; Kind = kind; Origin = origin; MadeTick = tick;
+            Id = id; Name = name; Kind = FirstKind = kind; Origin = origin; MadeTick = tick;
             Quality = Math.Max(1, Math.Min(3, quality));
             Fame = Quality * 5f;
             Record(tick, origin);
@@ -101,6 +118,7 @@ namespace FantasySim.Legends
             Clear(ArtifactState.Held);
             HolderId = holder;
             Bearers++;
+            _bearerIds.Add(holder);
             Record(tick, how);
         }
 
@@ -130,12 +148,14 @@ namespace FantasySim.Legends
         public void Reshape(ArtifactKind kind, long tick, string how)
         {
             Kind = kind;
+            HasChanged = kind != FirstKind;
             Record(tick, how);
         }
 
         private void Clear(ArtifactState next)
         {
             State = next;
+            LiesInGrave = false;
             HolderId = EntityId.None;
             KeeperId = 0;
         }

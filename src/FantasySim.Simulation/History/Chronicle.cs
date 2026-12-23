@@ -85,6 +85,7 @@ namespace FantasySim.Simulation.History
                 $"{e.People} people, followers of {e.Cult.Name} and their families, left {e.From.Name} to {(e.Cult.Stance == Stance.Worship ? "worship in peace" : "live without gods")}, and founded {e.To.Name}.", 3, e.From.Center));
             bus.Subscribe<ArtifactEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Change == ArtifactChange.Given || e.Change == ArtifactChange.Enshrined ? 2 : 3, e.Location));
             bus.Subscribe<MagicRevealedEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", 3, e.Location));
+            bus.Subscribe<MagicMomentEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Importance, e.Location));
             bus.Subscribe<MadnessEvent>(e => Note(e.Tick, Capitalise(e.Story) + ".", e.Stage == 1 ? 2 : 3, e.Creature.Position));
             bus.Subscribe<QuestBegunEvent>(e => Note(e.Tick, $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position));
             bus.Subscribe<HeistPlannedEvent>(e => Note(e.Tick, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}.", 2, e.Thief.Position));

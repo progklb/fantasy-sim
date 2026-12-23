@@ -109,7 +109,7 @@ namespace FantasySim.Simulation.Social
             c.SettlementId = village.Id;
         }
 
-        private Settlement? BestVillageFor(Creature c, Settlement? except, int minPopulation)
+        internal Settlement? BestVillageFor(Creature c, Settlement? except, int minPopulation)
         {
             Settlement? best = null; float bestScore = 0f;
             int region = _sim.World.Map.RegionOf(c.Position);
@@ -213,7 +213,7 @@ namespace FantasySim.Simulation.Social
             return best;
         }
 
-        private void LeaveHome(Creature c)
+        internal void LeaveHome(Creature c)
         {
             var home = _sim.World.Structures.Get(c.HomeId);
             if (home != null && home.OwnerId == c.Id) home.OwnerId = EntityId.None;

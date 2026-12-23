@@ -87,6 +87,24 @@ namespace FantasySim.Simulation.Social
             if (!settlement.StructureIds.Contains(s.Id)) settlement.StructureIds.Add(s.Id);
         }
 
+        /// <summary>Another village that would take someone in, or null. Leaders and their partners stay where they are.</summary>
+        internal Settlement? RefugeFor(Creature c, Settlement from)
+            => from.LeaderId == c.Id || !c.PartnerId.IsNone && from.LeaderId == c.PartnerId ? null : _households.BestVillageFor(c, from, 1);
+
+        /// <summary>Someone moves to another village, together with their partner. Their children come along, and they build a home when they arrive.</summary>
+        internal void Resettle(Creature c, Settlement to)
+        {
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            foreach (var x in partner != null && partner.SettlementId == c.SettlementId ? new[] { c, partner } : new[] { c })
+            {
+                LeaveHome(x);
+                x.SettlementId = to.Id;
+                x.MovedTick = _sim.Clock.Tick;
+            }
+        }
+
+        internal void LeaveHome(Creature c) => _households.LeaveHome(c);
+
         internal void OnDeath(Creature c)
         {
             // Widowhood
@@ -178,7 +196,8 @@ namespace FantasySim.Simulation.Social
             return _sim.World.Map.FindNearest(middle, Radius, t => t.IsPassable && !t.IsWater)?.Position ?? middle;
         }
 
-        private void ElectLeader(Settlement s)
+        /// <summary>Whoever the people would choose today, or null if there is nobody.</summary>
+        internal Creature? BestLeader(Settlement s)
         {
             Creature? best = null; float bestScore = float.MinValue;
             foreach (var c in _sim.Creatures.All)
@@ -189,6 +208,12 @@ namespace FantasySim.Simulation.Social
                 if (c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear) score -= 15f;
                 if (score > bestScore) { bestScore = score; best = c; }
             }
+            return best;
+        }
+
+        internal void ElectLeader(Settlement s)
+        {
+            var best = BestLeader(s);
             if (best == null || best.Id == s.LeaderId) return;
             s.LeaderId = best.Id;
             best.Renown += 1f;

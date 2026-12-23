@@ -120,7 +120,8 @@ run. Winners carry food home, wars end in truce or tribute, and tributaries nurs
 Each one remembers every hand it passed through. Artifacts are inherited, looted from the dead, stolen, buried and lost.
 Bold people set out to find them, thieves plot to take them, and a village never forgets what was taken from it, so a lost
 sword can start a war. Some are magical: they lend years, love or fame that must be paid back when they are lost, change their
-shape, or drive their bearer mad. The `EnchantmentSystem` holds all of that. Great deeds become tales. The `DeedKeeper` records what
+shape, or drive their bearer mad. The `EnchantmentSystem` holds all of that, and `EnchantmentMoments.cs` the moments when it changes
+someone's life. Great deeds become tales. The `DeedKeeper` records what
 really happened, how and why, and the `TaleSystem` spreads the story between villages, where the numbers grow and the reason gets
 twisted. Heroes mind how they are spoken of. The `SagaKeeper` divides the whole history into named ages and tells each one in a paragraph.
 
@@ -136,6 +137,24 @@ earn epithets like "the Wolfslayer", village foundings and abandonments, extinct
 **Self-balancing.** Density-dependent fertility, carrying capacity through food, predator pressure, disease,
 migration when a species falls below a viable population, and caps on apex creatures keep the world running
 for decades without hand-holding. Different seeds still play out very differently.
+
+## How stories are told
+
+Players should come away with stories that nobody else has. The magical artifacts and the tales set the tone for everything else, in
+the simulation and in any front end. When you add something that ends up in the chronicle:
+
+1. **Start from something true.** A moment needs a cause that is really there: this rival, that dead child, the killer who still lives
+   next door. The details may be colourful, but the cause is never made up.
+2. **Name people and say what they are to each other.** "Took it from Disin, their partner" is a story. "An artifact was stolen" is a log.
+3. **Leave something changed.** Someone moves out, forgives, takes revenge or loses the village's trust, so that the next story can
+   grow from this one.
+4. **Pay things off later.** Remember who was blamed, taught or robbed, and come back to them, even if it takes years.
+5. **Let character decide.** The kind and the selfish should not do the same thing with the same ring.
+6. **Show it, don't explain it.** Say what people saw and did, in plain words, and stop there. Sad things may be funny, and funny
+   things sad.
+7. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one.
+
+`EnchantmentMoments.cs` is the example to copy.
 
 ## Using it from code (and Unity)
 

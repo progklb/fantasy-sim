@@ -3,7 +3,7 @@ using System;
 namespace FantasySim.Legends
 {
     /// <summary>Numbers the way a storyteller says them.</summary>
-    internal static class NumberWords
+    public static class NumberWords
     {
         private static readonly string[] Small =
         {

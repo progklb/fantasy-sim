@@ -276,7 +276,11 @@ namespace FantasySim.Simulation.Lore
                 Begrudge(a, heir, heirs, dead);
             }
             else if (_rng.Chance(0.5f)) Enshrine(a, village, $"{dead.Label} left {a.Name} to the people of {village.Name}");
-            else Leave(a, dead.Position, true, $"{dead.Label} was buried with {a.Name} near {village.Name}");
+            else
+            {
+                Leave(a, dead.Position, true, $"{dead.Label} was buried with {a.Name} near {village.Name}");
+                a.LiesInGrave = true;
+            }
         }
 
         /// <summary>Brothers and sisters who were passed over do not always take it well.</summary>
@@ -410,8 +414,8 @@ namespace FantasySim.Simulation.Lore
 
         private void PickUp(Artifact a, Creature c, bool seeking)
         {
-            bool grave = a.State == ArtifactState.Buried;
-            string story = grave ? $"{c.Label} opened a grave and took {a.Name} from it"
+            bool hidden = a.State == ArtifactState.Buried;
+            string story = hidden ? a.LiesInGrave ? $"{c.Label} opened a grave and took {a.Name} from it" : $"{c.Label} brought {a.Name} back into the light from where it had been hidden"
                 : seeking ? $"{c.Label} found {a.Name} after a long search" : $"{c.Label} stumbled upon {a.Name}, long thought lost";
             c.QuestArtifactId = 0;
             if (seeking) { a.AddFame(10f); c.Renown += 5f; }
@@ -482,7 +486,7 @@ namespace FantasySim.Simulation.Lore
             thief.QuestIsHeist = false;
             thief.NextHeistTick = _sim.Clock.Tick + 3 * _sim.Clock.TicksPerYear;
             var owner = _sim.Creatures.Get(a.HolderId);
-            if (owner != null) { TrySteal(a, thief, owner); return; }
+            if (owner != null) { if (!_sim.Enchantments.Outwits(a, thief, owner)) TrySteal(a, thief, owner); return; }
             var village = _sim.Settlements.Get(a.KeeperId);
             if (village == null) return;
             if (Checks.Opposed(_rng, thief.Skills.Bonus(Skill.Stealth, thief.Abilities), _sim.Clock.Daylight > 0.3f ? 5 : 1))

@@ -13,7 +13,9 @@ extend it: read it first.
 3. **Each library knows nothing about the ones above it,** and none of them knows a front end. Front ends read the snapshots and send
    divine commands.
 4. **Libraries stay on .NET Standard 2.1 and C# 9,** so that they work in Unity and Godot.
-5. **`dotnet test` passes before every commit.** Never weaken a test to get there.
+5. **Everything the player reads follows [How stories are told](README.md#how-stories-are-told) in the README.** It has a true cause,
+   names people, and changes something.
+6. **`dotnet test` passes before every commit.** Never weaken a test to get there.
 
 ## Where code goes
 
