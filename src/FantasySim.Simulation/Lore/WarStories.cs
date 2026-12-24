@@ -27,8 +27,9 @@ namespace FantasySim.Simulation.Lore
 
         internal IReadOnlyList<BattleRecord> Battles => _battles;
 
-        internal WarStories(Simulation sim, Rng rng) : base(sim, rng)
+        internal WarStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Wars)
         {
+            if (!IsOn) return;
             var bus = sim.Events;
             bus.Subscribe<CaravanTradedEvent>(OnTraded);
             bus.Subscribe<WarDeclaredEvent>(OnDeclared);
@@ -70,6 +71,7 @@ namespace FantasySim.Simulation.Lore
 
         internal void DailyUpdate()
         {
+            if (!IsOn) return;
             foreach (var village in _sim.Settlements.All.ToList())
             {
                 if (!_rng.Chance(QuietDayChance)) continue;

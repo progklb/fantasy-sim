@@ -27,6 +27,9 @@ namespace FantasySim.Simulation
         /// <summary>How strongly the land shapes the newborn. 0 keeps every species as it is, 1 lets a new people form within a few decades.</summary>
         public float EvolutionSpeed { get; set; } = 1f;
 
+        /// <summary>Which story systems take part. Without them the world still runs, but people hold no family secrets, war debts or village grudges.</summary>
+        public StorySystems Stories { get; set; } = StorySystems.All;
+
         /// <summary>Lets the chronicle say what fights between people were about. This only changes what is told: the world goes the same way without it.</summary>
         public bool ExplainFights { get; set; } = true;
 

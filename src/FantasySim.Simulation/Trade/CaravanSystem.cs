@@ -105,7 +105,7 @@ namespace FantasySim.Simulation.Trade
                 var relation = _sim.Diplomacy.Ledger.Between(s.Id, other.Id);
                 if (relation.Pact == Pact.War) continue;
                 float nature = leader.Personality.Altruism + 0.3f * s.Culture.Customs.Strength(Custom.Virtue(Virtues.Hospitality)) + relation.Trust * 0.006f;
-                float memory = _sim.Villages.Owes(s, other), kindness = nature + memory; // who fed us, and who did not
+                float memory = _sim.Influence.Goodwill(s, other), kindness = nature + memory; // who fed us, and who did not
                 if (kindness > 0.55f)
                 {
                     var crew = Crew(s, 3);

@@ -83,7 +83,7 @@ namespace FantasySim.Simulation.Social
             if (seen && _sim.Clock.Tick - village.LastTabooScandal > _sim.Clock.TicksPerYear)
             {
                 village.LastTabooScandal = _sim.Clock.Tick;
-                _sim.Chronicle.BrokenTaboo(eater, village, speciesId);
+                _sim.Events.Publish(new TabooBrokenEvent(_sim.Clock.Tick, eater, village, speciesId));
             }
         }
 
@@ -191,7 +191,7 @@ namespace FantasySim.Simulation.Social
             UpdateCulture(e.Settlement, announce: false);
             var kept = e.Settlement.Culture.Traditions.Where(t => !known.Contains(t.Custom)).Select(t => t.Custom.Describe()).Take(3).ToList();
             if (kept.Count > 0)
-                _sim.Chronicle.Note(_sim.Clock.Tick, $"The people of {e.Settlement.Name} {JoinWords(kept)}.", 2, e.Settlement.Center);
+                _sim.Events.Publish(new NewsEvent(_sim.Clock.Tick, $"The people of {e.Settlement.Name} {JoinWords(kept)}.", 2, e.Settlement.Center));
         }
 
         private void OnSeason()

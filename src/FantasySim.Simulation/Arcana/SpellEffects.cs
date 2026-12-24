@@ -88,7 +88,7 @@ namespace FantasySim.Simulation.Arcana
                     break;
                 case "rain":
                     _sim.World.Weather.Force(WeatherKind.Rain, 12 + caster.Level * 2, now);
-                    _sim.Chronicle.Note(now, $"{caster.Label} called down the rain.", 2, caster.Position);
+                    _sim.Events.Publish(new NewsEvent(now, $"{caster.Label} called down the rain.", 2, caster.Position));
                     break;
                 case "charm":
                     if (target == null) break;
@@ -127,7 +127,7 @@ namespace FantasySim.Simulation.Arcana
             _sim.Creatures.Near(caster.Position, 6, _scratch, caster);
             foreach (var w in _scratch)
                 if (w.Species.IsSapient) w.Relationships.Adjust(caster.Id, corpse.WasSapient ? -40f : -15f, _sim.Clock.Tick);
-            _sim.Chronicle.Note(_sim.Clock.Tick, $"{caster.Label} raised {thrall.Label} from the dead.", 2, caster.Position);
+            _sim.Events.Publish(new NewsEvent(_sim.Clock.Tick, $"{caster.Label} raised {thrall.Label} from the dead.", 2, caster.Position));
         }
     }
 }

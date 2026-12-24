@@ -79,6 +79,8 @@ namespace FantasySim.Simulation
         /// <summary>The history of the world, told in ages.</summary>
         public SagaKeeper Saga { get; }
         public Chronicle Chronicle { get; }
+        /// <summary>What the core asks of the stories. Nothing else in the core knows about them.</summary>
+        public IStoryInfluence Influence { get; }
         /// <summary>What fights between people were about.</summary>
         public FightRecorder Fights { get; }
         public Census Census { get; }
@@ -126,6 +128,7 @@ namespace FantasySim.Simulation
             Wars = new WarStories(this, Rng.Fork(24)); // hears of a death before the family forgets what was left unfinished
             Families = new FamilyStories(this, Rng.Fork(23));
             Villages = new VillageStories(this, Rng.Fork(25));
+            Influence = new StoryInfluence(this);
             Divine = new DivineInterventions(this);
             Lives = new Biographer(this);
             _lastSeason = Clock.Season;

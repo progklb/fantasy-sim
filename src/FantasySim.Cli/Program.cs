@@ -26,6 +26,7 @@ try
         var config = SimulationConfig.Default(options.Seed);
         config.World.Width = options.Width;
         config.World.Height = options.Height;
+        config.Stories = options.Stories;
         sim = Simulation.Create(config);
     }
 

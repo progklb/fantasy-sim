@@ -28,8 +28,9 @@ namespace FantasySim.Simulation.Lore
         /// <summary>Everything between people that is not over yet: secrets, vows, quarrels and promises.</summary>
         public LooseEnds LooseEnds => _ends;
 
-        internal FamilyStories(Simulation sim, Rng rng) : base(sim, rng)
+        internal FamilyStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Families)
         {
+            if (!IsOn) return;
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
             bus.Subscribe<PartnershipEvent>(OnPartners);
@@ -39,6 +40,7 @@ namespace FantasySim.Simulation.Lore
 
         internal void DailyUpdate()
         {
+            if (!IsOn) return;
             foreach (var village in _sim.Settlements.All.ToList())
             {
                 if (!_rng.Chance(QuietDayChance)) continue;

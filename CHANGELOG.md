@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.2 (2026-12-24)
+
+The core of the simulation no longer knows about the stories. The same seeds give exactly the same worlds as 0.15.1, and older saves
+still load.
+
+- **One interface.** The nine questions that the core asked story classes directly now go through `IStoryInfluence`, for example whether
+  two people will fight each other. `NoStories` has the plain answers.
+- **Events instead of calls.** The core used to write into the chronicle itself in eight places. It publishes a `NewsEvent`,
+  `LarderTheftEvent` or `TabooBrokenEvent` now.
+- **Families, wars and villages can each be switched off** with `SimulationConfig.Stories`, or with `--without wars` on the command line.
+  The world and its chronicle go on without them, in plainer words.
+- A test fails when the core gets to know a story class again. The README has a diagram.
+
 ## 0.15.1 (2026-12-24)
 
 - **Nobody attacks children any more.** People who hated goblins or dwarves used to go for their children too, and 0.15.0 made that easy

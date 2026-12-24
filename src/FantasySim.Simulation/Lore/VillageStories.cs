@@ -29,8 +29,9 @@ namespace FantasySim.Simulation.Lore
         /// <summary>Which villages have fed each other in hungry times, and which have refused to.</summary>
         public IReadOnlyList<FoodMemory> FoodMemories => _food;
 
-        internal VillageStories(Simulation sim, Rng rng) : base(sim, rng)
+        internal VillageStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Villages)
         {
+            if (!IsOn) return;
             var bus = sim.Events;
             bus.Subscribe<LeaderChangedEvent>(OnLeader);
             bus.Subscribe<CaravanTradedEvent>(OnFoodBrought);
@@ -44,6 +45,7 @@ namespace FantasySim.Simulation.Lore
 
         internal void DailyUpdate()
         {
+            if (!IsOn) return;
             foreach (var village in _sim.Settlements.All.ToList())
             {
                 if (!_rng.Chance(QuietDayChance)) continue;

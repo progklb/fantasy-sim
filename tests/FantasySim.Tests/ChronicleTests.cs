@@ -88,7 +88,7 @@ public class ChronicleTests
     public void AHungryThief_IsNewsOnceAWeek()
     {
         var thief = Hero();
-        var lines = LinesOf(() => { for (int i = 0; i < 5; i++) _sim.Chronicle.CaughtStealing(thief, $"Somebody caught {thief.Label} stealing from a larder."); });
+        var lines = LinesOf(() => { for (int i = 0; i < 5; i++) _sim.Events.Publish(new LarderTheftEvent(_sim.Clock.Tick, thief, $"Somebody caught {thief.Label} stealing from a larder.")); });
         Assert.Single(lines);
     }
 

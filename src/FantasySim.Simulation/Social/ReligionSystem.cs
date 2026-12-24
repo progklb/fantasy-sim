@@ -407,7 +407,7 @@ namespace FantasySim.Simulation.Social
             // Striking down a prophet makes a martyr, and makes doubters of the faithful.
             foreach (var m in _sim.Creatures.All)
                 if (m.IsAlive && m.CultId == cult.Id) m.Belief.Experience(0.3f, -0.45f);
-            _sim.Chronicle.Note(e.Tick, $"The followers of {cult.Name} call {c.FullName} a martyr.", 3, c.Position);
+            _sim.Events.Publish(new NewsEvent(e.Tick, $"The followers of {cult.Name} call {c.FullName} a martyr.", 3, c.Position));
         }
 
         private List<Creature> Residents(Settlement s) => _sim.Creatures.All.Where(c => c.IsAlive && c.SettlementId == s.Id && c.Species.IsSapient).ToList();

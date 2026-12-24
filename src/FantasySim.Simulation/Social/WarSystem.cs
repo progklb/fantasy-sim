@@ -90,7 +90,7 @@ namespace FantasySim.Simulation.Social
         internal float BattleHostility(Creature self, Creature other)
         {
             if (_bands.Count == 0 || self.SettlementId == 0 || other.SettlementId == 0 || self.WarbandId == 0 && other.WarbandId == 0) return 0f;
-            if (!_sim.Diplomacy.Ledger.AtWar(self.SettlementId, other.SettlementId) || !other.IsAdult(_sim.Clock) || _sim.Wars.WillNotFight(self, other)) return 0f;
+            if (!_sim.Diplomacy.Ledger.AtWar(self.SettlementId, other.SettlementId) || !other.IsAdult(_sim.Clock) || _sim.Influence.WillNotFight(self, other)) return 0f;
             var mine = BandOf(self); var theirs = BandOf(other);
             if (mine != null && mine.Phase != WarbandPhase.Returning && theirs != null && theirs.Phase != WarbandPhase.Returning) return 0.9f;
             if (mine != null) return mine.Phase == WarbandPhase.Raiding && mine.TargetId == other.SettlementId ? 0.9f : 0f;

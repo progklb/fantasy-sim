@@ -1,4 +1,5 @@
 using System;
+using FantasySim.Simulation;
 
 namespace FantasySim.Cli
 {
@@ -19,6 +20,8 @@ namespace FantasySim.Cli
         public string? LoadName { get; private set; }
         public string? SaveFolder { get; private set; }
         public bool ListSaves { get; private set; }
+        /// <summary>Which stories take part in a new world.</summary>
+        public StorySystems Stories { get; private set; } = StorySystems.All;
 
         public static Options Parse(string[] args)
         {
@@ -37,6 +40,7 @@ namespace FantasySim.Cli
                     case "--chronicle": o.ChronicleFile = Next(); break;
                     case "--life": o.LifeOf = Next(); break;
                     case "--lives": o.LivesFile = Next(); break;
+                    case "--without": o.Stories &= ~Enum.Parse<StorySystems>(Next(), ignoreCase: true); break;
                     case "--save": o.SaveName = Next(); break;
                     case "--load": o.LoadName = Next(); break;
                     case "--saves": o.ListSaves = true; break;
@@ -57,6 +61,7 @@ Usage: fantasysim [options]
   --chronicle FILE Write the full chronicle to FILE at the end
   --life NAME      Tell the whole life of one person at the end; a part of the name will do
   --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
+  --without LIST   Leave out stories in a new world: families, wars, villages (with commas between them) or all
   --width N        Map width (default 96)
   --height N       Map height (default 48)
   --load NAME      Carry on with a saved world (its own seed and size apply)

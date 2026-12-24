@@ -85,6 +85,8 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<WarJoinedEvent>(e => Tell(e, $"{e.Helper.Name} joined the war against {e.Enemy.Name} out of friendship with {e.Friend.Name}.", 3, e.Helper.Center));
             bus.Subscribe<WarbandMarchedEvent>(e => Tell(e, $"{e.Captain.Label} marched from {e.From.Name} on {e.To.Name} {(e.Band.StartingSize < 2 ? "alone" : e.Band.StartingSize == 2 ? "with one other" : $"at the head of {NumberWords.Of(e.Band.StartingSize - 1)} fighters")}.", 2, e.From.Center, e.Captain));
             bus.Subscribe<WarMomentEvent>(OnWarMoment); // battles and peace included
+            bus.Subscribe<BattleEvent>(e => { if (!_sim.Wars.IsOn) OnBattle(e); });
+            bus.Subscribe<PeaceEvent>(e => { if (!_sim.Wars.IsOn) OnPeace(e); });
             bus.Subscribe<QuarrelEvent>(OnQuarrel);
             bus.Subscribe<SpecialityEvent>(e => Tell(e, $"{e.Settlement.Name} has become known for its {Ware(e.Good)}.", 2, e.Settlement.Center));
             bus.Subscribe<ShortageEvent>(e => Tell(e, $"{Capitalise(e.Good.Name)} {(IsPlural(e.Good) ? "are" : "is")} scarce in {e.Settlement.Name}, and worth {Times(e.Dearness)} the usual price.", 2, e.Settlement.Center));
@@ -100,6 +102,9 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<RobberyEvent>(OnRobbery);
             bus.Subscribe<GangBrokenEvent>(e => Tell(e, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
                 : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : e.Gang.Robberies == 1 ? 2 : 1, e.Gang.Hideout, Were(e.Gang.Members, "was one of them")));
+            bus.Subscribe<NewsEvent>(e => Note(e.Tick, e.Text, e.Importance, e.Place));
+            bus.Subscribe<LarderTheftEvent>(e => CaughtStealing(e.Thief, e.Story));
+            bus.Subscribe<TabooBrokenEvent>(e => BrokenTaboo(e.Eater, e.Village, e.Animal));
             bus.Subscribe<NewYearEvent>(e => Tell(e, $"Year {e.Year} begins. {_sim.Census.Summary()}", 2, null));
         }
 
@@ -215,7 +220,7 @@ namespace FantasySim.Simulation.History
         }
 
         /// <summary>Somebody hungry enough comes back several times a day. Once is enough to tell.</summary>
-        internal void CaughtStealing(Creature thief, string text)
+        private void CaughtStealing(Creature thief, string text)
         {
             const string topic = "Larder";
             long now = _sim.Clock.Tick;
@@ -241,6 +246,23 @@ namespace FantasySim.Simulation.History
             Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, who, e.Battle == null ? null : "Battle", e.Battle?.DefenderName);
         }
 
+        private void OnBattle(BattleEvent e)
+        {
+            string result = !e.AttackersWon ? $"{e.Defender.Name} drove off the warband of {e.Attacker.Name}"
+                : e.Band.Resisted ? $"The warband of {e.Attacker.Name} fought its way into {e.Defender.Name} and sacked it"
+                : $"The people of {e.Defender.Name} fled before the warband of {e.Attacker.Name}, which plundered their stores";
+            Tell(e, $"{result}. {Toll(e.Band.Losses + e.Band.EnemyLosses)}.", 3, e.Defender.Center);
+        }
+
+        private void OnPeace(PeaceEvent e)
+        {
+            string terms = e.Winner == null ? "with nothing settled"
+                : $"and {e.Winner.Name} had won{(e.WithTribute ? $". {(e.Winner == e.Attacker ? e.Defender : e.Attacker).Name} will pay for it every season" : "")}";
+            Tell(e, $"{e.Attacker.Name} and {e.Defender.Name} made peace, {terms}. {Toll(e.War.AttackerLosses + e.War.DefenderLosses)}.", 3, e.Defender.Center);
+        }
+
+        private static string Toll(int dead) => dead == 0 ? "Nobody died" : dead == 1 ? "One person died" : $"{Capitalise(NumberWords.Of(dead))} people died";
+
         private void OnTaleTwisted(TaleTwistedEvent e)
         {
             var t = e.Tale;
@@ -260,7 +282,7 @@ namespace FantasySim.Simulation.History
             return true;
         }
 
-        /// <summary>Adds a free-form entry (systems and divine commands use this).</summary>
+        /// <summary>Adds a free-form entry (stories and divine commands use this, the core publishes a <see cref="NewsEvent"/>).</summary>
         public void Note(long tick, string text, int importance, GridPoint? location) => Add(new ChronicleEntry(tick, DateOf(tick), text, importance, location), Array.Empty<ChronicleRole>());
 
         private ChronicleEntry Tell(SimEvent e, string text, int importance, GridPoint? location, params Creature?[] who)
@@ -394,7 +416,7 @@ namespace FantasySim.Simulation.History
         }
 
         /// <summary>It is a scandal the first time. After that people know what to expect of someone.</summary>
-        internal void BrokenTaboo(Creature eater, Settlement village, string animal)
+        private void BrokenTaboo(Creature eater, Settlement village, string animal)
         {
             const string topic = "Taboo";
             if (_entries.Any(e => e.Topic == topic && e.Place == village.Name && e.Involves(eater.Id))) return;

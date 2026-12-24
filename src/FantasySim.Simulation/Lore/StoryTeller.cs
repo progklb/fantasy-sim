@@ -24,8 +24,12 @@ namespace FantasySim.Simulation.Lore
         private protected readonly HashSet<string> _told = new HashSet<string>();
         private protected readonly Dictionary<string, int> _timesTold = new Dictionary<string, int>();
 
-        private protected StoryTeller(Simulation sim, Rng rng)
+        /// <summary>False if <see cref="SimulationConfig.Stories"/> leaves this one out. Then it hears nothing and changes nothing.</summary>
+        public bool IsOn { get; }
+
+        private protected StoryTeller(Simulation sim, Rng rng, StorySystems kind)
         {
+            IsOn = (sim.Config.Stories & kind) != 0;
             _sim = sim;
             _rng = rng;
         }

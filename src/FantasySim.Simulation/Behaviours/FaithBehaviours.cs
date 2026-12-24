@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
 using FantasySim.World.Structures;
@@ -29,7 +30,7 @@ namespace FantasySim.Simulation.Behaviours
             _village = c.Sim.Settlements.Get(c.Self.SettlementId);
             var rite = _village?.Gathering;
             return rite != null && rite.IsOn(c.Now) && _village!.Center.StepsTo(c.Self.Position) <= 20 && c.Self.Customs.Strength(rite.Rite) > 0.15f
-                && !c.Sim.Villages.StaysAway(c.Self, _village);
+                && !c.Sim.Influence.StaysAway(c.Self, _village);
         }
 
         protected override ActionStatus Run(CreatureContext c)
@@ -168,7 +169,7 @@ namespace FantasySim.Simulation.Behaviours
             if (!_shrine.IsRuined) return ActionStatus.Running;
 
             var village = c.Sim.Settlements.Get(self.SettlementId);
-            c.Sim.Chronicle.Note(c.Now, $"{self.Label} tore down the shrine{(village == null ? "" : " of " + village.Name)} in the name of {c.Sim.Religion.Find(self.CultId)?.Name ?? "no god"}.", 3, _shrine.Position);
+            c.Sim.Events.Publish(new NewsEvent(c.Now, $"{self.Label} tore down the shrine{(village == null ? "" : " of " + village.Name)} in the name of {c.Sim.Religion.Find(self.CultId)?.Name ?? "no god"}.", 3, _shrine.Position));
             self.Renown += 2f;
             return ActionStatus.Succeeded;
         }

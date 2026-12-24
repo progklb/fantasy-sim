@@ -37,7 +37,7 @@ namespace FantasySim.Simulation.Social
                 {
                     if (x.PartnerId.IsNone || x.PartnerId == y.Id) continue;
                     var jilted = _sim.Creatures.Get(x.PartnerId);
-                    if (jilted != null && jilted.IsAlive) _sim.Families.Betray(x, y, jilted);
+                    if (jilted != null && jilted.IsAlive) _sim.Influence.Betray(x, y, jilted);
                 }
             }
 
@@ -124,7 +124,7 @@ namespace FantasySim.Simulation.Social
                 _sim.Evolution.RecordBirthplace(child, mother);
                 if (species.IsSapient)
                 {
-                    raiser = _sim.Families.WhoRaises(mother, father, child);
+                    raiser = _sim.Influence.WhoRaises(mother, father, child);
                     child.FamilyName = raiser?.FamilyName ?? mother.FamilyName ?? WorldNames.FamilyName(species.Root.Id, _sim.Rng);
                     // Two people who go by the same full name would be impossible to tell apart in a story.
                     for (int tries = 0; tries < 20 && _sim.Creatures.All.Any(c => c.IsAlive && c.Name == child.Name && c.FamilyName == child.FamilyName); tries++)
@@ -143,12 +143,12 @@ namespace FantasySim.Simulation.Social
                     father.Relationships.GetOrCreate(child.Id, 55f).Bond = Bond.Kin;
                     child.Relationships.GetOrCreate(father.Id, 55f).Bond = Bond.Kin;
                 }
-                if (species.IsSapient && _sim.Tales.NamesakeFor(child) is Creature hero)
+                if (species.IsSapient && _sim.Influence.HeroToNameAfter(child) is Creature hero)
                 {
                     child.Name = hero.Name;
                     child.Namesake = hero.FullName;
                 }
-                else if (species.IsSapient && i == 0) namedAfter = _sim.Families.NameAfterKin(child, mother, raiser);
+                else if (species.IsSapient && i == 0) namedAfter = _sim.Influence.NameAfterKin(child, mother, raiser);
                 children.Add(child);
                 _sim.Spawn(child);
                 _sim.Events.Publish(new CreatureBornEvent(now, child, mother, father));

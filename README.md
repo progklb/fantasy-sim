@@ -157,6 +157,35 @@ goes the same way.
 migration when a species falls below a viable population, and caps on apex creatures keep the world running
 for decades without hand-holding. Different seeds still play out very differently.
 
+## How stories connect to the core
+
+```mermaid
+flowchart TD
+    core["<b>Core</b><br/>people, fights, villages, war, trade, faith"]
+    events(["Events"])
+    influence{{"IStoryInfluence"}}
+    stories["<b>Story systems</b><br/>families, wars, villages"]
+    fights["Fight recorder"]
+    chronicle["Chronicle"]
+    lives["Lives"]
+
+    core -->|announces what happens| events
+    events --> stories
+    stories -->|add their moments| events
+    events -->|every blow| fights
+    events -->|what is worth telling| chronicle
+    chronicle <-->|why did this happen?| fights
+    chronicle --> lives
+    core <-->|will they fight?| influence
+    influence <--> stories
+    stories -->|opinions, revenge| core
+```
+
+The core announces what happens and knows nothing about the stories. When the past should have a say in what it decides, it asks
+`IStoryInfluence`, and `NoStories` has the plain answer to each question. `SimulationConfig.Stories` switches families, wars or villages
+off. To let stories influence something new, add a question to the interface: `StoryBoundaryTests` fails if the core calls a story class.
+Treasures are things in the world, so the core does use `Artifacts`.
+
 ## How stories are told
 
 Players should come away with stories that nobody else has. The magical artifacts and the tales set the tone for everything else, in

@@ -369,7 +369,7 @@ namespace FantasySim.Simulation.Behaviours
             }
             if (witnesses.Count == 0) return ActionStatus.Succeeded;
             string others = witnesses.Count == 1 ? "" : witnesses.Count == 2 ? $" and {witnesses[1].Label}" : $" and {NumberWords.Of(witnesses.Count - 1)} others";
-            c.Sim.Chronicle.CaughtStealing(self, $"{witnesses[0].Label}{others} caught {self.Label} stealing from a larder.");
+            c.Sim.Events.Publish(new LarderTheftEvent(c.Now, self, $"{witnesses[0].Label}{others} caught {self.Label} stealing from a larder."));
             c.Sim.Diplomacy.OnTheft(_target.SettlementId, self);
             return ActionStatus.Succeeded;
         }

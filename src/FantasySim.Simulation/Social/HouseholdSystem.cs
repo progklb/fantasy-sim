@@ -70,7 +70,7 @@ namespace FantasySim.Simulation.Social
 
         private void KeepWithFamily(Creature child)
         {
-            var guardian = _sim.Creatures.Get(child.MotherId) ?? _sim.Families.Guardian(child) ?? _sim.Creatures.Get(child.FatherId);
+            var guardian = _sim.Creatures.Get(child.MotherId) ?? _sim.Influence.Guardian(child) ?? _sim.Creatures.Get(child.FatherId);
             if (guardian != null)
             {
                 child.HomeId = guardian.HomeId;
@@ -149,7 +149,7 @@ namespace FantasySim.Simulation.Social
                 c.SettlementId = target.Id;
                 c.MovedTick = _sim.Clock.Tick;
             }
-            _sim.Chronicle.Note(_sim.Clock.Tick, $"The last {(residents.Count == 1 ? "soul" : residents.Count + " people")} of {s.Name} left to join {target.Name}.", 2, s.Center);
+            _sim.Events.Publish(new NewsEvent(_sim.Clock.Tick, $"The last {(residents.Count == 1 ? "soul" : residents.Count + " people")} of {s.Name} left to join {target.Name}.", 2, s.Center));
         }
 
         /// <summary>Crowded villages send out settlers to found a daughter village on good land.</summary>
