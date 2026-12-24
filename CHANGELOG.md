@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.1 (2026-12-24)
+
+Whoever is asleep wakes up when they are hit. The same seeds give different worlds than in 0.16.0. Older saves still load.
+
+- **Trolls fight back.** More than half of the trolls that people killed used to die in their sleep, because in daylight a troll that had
+  just been attacked went straight back to bed. Now it stays awake for at least six hours.
+- **Two in a hundred trolls sleep through it** (`SpeciesDefinition.SleepsThroughChance`), and the chronicle says so.
+- The chronicle also says when a beast that was found asleep woke up and fought.
+- **Balance**, seeds 1 to 8 over seven years: people kill about 31 trolls (before 53) and trolls kill about 96 people (before 82).
+  Villages stay about the same size, with 155 people on average (before 150).
+
 ## 0.16.0 (2026-12-24)
 
 The chronicle says why beasts were killed, and why they kill. Only the telling has changed: the same seeds give exactly the same worlds

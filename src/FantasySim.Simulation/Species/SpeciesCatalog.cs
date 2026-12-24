@@ -186,7 +186,7 @@ namespace FantasySim.Simulation.Species
             // ---------------- Monsters & magical creatures ----------------
             c.Add(new SpeciesDefinition
             {
-                Id = "troll", Name = "Troll", Maneater = true, Plural = "Trolls", Symbol = 'T', Diet = Diet.Carnivore, Size = CreatureSize.Large,
+                Id = "troll", Name = "Troll", Maneater = true, SleepsThroughChance = 0.02f, Plural = "Trolls", Symbol = 'T', Diet = Diet.Carnivore, Size = CreatureSize.Large,
                 Social = SocialStyle.Solitary, Traits = Trait.Regeneration | Trait.Nocturnal | Trait.SunlightWeakness | Trait.Darkvision,
                 AbilityBase = new AbilityScores(18, 12, 18, 6, 8, 6), NaturalArmor = 3, BaseHitPoints = 50, HitDieSides = 10,
                 Attack = new DiceRoll(2, 6), AttackVerb = "claws", Speed = 3f, LifespanYears = 150, MaturityYears = 20, GestationDays = 30,

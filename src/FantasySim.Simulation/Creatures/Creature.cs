@@ -154,6 +154,8 @@ namespace FantasySim.Simulation.Creatures
         public long LastMatedTick { get; internal set; } = -100000;
         public long LastAttackedTick { get; internal set; } = -100000;
         public EntityId LastAttackerId { get; internal set; }
+        /// <summary>Until then nothing wakes it up, not even a blow.</summary>
+        public long SleepsThroughUntil { get; internal set; } = -100000;
 
         // ---------- Life ----------
         public long BirthTick { get; internal set; }

@@ -205,6 +205,38 @@ public class FightRecorderTests
         Assert.EndsWith($"was slain by {guardian.FullName}.", Told(guardian, far));
     }
 
+    private void Sleep(Creature c)
+    {
+        c.IsSleeping = true;
+        c.Activity = "sleeping";
+    }
+
+    [Fact]
+    public void Sleepers_WakeUpAtTheFirstBlow()
+    {
+        var hero = Adults(_ours)[0];
+        var troll = Beast("troll", hero);
+        troll.Species.SleepsThroughChance = 0f;
+        Sleep(troll);
+        _sim.Combat.Attack(hero, troll);
+        Assert.False(troll.IsSleeping);
+    }
+
+    [Fact]
+    public void AFewTrolls_NeverWakeUp()
+    {
+        var hero = Adults(_ours)[0];
+        hero.Calling = Calling.Warrior;
+        hero.Position = _ours.Center;
+        var troll = Beast("troll", hero);
+        Assert.Equal(0.02f, troll.Species.SleepsThroughChance);
+        troll.Species.SleepsThroughChance = 1f;
+        Sleep(troll);
+        _sim.Combat.Attack(hero, troll);
+        Assert.True(troll.IsSleeping);
+        Assert.EndsWith($" {hero.Name} had found it asleep near {_ours.Name}, and it never woke up.", Told(hero, troll));
+    }
+
     /// <summary>The recorder only listens: with or without it, the same seed gives the same world.</summary>
     [Fact]
     public async Task TheWorld_IsTheSame_WithoutTheRecorder()

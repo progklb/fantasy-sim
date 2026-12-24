@@ -21,6 +21,8 @@ namespace FantasySim.Simulation.Combat
         private readonly Simulation _sim;
         private readonly Dictionary<EntityId, long> _lastBreath = new Dictionary<EntityId, long>();
         private readonly List<Creature> _scratch = new List<Creature>();
+        /// <summary>For how many hours nothing wakes a creature that has slept through the first blow.</summary>
+        private const int SoundSleep = 12;
 
         internal CombatSystem(Simulation sim) { _sim = sim; }
 
@@ -95,7 +97,11 @@ namespace FantasySim.Simulation.Combat
             long now = _sim.Clock.Tick;
             defender.LastAttackedTick = now;
             defender.LastAttackerId = attacker.Id;
-            if (defender.IsSleeping) { defender.IsSleeping = false; }
+            if (defender.IsSleeping && defender.SleepsThroughUntil < now)
+            {
+                if (defender.Species.SleepsThroughChance > 0f && _sim.Rng.Chance(defender.Species.SleepsThroughChance)) defender.SleepsThroughUntil = now + SoundSleep;
+                else defender.IsSleeping = false;
+            }
             defender.Brain?.Interrupt();
             defender.Needs.TryGet(StandardNeeds.Safety)?.Set(0.1f);
             if (defender.Species.IsSapient) defender.Relationships.Adjust(attacker.Id, -15f, now);

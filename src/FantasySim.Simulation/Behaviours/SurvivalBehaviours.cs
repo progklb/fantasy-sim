@@ -411,8 +411,11 @@ namespace FantasySim.Simulation.Behaviours
             return bonus;
         }
 
+        /// <summary>Nobody goes back to sleep this soon after being attacked.</summary>
+        private const int WideAwake = 6;
+
         protected override bool IsAvailable(CreatureContext c)
-            => c.Self.Needs.Has(StandardNeeds.Rest) && (c.Satisfaction(StandardNeeds.Rest) < 0.7f || TimeBonus(c) > 0.25f);
+            => (c.Now - c.Self.LastAttackedTick >= WideAwake || c.Self.SleepsThroughUntil >= c.Now) && c.Self.Needs.Has(StandardNeeds.Rest) && (c.Satisfaction(StandardNeeds.Rest) < 0.7f || TimeBonus(c) > 0.25f);
 
         protected override void Begin(CreatureContext c)
         {

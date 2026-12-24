@@ -56,12 +56,13 @@ namespace FantasySim.Simulation.History
         /// <summary>What had been stolen or was looked for, if that was the reason.</summary>
         public string? Thing { get; internal set; }
         public long LastTick { get; internal set; }
+        public long FirstTick { get; }
         /// <summary>True if the defender was running away when the last blow fell.</summary>
         public bool WasChased { get; internal set; }
         /// <summary>True if the defender was asleep when the first blow fell.</summary>
         public bool WasAsleep { get; internal set; }
 
-        internal Clash(EntityId attacker, EntityId defender, long tick) { AttackerId = attacker; DefenderId = defender; LastTick = tick; }
+        internal Clash(EntityId attacker, EntityId defender, long tick) { AttackerId = attacker; DefenderId = defender; FirstTick = LastTick = tick; }
     }
 
     /// <summary>One person killed by another, or by a beast.</summary>
@@ -75,6 +76,17 @@ namespace FantasySim.Simulation.History
         public long Tick { get; }
 
         internal Killing(EntityId killer, EntityId victim, int village, FightReason reason, long tick) { KillerId = killer; VictimId = victim; VillageId = village; Reason = reason; Tick = tick; }
+    }
+
+    /// <summary>Someone who came to help someone else in a fight.</summary>
+    public sealed class Rescue
+    {
+        public EntityId HelperId { get; }
+        public EntityId HelpedId { get; }
+        public EntityId EnemyId { get; }
+        public long Tick { get; }
+
+        internal Rescue(EntityId helper, EntityId helped, EntityId enemy, long tick) { HelperId = helper; HelpedId = helped; EnemyId = enemy; Tick = tick; }
     }
 
     /// <summary>
@@ -91,10 +103,13 @@ namespace FantasySim.Simulation.History
         private readonly Simulation _sim;
         private readonly List<Clash> _clashes = new List<Clash>();
         private readonly List<Killing> _killings = new List<Killing>();
+        private readonly List<Rescue> _rescues = new List<Rescue>();
         private readonly List<(EntityId Thief, EntityId Owner, string Thing)> _thefts = new List<(EntityId, EntityId, string)>();
 
         /// <summary>Who has killed whom, the latest last.</summary>
         public IReadOnlyList<Killing> Killings => _killings;
+        /// <summary>Who came to help whom this past year, the latest last.</summary>
+        public IReadOnlyList<Rescue> Rescues => _rescues;
 
         internal FightRecorder(Simulation sim)
         {
@@ -141,6 +156,11 @@ namespace FantasySim.Simulation.History
             if (IsBeast(attacker)) ExplainBeast(clash, attacker, defender);
             else if (IsBeast(defender)) ExplainAgainstBeast(clash, attacker, defender);
             else Explain(clash, attacker, defender);
+            if (clash.Reason == FightReason.Helping)
+            {
+                _rescues.RemoveAll(r => Now - r.Tick > _sim.Clock.TicksPerYear);
+                _rescues.Add(new Rescue(attacker.Id, clash.AboutId, defender.Id, Now));
+            }
             return clash;
         }
 

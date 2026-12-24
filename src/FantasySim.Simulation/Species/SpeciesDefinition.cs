@@ -156,6 +156,9 @@ namespace FantasySim.Simulation.Species
         /// <summary>Will hunt sapient people for food (trolls, dragons).</summary>
         public bool Maneater { get; set; }
 
+        /// <summary>The chance that a sleeper sleeps on when it is attacked. Everyone else wakes up at the first blow.</summary>
+        public float SleepsThroughChance { get; set; }
+
         /// <summary>Is it this species, or descended from it?</summary>
         public bool Is(string id) => Id == id || Parent != null && Parent.Is(id);
         /// <summary>Do they share an ancestor? Kinds of one line still recognise each other.</summary>

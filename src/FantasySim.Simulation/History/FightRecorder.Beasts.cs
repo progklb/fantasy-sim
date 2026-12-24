@@ -1,4 +1,5 @@
 using System.Linq;
+using FantasySim.Legends;
 using FantasySim.Needs;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
@@ -71,7 +72,7 @@ namespace FantasySim.Simulation.History
             var victims = _killings.Where(k => k.KillerId == beast.Id && k.VictimId != clash.AboutId).Select(k => _sim.FindCreature(k.VictimId)).OfType<Creature>().ToList();
             if (victims.Count == 0) return null;
             if (victims.LastOrDefault(v => IsFamily(killer, v)) is Creature lost) return $"had already killed {lost.Label}, {WhoIs(lost, killer)}";
-            return $"had already killed {(victims.Count == 1 ? victims[0].Label : Legends.NumberWords.Of(victims.Count) + " people")}";
+            return $"had already killed {(victims.Count == 1 ? victims[0].Label : NumberWords.Of(victims.Count) + " people")}";
         }
 
         private string? WhyKilled(Clash clash, Creature beast, Creature killer)
@@ -109,6 +110,12 @@ namespace FantasySim.Simulation.History
         {
             string home = HomeOf(guardian);
             bool other = beast.Id.Value % 2 == 0;
+            if (beast.SleepsThroughUntil >= Now)
+            {
+                int hours = (int)(Now - clash.FirstTick) + 1;
+                return $"{guardian.Name} had found it asleep near {home}, and it never woke up{(hours > 2 ? $", though it took {NumberWords.Of(hours)} hours" : "")}";
+            }
+            if (clash.WasAsleep && Find(beast.Id, guardian.Id) != null) return $"{guardian.Name} had found it asleep near {home}, and it woke up at the first blow";
             if (clash.WasAsleep) return other ? $"{guardian.Name} had found it asleep near {home}" : $"It had been sleeping near {home}";
             if (clash.WasChased) return other ? $"{Capital(The(beast))} had come too close to {home}, but was already running away" : $"{guardian.Name} was chasing it away from {home}";
             if (beast.Needs.Urgency(StandardNeeds.Hunger) >= Hungry) return $"{Capital(The(beast))} was hungry, and had come close to {home}";
