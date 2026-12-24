@@ -126,6 +126,9 @@ namespace FantasySim.Simulation.Social
                 return 0.9f;
             }
 
+            // Whatever people have against each other, they leave the children out of it.
+            if (self.Species.IsSapient && other.Species.IsSapient && !other.IsUndead && !other.IsAdult(sim.Clock)) return 0f;
+
             // War between villages.
             float battle = sim.War.BattleHostility(self, other);
             if (battle > 0f) return battle;

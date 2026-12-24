@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.1 (2026-12-24)
+
+- **Nobody attacks children any more.** People who hated goblins or dwarves used to go for their children too, and 0.15.0 made that easy
+  to read. Whatever people have against each other, anyone under 18 is left out of it. Beasts, hunger and sickness make no exceptions.
+
+The same seeds give different worlds. Older saves still load.
+
 ## 0.15.0 (2026-12-24)
 
 The chronicle says why people were killed. Only the telling has changed: the same seeds give exactly the same worlds as 0.14.0, and older

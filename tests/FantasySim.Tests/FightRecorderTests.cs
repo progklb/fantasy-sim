@@ -113,6 +113,19 @@ public class FightRecorderTests
         Assert.Null(_sim.Fights.DeedsOf(helper));
     }
 
+    [Fact]
+    public void Nobody_AttacksAChild_HoweverMuchTheyHate()
+    {
+        _sim.Species.SetRelation(_ours.SpeciesId, _theirs.SpeciesId, -1f);
+        var adult = Adults(_ours)[0];
+        var child = _sim.Creatures.All.First(c => c.SettlementId == _theirs.Id && !c.IsAdult(_sim.Clock));
+        var grown = Adults(_theirs)[0];
+        Feel(adult, child, -100f);
+        Feel(adult, grown, -100f);
+        Assert.Equal(0f, Disposition.Hostility(_sim, adult, child));
+        Assert.True(Disposition.Hostility(_sim, adult, grown) > 0f);
+    }
+
     /// <summary>The recorder only listens: with or without it, the same seed gives the same world.</summary>
     [Fact]
     public async Task TheWorld_IsTheSame_WithoutTheRecorder()
