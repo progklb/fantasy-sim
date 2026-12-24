@@ -12,6 +12,7 @@ namespace FantasySim.Simulation.Lore
         public override bool WillNotFight(Creature a, Creature b) => _sim.Wars.IsOn && _sim.Wars.WillNotFight(a, b);
 
         public override bool StaysAway(Creature guest, Settlement village) => _sim.Villages.IsOn && _sim.Villages.StaysAway(guest, village);
+        public override bool WontLiveIn(Creature c, Settlement village) => _sim.Villages.IsOn && _sim.Villages.WontLiveIn(c, village);
         public override float Goodwill(Settlement giver, Settlement hungry) => _sim.Villages.IsOn ? _sim.Villages.Owes(giver, hungry) : base.Goodwill(giver, hungry);
         public override string RefuseFood(Settlement hungry, Settlement hoarder) => _sim.Villages.IsOn ? _sim.Villages.Refuse(hungry, hoarder) : base.RefuseFood(hungry, hoarder);
 

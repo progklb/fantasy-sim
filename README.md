@@ -108,7 +108,9 @@ neighbour's hard winter shows who is a friend.
 **Village life.** Every season a village follows whoever stands highest there: `Settlements.Standings` says who that is and why (renown,
 experience, charm, age, custom, or the treasure they carry). `VillageStories` remembers what comes of it: who had to make way and
 resents it, who fed whom in a hungry year and who refused, and who stays away from the feast because of someone else. Villages act on
-it, too. Those who were refused food are less willing to send any, even years later.
+it, too. Those who were refused food are less willing to send any, even years later. People leave over each other as well: a quarrel, a refusal
+or a lost leadership can make someone move away with their friends, or found a village of their own. A village can also send someone away
+for a killing, for stealing again and again, or for breaking a taboo. `VillageDepartures` tells both, and what comes of them years later.
 
 **Evolving species.** Newborns inherit their parents' genes, and the land pulls those genes a little: cold favours thick blood,
 hills favour strong backs, years of war favour hot tempers. Where people stay and marry among themselves the changes add up,

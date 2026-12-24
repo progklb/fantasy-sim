@@ -22,7 +22,9 @@ namespace FantasySim.Simulation.Events
         public Creature Thief { get; }
         /// <summary>What happened, as a whole sentence.</summary>
         public string Story { get; }
-        public LarderTheftEvent(long tick, Creature thief, string story) : base(tick) { Thief = thief; Story = story; }
+        /// <summary>The village that the larder is in, if any.</summary>
+        public Settlement? Village { get; }
+        public LarderTheftEvent(long tick, Creature thief, string story, Settlement? village = null) : base(tick) { Thief = thief; Story = story; Village = village; }
     }
 
     /// <summary>Someone was seen eating what their village holds sacred.</summary>

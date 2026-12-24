@@ -34,6 +34,9 @@ namespace FantasySim.Simulation
         /// <summary>True if someone will not go to a feast, because of who else will be there.</summary>
         bool StaysAway(Creature guest, Settlement village);
 
+        /// <summary>True if someone can't live in a village, because it sent them away or because of who lives there.</summary>
+        bool WontLiveIn(Creature c, Settlement village);
+
         /// <summary>How much more, or less, a village wants to send food to another because of the past. 0 if nothing lies between them.</summary>
         float Goodwill(Settlement giver, Settlement hungry);
 
@@ -63,6 +66,7 @@ namespace FantasySim.Simulation
     {
         public virtual bool WillNotFight(Creature a, Creature b) => false;
         public virtual bool StaysAway(Creature guest, Settlement village) => false;
+        public virtual bool WontLiveIn(Creature c, Settlement village) => false;
         public virtual float Goodwill(Settlement giver, Settlement hungry) => 0f;
         public virtual string RefuseFood(Settlement hungry, Settlement hoarder) => $"{hungry.Name} is starving, and {hoarder.Name} will not share its full larders";
         public virtual void Betray(Creature cheat, Creature lover, Creature jilted) { }

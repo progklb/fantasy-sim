@@ -47,6 +47,8 @@ namespace FantasySim.Simulation.Social
             var near = All.Where(x => x.Center.StepsTo(s.Position) <= Radius).OrderBy(x => x.Center.StepsTo(s.Position)).FirstOrDefault();
             if (near != null)
             {
+                // An outcast may put up a hut outside the village, but that does not make it their village.
+                if (s.Kind == StructureKind.Hut && _sim.Influence.WontLiveIn(builder, near)) return;
                 Attach(near, s);
                 if (s.Kind == StructureKind.Hut && builder.HomeId == s.Id) builder.SettlementId = near.Id;
                 return;
@@ -78,8 +80,8 @@ namespace FantasySim.Simulation.Social
         }
 
         /// <summary>Sends a group out of a village to found a new one. Returns null if there is nowhere good to go.</summary>
-        internal Settlement? SendSettlers(Settlement from, IReadOnlyList<Creature> settlers, bool announce = true)
-            => _households.SendSettlers(from, settlers, announce);
+        internal Settlement? SendSettlers(Settlement from, IReadOnlyList<Creature> settlers, bool announce = true, Creature? leader = null)
+            => _households.SendSettlers(from, settlers, announce, leader);
 
         private void Attach(Settlement settlement, Structure s)
         {
@@ -99,6 +101,18 @@ namespace FantasySim.Simulation.Social
             {
                 LeaveHome(x);
                 x.SettlementId = to.Id;
+                x.MovedTick = _sim.Clock.Tick;
+            }
+        }
+
+        /// <summary>Someone has to leave, together with their partner, and has nowhere to go.</summary>
+        internal void CastOut(Creature c)
+        {
+            var partner = _sim.Creatures.Get(c.PartnerId);
+            foreach (var x in partner != null && partner.SettlementId == c.SettlementId ? new[] { c, partner } : new[] { c })
+            {
+                LeaveHome(x);
+                x.SettlementId = 0;
                 x.MovedTick = _sim.Clock.Tick;
             }
         }
@@ -126,18 +140,28 @@ namespace FantasySim.Simulation.Social
                     _sim.Kill(t, "unbound when its master died");
         }
 
-        /// <summary>Gives a homeless adult an empty house in their settlement or nearby, if one exists.</summary>
+        /// <summary>
+        /// Gives a homeless adult an empty house in their village, if there is one. Those who belong to no village take any house nearby.
+        /// Settlers who have just set out don't: they have left empty houses behind, and would move straight back in.
+        /// </summary>
         internal Structure? ClaimVacantHome(Creature c)
         {
+            var own = Get(c.SettlementId);
             var vacant = _sim.World.Structures.Nearest(c.Position, 20, s => s.Kind == StructureKind.Hut && s.IsComplete
                 && (s.OwnerId.IsNone || _sim.Creatures.Get(s.OwnerId) == null)
-                && (s.SettlementId == 0 || Get(s.SettlementId) is Settlement village && _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) || s.SettlementId == c.SettlementId));
+                && (own != null ? s.SettlementId == own.Id || s.SettlementId == 0 && own.Center.StepsTo(s.Position) <= Radius
+                    : (Get(s.SettlementId) is Settlement village ? _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) && !_sim.Influence.WontLiveIn(c, village) : s.SettlementId == 0)));
             if (vacant == null) return null;
             vacant.OwnerId = c.Id;
             c.HomeId = vacant.Id;
+            if (own != null && vacant.SettlementId == 0) Attach(own, vacant);
             if (vacant.SettlementId != 0) c.SettlementId = vacant.SettlementId;
             return vacant;
         }
+
+        /// <summary>Whether someone in the village is putting up a house at the moment.</summary>
+        private bool IsBuilding(Settlement s)
+            => _sim.Creatures.All.Any(c => c.IsAlive && c.SettlementId == s.Id && _sim.World.Structures.Get(c.HomeId) is { IsComplete: false });
 
         internal void DailyUpdate()
         {
@@ -148,7 +172,7 @@ namespace FantasySim.Simulation.Social
                 s.StructureIds.RemoveAll(id => _sim.World.Structures.Get(id) == null);
                 Recount(s);
                 bool newlyFounded = _sim.Clock.Tick - s.FoundedTick < _sim.Clock.TicksPerYear / 2;
-                if (s.StructureIds.Count == 0 && !(newlyFounded && s.Population > 0) || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
+                if (s.StructureIds.Count == 0 && !(newlyFounded && s.Population > 0) && !IsBuilding(s) || (s.Population == 0 && _sim.Clock.Tick - s.FoundedTick > _sim.Clock.TicksPerYear / 2))
                 {
                     s.IsAbandoned = true;
                     _sim.Events.Publish(new SettlementAbandonedEvent(_sim.Clock.Tick, s));

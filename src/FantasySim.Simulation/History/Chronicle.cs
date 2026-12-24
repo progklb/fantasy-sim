@@ -48,7 +48,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<LevelUpEvent>(OnLevel);
             bus.Subscribe<EpithetEvent>(OnEpithet);
             bus.Subscribe<SettlementFoundedEvent>(OnFounded);
-            bus.Subscribe<SettlementAbandonedEvent>(e => Tell(e, $"{e.Settlement.Name} was abandoned. At its height it was home to {(e.Settlement.PeakPopulation == 1 ? "one person" : NumberWords.Of(e.Settlement.PeakPopulation) + " people")}.", 3, e.Settlement.Center));
+            bus.Subscribe<SettlementAbandonedEvent>(e => Tell(e, e.Settlement.PeakPopulation == 0 ? $"{e.Settlement.Name} was abandoned before anyone had moved in." : $"{e.Settlement.Name} was abandoned. At its height it was home to {(e.Settlement.PeakPopulation == 1 ? "one person" : NumberWords.Of(e.Settlement.PeakPopulation) + " people")}.", 3, e.Settlement.Center));
             bus.Subscribe<LeaderChangedEvent>(OnLeader);
             bus.Subscribe<ExtinctionEvent>(OnExtinct);
             bus.Subscribe<KindAroseEvent>(OnKindArose);

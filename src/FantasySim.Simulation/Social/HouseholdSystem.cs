@@ -6,6 +6,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Species;
 using FantasySim.World.Map;
+using FantasySim.World.Structures;
 using Groundwork.Foundation;
 
 namespace FantasySim.Simulation.Social
@@ -117,6 +118,7 @@ namespace FantasySim.Simulation.Social
             {
                 if (s == except || s.Population < minPopulation || !_sim.Species.AreRelated(s.SpeciesId, c.Species.Id) && !IsHalfKin(c, s) && !Welcomes(s, c)) continue;
                 int distance = s.Center.StepsTo(c.Position);
+                if (_sim.Influence.WontLiveIn(c, s)) continue;
                 if (distance > TravelRange || _sim.World.Map.RegionOf(s.Center) != region) continue;
                 float score = (4f + s.Population) / (20f + distance);
                 if (score > bestScore) { bestScore = score; best = s; }
@@ -173,19 +175,27 @@ namespace FantasySim.Simulation.Social
             if (founders.Count >= 5) SendSettlers(s, founders, announce: true);
         }
 
-        internal Settlement? SendSettlers(Settlement s, IReadOnlyList<Creature> founders, bool announce)
+        /// <summary>Settlers take enough wood for a roof over their heads, and as much food as they can still carry.</summary>
+        private static void Pack(Inventory bag)
+        {
+            float missing = StructureSpec.Of(StructureKind.Hut).WoodCost - bag.Wood;
+            if (missing > bag.FreeSpace) bag.TakeFood(missing - bag.FreeSpace + 0.1f); // even a splinter too little is no house
+            bag.AddWood(missing);
+            bag.AddFood(3f);
+        }
+
+        internal Settlement? SendSettlers(Settlement s, IReadOnlyList<Creature> founders, bool announce, Creature? leader = null)
         {
             var site = FindColonySite(s, _sim.Species[s.SpeciesId]);
             if (site == null) return null;
 
-            var leader = founders.OrderByDescending(c => c.Renown + c.Personality.Bravery * 3f + c.Level).First();
+            leader ??= founders.OrderByDescending(c => c.Renown + c.Personality.Bravery * 3f + c.Level).First();
             var colony = _settlements.FoundColony(s, site.Value, leader);
             foreach (var c in founders)
             {
                 LeaveHome(c);
                 c.SettlementId = colony.Id;
-                c.Inventory.AddFood(3f);
-                c.Inventory.AddWood(3f);
+                Pack(c.Inventory);
             }
             colony.LeaderId = leader.Id;
             leader.Renown += 2f;

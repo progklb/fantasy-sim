@@ -153,8 +153,8 @@ public class SimulationTests
         Assert.True(village.Population > 0);
         for (int hour = 0; hour < 24 * 30 && abandoned == 0; hour++)
         {
-            // Everything they build falls down again.
-            foreach (var s in sim.World.Structures.All.Where(s => s.SettlementId == village.Id).ToList()) sim.World.Structures.Remove(s);
+            // Everything they build falls down again, also what isn't finished yet: a village waits for its builders.
+            foreach (var s in sim.World.Structures.All.Where(s => s.SettlementId == village.Id || !s.IsComplete).ToList()) sim.World.Structures.Remove(s);
             sim.Step();
             Assert.All(sim.Creatures.All.Where(c => c.SettlementId != 0), c => Assert.NotNull(sim.Settlements.Get(c.SettlementId)));
         }

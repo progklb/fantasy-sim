@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.18.0 (2026-12-24)
+
+People leave their village over each other, not only because it is full, and villages send people away. The same seeds give different
+worlds than in 0.17.0. Older saves still load.
+
+- **Leaving over someone.** Two people who can no longer stand each other, someone who was refused food, or a leader who was voted out and
+  will not live under the new one. Friends go along. With four adults or more they found a village of their own, otherwise they move to
+  another one.
+- **Banishment.** A village can send someone away for a killing, for stealing from the larder again and again, or for breaking a taboo, if
+  more people are against them than for them. Whoever comes for the leader with a knife always has to go. A few find no village that will
+  take them in.
+- **It comes back years later.** Some return at night and empty the larder of whoever decided it, some are pardoned, some refuse the pardon,
+  and some come home once the person they left because of is dead or gone. If someone who was sent away comes to lead another village, the
+  old village has an enemy.
+- **Nobody moves in with the person they left.** The one who left stays away from that village for as long as the quarrel lasts.
+- **Fixed: most new villages vanished the next day.** The settlers went back to the empty houses they had just left. Now 14 of 15 villages
+  founded by settlers in the eight test worlds were still there after seven years. Settlers also bring enough wood for a house, and a
+  village is not given up while someone is building the first one.
+- **Balance**, seeds 1 to 8 over seven years: 147 people on average (before 155). Settlers founded 15 villages, 7 of them over a quarrel, a
+  refusal or a lost leadership, and 6 people were sent away.
+- **For developers:** the stories are in `VillageDepartures.cs`. The core asks one new question, `IStoryInfluence.WontLiveIn`.
+
 ## 0.17.0 (2026-12-24)
 
 The chronicle gives a reason for five more things. Only the telling has changed: the same seeds give exactly the same worlds as 0.16.1,

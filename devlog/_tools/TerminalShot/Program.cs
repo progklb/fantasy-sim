@@ -7,7 +7,7 @@ using FantasySim.Simulation;
 // Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
 //   page    none, lore, trade, kinds or life: the side page to open
-//   person  who to follow, by the start of their name
+//   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines
 // For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var runnerType = Assembly.Load("fantasysim").GetType("FantasySim.Cli.LiveRunner")!;
@@ -24,6 +24,9 @@ var pages = new[] { "_lore", "_trade", "_kinds", "_life" }.Where(p => runnerType
 for (int i = 0; i < args.Length; i += 3)
 {
     string page = i + 1 < args.Length ? args[i + 1] : "none", person = i + 2 < args.Length ? args[i + 2] : "";
+    int colon = person.IndexOf(':');
+    Set("_scroll", colon < 0 ? 0 : int.Parse(person[(colon + 1)..]));
+    if (colon >= 0) person = person[..colon];
     foreach (var p in pages) Set(p, p == "_" + page);
     var followed = person == "" ? null : sim.Lives.Find(person).FirstOrDefault();
     if (person != "" && followed == null) Console.Error.WriteLine($"{person} never lived in this world");

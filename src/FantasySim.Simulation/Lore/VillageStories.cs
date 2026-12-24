@@ -38,6 +38,7 @@ namespace FantasySim.Simulation.Lore
             bus.Subscribe<WarDeclaredEvent>(OnWar);
             bus.Subscribe<RiteHeldEvent>(OnRite);
             bus.Subscribe<StructureBuiltEvent>(OnBuilt);
+            HearAboutDepartures(bus);
             bus.Subscribe<CreatureDiedEvent>(e => Ends.RemoveAll(l => l.Other == e.Creature.Id && IsOurs(l.Kind)));
         }
 
@@ -46,6 +47,8 @@ namespace FantasySim.Simulation.Lore
         internal void DailyUpdate()
         {
             if (!IsOn) return;
+            // Whoever lives there again, for example because they married into it, is no longer away.
+            Ends.RemoveAll(l => l.Kind is (LooseEndKind.Left or LooseEndKind.Banished) && _sim.Creatures.Get(l.Who) is Creature c && VillageNamed(l.Thing) is Settlement old && c.SettlementId == old.Id);
             foreach (var village in _sim.Settlements.All.ToList())
             {
                 if (!_rng.Chance(QuietDayChance)) continue;
@@ -62,6 +65,9 @@ namespace FantasySim.Simulation.Lore
             if (!c.IsAdult(_sim.Clock)) return m;
             AboutTheLeader(m, c, village);
             AboutFood(m, c, village);
+            AboutQuarrels(m, c, village);
+            AboutOffences(m, c, village);
+            AboutTheVillageTheyLeft(m, c, village);
             return m;
         }
 

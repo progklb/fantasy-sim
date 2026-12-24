@@ -114,15 +114,7 @@ namespace FantasySim.Simulation.Lore
                 leader.Relationships.Adjust(c.Id, 30f, Now);
                 Say("asked for advice", leader, $"{leader.Label} went to {c.Label}, {(Now - end.Since < Year ? "who used to lead" : $"who had led {village.Name} before them")}, and asked for advice. The two are on good terms again");
             });
-            if (_sim.Settlements.RefugeFor(c, village) is Settlement away)
-            {
-                m.Add("would not be led", 2f * p.Bravery, () =>
-                {
-                    Ends.Remove(end);
-                    Say("would not be led", c, $"{c.Label}, {lost}, has had enough of it, and left to live in {away.Name}", 3);
-                    _sim.Settlements.Resettle(c, away);
-                });
-            }
+            Leaving(m, "would not be led", 2f * p.Bravery, c, leader, village, $"they would not live under {leader.Label}, who had taken their place as leader", $"{c.Label}, {lost}, has had enough of it");
             if (p.Aggression > 0.6f && p.Altruism < 0.45f && Now - end.Since > Year / 4 && leader.Position.StepsTo(c.Position) <= 20) m.Add("knife", 2.5f * p.Aggression, () =>
             {
                 if (Checks.Opposed(_rng, c.Skills.Bonus(Skill.Stealth, c.Abilities) + c.AttackBonus, leader.Abilities.Modifier(Ability.Wisdom) + leader.AttackBonus))
@@ -135,9 +127,10 @@ namespace FantasySim.Simulation.Lore
                 c.Renown = 0f;
                 VillageThinks(village, c, -40f);
                 leader.Relationships.Adjust(c.Id, -100f, Now);
-                var exile = _sim.Settlements.RefugeFor(c, village);
-                Say("knife", c, $"{c.Label}, {lost}, came to the house of {leader.Name} at night with a knife, and was caught. " + (exile == null ? $"Nobody in {village.Name} trusts them now" : $"The village sent them away, and they live in {exile.Name} now"), 3);
-                if (exile != null) { Ends.Remove(end); _sim.Settlements.Resettle(c, exile); }
+                Ends.Remove(end);
+                var exile = Banish(c, leader, village, $"they had tried to kill {leader.Label}");
+                Publish("knife", village, c, $"{c.Label}, {lost}, " + Fresh("knife", $"came to the house of {leader.Name} at night with a knife, and was caught",
+                    $"waited for {leader.Name} behind the house with an axe, and was seen in time", $"went for {leader.Name} with a knife in front of half the village, and was held back") + ". " + (exile == null ? "The village sent them away, and no other would take them in" : $"The village sent them away, and they live in {exile.Name} now"), 3);
             });
         }
     }

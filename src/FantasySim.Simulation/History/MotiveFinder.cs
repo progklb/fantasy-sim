@@ -224,6 +224,7 @@ namespace FantasySim.Simulation.History
         internal string WhyLeave(Settlement parent, Creature founder)
         {
             if (!IsOn) return "";
+            if (_sim.Families.LooseEnds.All.LastOrDefault(l => l.Kind == LooseEndKind.Left && l.Who == founder.Id && l.Since == Now) is LooseEnd left) return $", because {left.Reason}";
             string crowded = $", because {parent.Name} had grown to {NumberWords.Of(parent.Population)} people";
             var ousted = _sim.Families.LooseEnds.All.LastOrDefault(l => l.Kind == LooseEndKind.Ousted && l.Who == founder.Id);
             return ousted != null && _sim.Creatures.Get(ousted.Other) is Creature rival && parent.LeaderId == rival.Id ? $"{crowded}, and because {founder.Name} would not live under {rival.Label}" : crowded;

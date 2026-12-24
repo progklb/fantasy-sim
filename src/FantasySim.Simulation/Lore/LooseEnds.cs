@@ -71,6 +71,10 @@ namespace FantasySim.Simulation.Lore
         FedBy,
         /// <summary>Who asked Other for food when there was none left, and was turned away.</summary>
         TurnedAway,
+        /// <summary>Who left their village, the <see cref="LooseEnd.Thing"/>, because of Other. See <see cref="LooseEnd.Reason"/>.</summary>
+        Left,
+        /// <summary>Who was sent away from their village, the <see cref="LooseEnd.Thing"/>, when Other led it. See <see cref="LooseEnd.Reason"/>.</summary>
+        Banished,
     }
 
     public sealed class LooseEnd
@@ -83,6 +87,8 @@ namespace FantasySim.Simulation.Lore
         public bool IsKnown { get; internal set; }
         /// <summary>What it is about, if it is a thing, for example "boots".</summary>
         public string? Thing { get; internal set; }
+        /// <summary>Why, if that needs saying, to go after the word "because".</summary>
+        public string? Reason { get; internal set; }
 
         public LooseEnd(LooseEndKind kind, EntityId who, EntityId other, EntityId about, long since, bool isKnown)
         { Kind = kind; Who = who; Other = other; About = about; Since = since; IsKnown = isKnown; }
@@ -162,6 +168,8 @@ namespace FantasySim.Simulation.Lore
                 LooseEndKind.Ousted => $"Has not forgiven {other} for taking their place as the leader of {e.Thing}",
                 LooseEndKind.FedBy => $"Was fed by {other} when there was no food",
                 LooseEndKind.TurnedAway => $"Was turned away by {other} when there was no food",
+                LooseEndKind.Left => $"Left {e.Thing}, because {e.Reason}",
+                LooseEndKind.Banished => $"Was sent away from {e.Thing}, because {e.Reason}",
                 LooseEndKind.Jealous => $"Would like to give {other} back",
                 _ => null,
             };
