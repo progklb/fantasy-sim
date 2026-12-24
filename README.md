@@ -151,7 +151,7 @@ childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `s
 earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The
 `Census` keeps yearly population, births and causes of death. The `FightRecorder` works out what fights between people, and with beasts, were about,
 and the chronicle asks it when someone is killed. It only listens: `SimulationConfig.ExplainFights = false` turns it off, and the world
-goes the same way.
+goes the same way. The `MotiveFinder` does the same for alliances, couples, thefts, new villages and callings (`ExplainMotives`).
 
 **Self-balancing.** Density-dependent fertility, carrying capacity through food, predator pressure, disease,
 migration when a species falls below a viable population, and caps on apex creatures keep the world running
@@ -165,14 +165,14 @@ flowchart TD
     events(["Events"])
     influence{{"IStoryInfluence"}}
     stories["<b>Story systems</b><br/>families, wars, villages"]
-    fights["Fight recorder"]
+    fights["Fight recorder<br/>and motive finder"]
     chronicle["Chronicle"]
     lives["Lives"]
 
     core -->|announces what happens| events
     events --> stories
     stories -->|add their moments| events
-    events -->|every blow| fights
+    events -->|every blow, gift and journey| fights
     events -->|what is worth telling| chronicle
     chronicle <-->|why did this happen?| fights
     chronicle --> lives

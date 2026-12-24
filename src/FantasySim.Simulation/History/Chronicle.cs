@@ -74,7 +74,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<MagicMomentEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, e.Bearer));
             bus.Subscribe<MadnessEvent>(OnMadness);
             bus.Subscribe<QuestBegunEvent>(e => Tell(e, $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position, e.Hero, e.Guardian));
-            bus.Subscribe<HeistPlannedEvent>(e => Tell(e, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}.", 2, e.Thief.Position, e.Thief));
+            bus.Subscribe<HeistPlannedEvent>(e => Tell(e, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}{_sim.Motives.WhySteal(e)}.", 2, e.Thief.Position, e.Thief));
             bus.Subscribe<LegendBornEvent>(e => Tell(e, $"The tale of how {e.Tale.Told} is now told in {NumberWords.Of(e.Tale.KnownBy.Count)} villages.", 3, null, Hero(e.Tale)));
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
             bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
@@ -186,7 +186,9 @@ namespace FantasySim.Simulation.History
             string story = Capitalise(e.Story) + ".";
             // What there is to tell about a wedding also says who got married.
             var wedding = JustTold(e.Tick, x => x.Topic == "Partnership" && x.Involves(e.Person.Id) && x.People.Take(2).All(p => _sim.FindCreature(p.Who) is Creature c && Casting.IsMentioned(story, c)));
-            if (wedding != null) Retell(wedding, story, e.Importance);
+            // So does the story of a tool that somebody took up when they came of age.
+            var known = wedding ?? (e.Key == "footsteps" ? JustTold(e.Tick, x => x.Topic == "Calling" && x.Involves(e.Person.Id)) : null);
+            if (known != null) Retell(known, story, e.Importance);
             else Tell(e, story, e.Importance, e.Location, e.Person);
         }
 
@@ -201,7 +203,7 @@ namespace FantasySim.Simulation.History
         private void OnPartnership(PartnershipEvent e)
         {
             bool again = _entries.Any(x => x.Topic == "Partnership" && x.People.Take(2).All(p => p.Who == e.A.Id || p.Who == e.B.Id));
-            Tell(e, again ? $"{e.A.Label} and {e.B.Label} are back together." : $"{e.A.Label} and {e.B.Label} became partners.", 1, e.A.Position, e.A, e.B);
+            Tell(e, again ? $"{e.A.Label} and {e.B.Label} are back together." : $"{e.A.Label} and {e.B.Label} became partners.{_sim.Motives.HowTheyMet(e.A, e.B)}", 1, e.A.Position, e.A, e.B);
         }
 
         private void OnLeader(LeaderChangedEvent e)
@@ -214,10 +216,12 @@ namespace FantasySim.Simulation.History
 
         private void OnFounded(SettlementFoundedEvent e)
         {
-            string text = $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}" : "")
-                + (_sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent ? $", who led settlers out of {parent.Name}" : "");
+            string text = $"The {SpeciesAdj(e.Settlement.SpeciesId)} village of {e.Settlement.Name} was founded" + (e.Founder != null ? $" by {e.Founder.Label}" : "");
             var leads = e.Founder == null ? null : JustTold(e.Tick, x => x.Topic == "LeaderChanged" && x.Place == e.Settlement.Name && x.Involves(e.Founder.Id));
-            if (leads != null) Retell(leads, $"{text}, who became its {(text.Contains(", who led") ? "leader, too" : "first leader")}.", 3);
+            if (_sim.Settlements?.Find(e.Settlement.ParentId) is Settlement parent && e.Founder != null)
+                text += $", who led settlers out of {parent.Name}{(leads == null ? "" : " and became the leader of the new village")}{_sim.Motives.WhyLeave(parent, e.Founder)}";
+            else if (leads != null) text += ", who became its first leader";
+            if (leads != null) Retell(leads, text + ".", 3);
             else Tell(e, text + ".", 3, e.Settlement.Center, e.Founder);
         }
 
@@ -397,7 +401,7 @@ namespace FantasySim.Simulation.History
         private void OnCalling(CallingEvent e)
         {
             int imp = CallingInfo.IsCaster(e.Calling) ? 2 : 1;
-            Tell(e, $"{e.Creature.Label} came of age and became {Article(e.Calling.ToString())} {e.Calling.ToString().ToLowerInvariant()}.", imp, e.Creature.Position, e.Creature);
+            Tell(e, $"{e.Creature.Label} came of age and became {Article(e.Calling.ToString())} {e.Calling.ToString().ToLowerInvariant()}{_sim.Motives.WhyCalled(e.Creature, e.Calling, e.WasGuided)}.", imp, e.Creature.Position, e.Creature);
         }
 
         private void OnLevel(LevelUpEvent e)
@@ -458,7 +462,7 @@ namespace FantasySim.Simulation.History
             string a = e.Actor.Name, b = e.Other.Name;
             string text = e.Change switch
             {
-                PactChange.Allied => $"{a} and {b} swore an alliance.",
+                PactChange.Allied => $"{a} and {b} swore an alliance{_sim.Motives.WhyAllied(e.Actor, e.Other)}.",
                 PactChange.AllyForsaken => $"{e.Leader.Label} of {a} ignored a call for help. The alliance with {b} is over.",
                 PactChange.TributeAccepted => $"{e.Leader.Label} of {a} demanded tribute from {b}, and {b} agreed to pay.",
                 PactChange.TributeRefused => $"{e.Leader.Label} of {a} demanded tribute from {b}, and was refused.",

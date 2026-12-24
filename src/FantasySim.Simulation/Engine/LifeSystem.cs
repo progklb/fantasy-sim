@@ -74,9 +74,10 @@ namespace FantasySim.Simulation.Engine
 
         private void ComeOfAge(Creature c)
         {
-            var calling = _sim.Culture.GuideCalling(c) ?? _sim.Factory.ChooseCalling(c);
+            var guided = _sim.Culture.GuideCalling(c);
+            var calling = guided ?? _sim.Factory.ChooseCalling(c);
             _sim.Factory.ApplyCalling(c, calling);
-            if (calling != Calling.Commoner) _sim.Events.Publish(new CallingEvent(_sim.Clock.Tick, c, calling));
+            if (calling != Calling.Commoner) _sim.Events.Publish(new CallingEvent(_sim.Clock.Tick, c, calling, guided != null));
             // Leave the mother's side.
             if (c.LeaderId == c.MotherId) c.LeaderId = EntityId.None;
         }

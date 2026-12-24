@@ -91,7 +91,7 @@ namespace FantasySim.Simulation.Social
             return trust;
         }
 
-        private bool Resents(Settlement s, Settlement other) => Ledger.Find(s.Id, other.Id)?.Grudge(s.Id) > 25f;
+        internal bool Resents(Settlement s, Settlement other) => Ledger.Find(s.Id, other.Id)?.Grudge(s.Id) > 25f;
 
         internal void OnGrainWithheld(Settlement hungry, Settlement hoarder)
         {

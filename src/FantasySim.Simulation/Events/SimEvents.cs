@@ -42,7 +42,10 @@ namespace FantasySim.Simulation.Events
     {
         public Creature A { get; }
         public Creature B { get; }
-        public PartnershipEvent(long tick, Creature a, Creature b) : base(tick) { A = a; B = b; }
+        /// <summary>Where each of them lived until then, or 0.</summary>
+        public int VillageOfA { get; }
+        public int VillageOfB { get; }
+        public PartnershipEvent(long tick, Creature a, Creature b, int villageOfA = 0, int villageOfB = 0) : base(tick) { A = a; B = b; VillageOfA = villageOfA; VillageOfB = villageOfB; }
     }
 
     public sealed class ConceptionEvent : SimEvent
@@ -85,7 +88,9 @@ namespace FantasySim.Simulation.Events
     {
         public Creature Creature { get; }
         public Calling Calling { get; }
-        public CallingEvent(long tick, Creature creature, Calling calling) : base(tick) { Creature = creature; Calling = calling; }
+        /// <summary>True if they followed the example of those the village honours, rather than their own talents.</summary>
+        public bool WasGuided { get; }
+        public CallingEvent(long tick, Creature creature, Calling calling, bool wasGuided = false) : base(tick) { Creature = creature; Calling = calling; WasGuided = wasGuided; }
     }
 
     public sealed class LevelUpEvent : SimEvent

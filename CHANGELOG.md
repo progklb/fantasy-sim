@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.17.0 (2026-12-24)
+
+The chronicle gives a reason for five more things. Only the telling has changed: the same seeds give exactly the same worlds as 0.16.1,
+and older saves still load.
+
+- **Alliances:** a war against the same enemy, food sent in a famine, a wedding, years of trade, a neighbour that neither can stand.
+- **Couples:** one came to help the other in a fight or shared their food, they fought or travelled side by side, they grew up together, or
+  they are alike.
+- **Thefts:** whom a treasure is to be stolen from, and why. Whoever wants something back says how it was lost.
+- **New villages:** why the settlers left, and whether their leader had been voted out.
+- **Coming of age:** a parent's example, whom the village looks up to, or a talent.
+- If the game doesn't know the reason, the chronicle doesn't give one. About three couples in four are like that.
+- Fixed: someone who took up the tools of a dead parent came of age in two lines instead of one.
+- **For developers:** all of it is in one new class, `MotiveFinder`, which only listens and answers. `SimulationConfig.ExplainMotives = false`
+  turns it off.
+
 ## 0.16.1 (2026-12-24)
 
 Whoever is asleep wakes up when they are hit. The same seeds give different worlds than in 0.16.0. Older saves still load.

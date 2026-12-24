@@ -95,7 +95,8 @@ namespace FantasySim.Simulation.Social
             b.PartnerId = a.Id;
             a.Relationships.GetOrCreate(b.Id).Bond = Bond.Partner;
             b.Relationships.GetOrCreate(a.Id).Bond = Bond.Partner;
-            _sim.Diplomacy.OnMarriage(a.SettlementId, b.SettlementId);
+            int fromA = a.SettlementId, fromB = b.SettlementId;
+            _sim.Diplomacy.OnMarriage(fromA, fromB);
             // Move in together: into a home one of them owns, otherwise with either's family until they build their own.
             var homeA = _sim.World.Structures.Get(a.HomeId);
             var homeB = _sim.World.Structures.Get(b.HomeId);
@@ -103,7 +104,7 @@ namespace FantasySim.Simulation.Social
             a.HomeId = shared?.Id ?? EntityId.None;
             b.HomeId = shared?.Id ?? EntityId.None;
             if (shared != null && shared.SettlementId != 0) a.SettlementId = b.SettlementId = shared.SettlementId;
-            _sim.Events.Publish(new PartnershipEvent(_sim.Clock.Tick, a, b));
+            _sim.Events.Publish(new PartnershipEvent(_sim.Clock.Tick, a, b, fromA, fromB));
         }
 
         public void GiveBirth(Creature mother)

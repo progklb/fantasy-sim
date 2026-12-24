@@ -33,6 +33,9 @@ namespace FantasySim.Simulation
         /// <summary>Lets the chronicle say what fights between people were about. This only changes what is told: the world goes the same way without it.</summary>
         public bool ExplainFights { get; set; } = true;
 
+        /// <summary>Lets the chronicle say why people became allies or partners, stole, left or took up a calling. This, too, only changes what is told.</summary>
+        public bool ExplainMotives { get; set; } = true;
+
         /// <summary>Number of chronicle entries kept in memory (older ones are dropped).</summary>
         public int ChronicleCapacity { get; set; } = 20000;
 

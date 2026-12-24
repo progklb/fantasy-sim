@@ -83,6 +83,8 @@ namespace FantasySim.Simulation
         public IStoryInfluence Influence { get; }
         /// <summary>What fights between people were about.</summary>
         public FightRecorder Fights { get; }
+        /// <summary>Works out why people did what they did when nobody was fighting.</summary>
+        internal MotiveFinder Motives { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
 
@@ -110,6 +112,7 @@ namespace FantasySim.Simulation
             Population = new PopulationSystem(this);
             Settlements = new SettlementSystem(this);
             Fights = new FightRecorder(this); // before the chronicle, which asks it what a fight was about
+            Motives = new MotiveFinder(this);
             Chronicle = new Chronicle(this, config.ChronicleCapacity);
             Culture = new CultureSystem(this, Rng.Fork(11));
             Religion = new ReligionSystem(this, Rng.Fork(12));
