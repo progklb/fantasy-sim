@@ -73,7 +73,8 @@ namespace FantasySim.Simulation.Lore
             return standing.ReasonOver(other) switch
             {
                 StandingReason.Renown when DeedOf(now) is string deed => $", because they {deed}",
-                StandingReason.Renown when _sim.Settlements.Standings(village).All(s => s.Renown <= standing.Renown) => Fresh("known", ", because nobody there is better known", ", because everyone there knows their name", ""),
+                StandingReason.Renown when _sim.Settlements.Standings(village).All(s => s.Renown <= standing.Renown)
+                    => Known(now, Fresh("known", ", because nobody there is better known", ", because everyone there knows their name", "")),
                 StandingReason.Treasure => $", because of {now.Treasure!.Name}, the {now.Treasure.Kind.ToString().ToLowerInvariant()} they carry",
                 StandingReason.Custom => $", because people there honour the {calling} above all others",
                 StandingReason.Charm => Fresh("charm", ", because people like to listen to them", ", because they get on with everyone", ", because they know how to talk to people"),
@@ -83,6 +84,9 @@ namespace FantasySim.Simulation.Lore
                 _ => "",
             };
         }
+
+        /// <summary>What made someone's name, if it was fighting other villages, or else <paramref name="plain"/>.</summary>
+        private string Known(Creature c, string plain) => _sim.Fights.DeedsOf(c) is string deeds ? $", because they had {deeds}" : plain;
 
         /// <summary>The fight they are best known for, as it really happened, or null.</summary>
         private string? DeedOf(Creature c)

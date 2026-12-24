@@ -16,8 +16,10 @@ namespace FantasySim.Simulation.Events
         /// <summary>What happened, as a sentence without the full stop.</summary>
         public string Story { get; }
         public GridPoint Location { get; }
-        public ArtifactEvent(long tick, ArtifactChange change, Artifact artifact, Creature? bearer, string story, GridPoint location) : base(tick)
-        { Change = change; Artifact = artifact; Bearer = bearer; Story = story; Location = location; }
+        /// <summary>Whoever had it before, if anyone.</summary>
+        public Creature? Former { get; }
+        public ArtifactEvent(long tick, ArtifactChange change, Artifact artifact, Creature? bearer, string story, GridPoint location, Creature? former = null) : base(tick)
+        { Former = former; Change = change; Artifact = artifact; Bearer = bearer; Story = story; Location = location; }
     }
 
     /// <summary>Someone set out to find a lost artifact.</summary>

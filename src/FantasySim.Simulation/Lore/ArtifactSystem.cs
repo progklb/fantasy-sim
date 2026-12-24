@@ -67,14 +67,14 @@ namespace FantasySim.Simulation.Lore
             a.GiveTo(to.Id, _sim.Clock.Tick, story);
             if (!to.Species.IsSapient)
             {
-                Announce(a, change, to, story, to.Position); // a beast's hoard can hold any number of things
+                Announce(a, change, to, story, to.Position, former); // a beast's hoard can hold any number of things
                 _sim.Enchantments.OnParted(a, former);
                 return;
             }
             var spare = to.Treasure;
             if (spare != null && !to.IsObsessedWith(a) && (Worth(spare) > Worth(a) || to.IsObsessedWith(spare))) { to.Treasure = spare; spare = a; }
             else to.Treasure = a;
-            Announce(a, change, to, story, to.Position);
+            Announce(a, change, to, story, to.Position, former);
             _sim.Enchantments.OnParted(a, former);
             CheckReturned(a, to.SettlementId, to);
             if (spare != null) HandOn(spare, to);
@@ -143,8 +143,8 @@ namespace FantasySim.Simulation.Lore
             if (takerVillage != 0) _sim.Diplomacy.Ledger.Between(victimVillage, takerVillage).Wrong(victimVillage, "the loss of " + a.Name, weight, _sim.Clock.Tick);
         }
 
-        private void Announce(Artifact a, ArtifactChange change, Creature? bearer, string story, GridPoint at)
-            => _sim.Events.Publish(new ArtifactEvent(_sim.Clock.Tick, change, a, bearer, story, at));
+        private void Announce(Artifact a, ArtifactChange change, Creature? bearer, string story, GridPoint at, Creature? former = null)
+            => _sim.Events.Publish(new ArtifactEvent(_sim.Clock.Tick, change, a, bearer, story, at, former));
 
         private IEnumerable<Creature> Family(Creature c)
         {

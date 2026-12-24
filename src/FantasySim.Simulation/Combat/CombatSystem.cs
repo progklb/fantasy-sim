@@ -102,6 +102,9 @@ namespace FantasySim.Simulation.Combat
             defender.Memory.Remember(MemoryKind.Danger, attacker.Position, now);
         }
 
+        /// <summary>How much better known someone is for killing this one.</summary>
+        internal static float RenownFor(Creature victim) => victim.IsNamed ? 2f + victim.Level : 0.2f * victim.Species.SizeFactor;
+
         private void Slay(Creature killer, Creature victim, string cause)
         {
             long now = _sim.Clock.Tick;
@@ -114,7 +117,7 @@ namespace FantasySim.Simulation.Combat
                 if (killer.Species.IsSapient) _sim.Factory.LearnSpells(killer);
                 _sim.Events.Publish(new LevelUpEvent(now, killer, killer.Level));
             }
-            killer.Renown += victim.IsNamed ? 2f + victim.Level : 0.2f * victim.Species.SizeFactor;
+            killer.Renown += RenownFor(victim);
 
             // The kin and friends of a slain person hold a grudge.
             if (victim.Species.IsSapient)

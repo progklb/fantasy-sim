@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 (2026-12-24)
+
+The chronicle says why people were killed. Only the telling has changed: the same seeds give exactly the same worlds as 0.14.0, and older
+saves still load.
+
+- **Every fight has a reason.** The chronicle says who attacked first, who had come to help whom, who was robbing a caravan, which death
+  was avenged, and when someone was killed for nothing but being a goblin or a dwarf. It also says when they were running away.
+- **Deaths in a war** name the war.
+- **A leader chosen for a fight** is said to be: "because they had killed three people from Brightmere to protect their neighbours".
+- When the reason isn't known, nothing is made up.
+- **For developers:** all this comes from one new class, `FightRecorder` (`sim.Fights`), which only listens to events.
+  `SimulationConfig.ExplainFights` turns it off, and a test checks that the world is the same without it.
+
 ## 0.14.0 (2026-12-23)
 
 Village life is told as stories now, and what they say about people is true in the simulation. The same seeds give different worlds.

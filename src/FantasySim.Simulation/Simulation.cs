@@ -79,6 +79,8 @@ namespace FantasySim.Simulation
         /// <summary>The history of the world, told in ages.</summary>
         public SagaKeeper Saga { get; }
         public Chronicle Chronicle { get; }
+        /// <summary>What fights between people were about.</summary>
+        public FightRecorder Fights { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
 
@@ -105,6 +107,7 @@ namespace FantasySim.Simulation
             Reproduction = new ReproductionSystem(this);
             Population = new PopulationSystem(this);
             Settlements = new SettlementSystem(this);
+            Fights = new FightRecorder(this); // before the chronicle, which asks it what a fight was about
             Chronicle = new Chronicle(this, config.ChronicleCapacity);
             Culture = new CultureSystem(this, Rng.Fork(11));
             Religion = new ReligionSystem(this, Rng.Fork(12));

@@ -330,10 +330,16 @@ namespace FantasySim.Simulation.History
                 ? $"{c.FullName}{(home == null ? "" : " of " + home.Name)}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},{age}"
                 : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}{(age == "" ? "" : "," + age)}";
             int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
-            var told = Tell(e, $"{who} {Fate(e.Cause)}{LeftBehind(c)}.", importance, c.Position,
+            var told = Tell(e, $"{who} {Fate(e.Cause)}{InWar(c, e.Killer)}{LeftBehind(c)}.{Why(c, e.Killer)}", importance, c.Position,
                 new[] { new ChronicleRole(c.Id), new ChronicleRole(e.Killer?.Id ?? EntityId.None) }.Concat(isPerson ? Mourners(c) : Enumerable.Empty<ChronicleRole>()));
             if (!isPerson && e.Killer != null) _feat = new Feat(told, e.Killer, $"slew {c.Label}");
         }
+
+        /// <summary>What the fight was about, as a sentence of its own.</summary>
+        private string Why(Creature dead, Creature? killer) => dead.Species.IsSapient && killer != null && _sim.Fights.Describe(dead, killer) is string why ? $" {why}." : "";
+
+        private string InWar(Creature dead, Creature? killer)
+            => killer != null && _sim.Fights.Find(killer.Id, dead.Id)?.Reason == FightReason.War ? $" in the war with {SettlementName(killer)}" : "";
 
         /// <summary>For example "was slain by Gorra Redmaw" or "died of plague".</summary>
         internal static string Fate(string cause)

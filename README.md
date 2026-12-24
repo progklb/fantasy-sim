@@ -149,7 +149,9 @@ childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `s
 
 **History.** The `Chronicle` records notable events in plain English (births of gifted children, feats that
 earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The
-`Census` keeps yearly population, births and causes of death.
+`Census` keeps yearly population, births and causes of death. The `FightRecorder` works out what fights between people were about,
+and the chronicle asks it when someone is killed. It only listens: `SimulationConfig.ExplainFights = false` turns it off, and the world
+goes the same way.
 
 **Self-balancing.** Density-dependent fertility, carrying capacity through food, predator pressure, disease,
 migration when a species falls below a viable population, and caps on apex creatures keep the world running
