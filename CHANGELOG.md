@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0 (2026-12-24)
+
+The chronicle says why beasts were killed, and why they kill. Only the telling has changed: the same seeds give exactly the same worlds
+as 0.15.2, and older saves still load.
+
+- **Every fight between people and beasts has a reason.** The beast was hunting them, it had come too close to the village, it was asleep
+  nearby, the neighbours went after it together, someone was being helped, or it had a treasure that somebody was looking for.
+- **Beasts have reasons, too.** They are hungry or starving, someone came too close, or the dead one had attacked first, and why.
+- **A beast's past is held against it:** "The bear had already killed Halmund Hillbrook, the partner of Calawyn."
+- The reason also joins the line about a new title or a named weapon.
+- Fixed: "Edric and Halria both was slain by the bear", and a life that listed the new partner of somebody's widow as their own partner.
+- **For developers:** it is the same `FightRecorder`, in `FightRecorder.Beasts.cs`. It still only listens.
+
 ## 0.15.2 (2026-12-24)
 
 The core of the simulation no longer knows about the stories. The same seeds give exactly the same worlds as 0.15.1, and older saves

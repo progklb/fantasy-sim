@@ -118,14 +118,16 @@ namespace FantasySim.Simulation.History
             public readonly Creature Hero;
             public string Deed;
             public string? Weapon, Title;
+            /// <summary>What the fight was about, as a sentence of its own, or nothing.</summary>
+            public string Why = "";
             public Feat(ChronicleEntry entry, Creature hero, string deed) { Entry = entry; Hero = hero; Deed = deed; }
 
             public string Told()
             {
                 string who = (Hero.Species.IsSapient ? "" : $"The {Hero.Species.Name.ToLowerInvariant()} ") + $"{Hero.Name} {Hero.FamilyName}".TrimEnd() + (Title == null && Hero.Epithet != null ? " " + Hero.Epithet : "");
                 string known = Title == null ? "" : "is now known as " + Title;
-                if (Weapon != null) return Title == null ? $"{who} {Deed.TrimEnd(',')}, and {Weapon}." : $"{who} {Deed.TrimEnd(',')}, {Weapon}, and {known}.";
-                return $"{who} {Deed} and {known}.";
+                if (Weapon != null) return Title == null ? $"{who} {Deed.TrimEnd(',')}, and {Weapon}.{Why}" : $"{who} {Deed.TrimEnd(',')}, {Weapon}, and {known}.{Why}";
+                return $"{who} {Deed} and {known}.{Why}";
             }
         }
 
@@ -352,13 +354,14 @@ namespace FantasySim.Simulation.History
                 ? $"{c.FullName}{(home == null ? "" : " of " + home.Name)}, {(c.Calling > Calling.Commoner ? "level " + c.Level + " " + c.Calling.ToString().ToLowerInvariant() : c.Species.Name.ToLowerInvariant())},{age}"
                 : $"{c.Name} the {c.Species.Name.ToLowerInvariant()}{(age == "" ? "" : "," + age)}";
             int importance = IsRare(c.Species) || c.Renown > 8f || c.Epithet != null ? 3 : (c.Level >= 5 ? 2 : 1);
-            var told = Tell(e, $"{who} {Fate(e.Cause)}{InWar(c, e.Killer)}{LeftBehind(c)}.{Why(c, e.Killer)}", importance, c.Position,
+            string why = Why(c, e.Killer);
+            var told = Tell(e, $"{who} {Fate(e.Cause)}{InWar(c, e.Killer)}{LeftBehind(c)}.{why}", importance, c.Position,
                 new[] { new ChronicleRole(c.Id), new ChronicleRole(e.Killer?.Id ?? EntityId.None) }.Concat(isPerson ? Mourners(c) : Enumerable.Empty<ChronicleRole>()));
-            if (!isPerson && e.Killer != null) _feat = new Feat(told, e.Killer, $"slew {c.Label}");
+            if (!isPerson && e.Killer != null) _feat = new Feat(told, e.Killer, $"slew {c.Label}") { Why = why };
         }
 
         /// <summary>What the fight was about, as a sentence of its own.</summary>
-        private string Why(Creature dead, Creature? killer) => dead.Species.IsSapient && killer != null && _sim.Fights.Describe(dead, killer) is string why ? $" {why}." : "";
+        private string Why(Creature dead, Creature? killer) => killer != null && _sim.Fights.Describe(dead, killer) is string why ? $" {why}." : "";
 
         private string InWar(Creature dead, Creature? killer)
             => killer != null && _sim.Fights.Find(killer.Id, dead.Id)?.Reason == FightReason.War ? $" in the war with {SettlementName(killer)}" : "";

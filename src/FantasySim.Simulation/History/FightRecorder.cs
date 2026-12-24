@@ -33,9 +33,19 @@ namespace FantasySim.Simulation.History
         Grudge,
         /// <summary>Only because of the people the other belongs to.</summary>
         Hatred,
+        /// <summary>To eat the other.</summary>
+        Food,
+        /// <summary>The other had come too close to a beast that wants to be left alone.</summary>
+        Territory,
+        /// <summary>A warrior or ranger was keeping a beast away from their village.</summary>
+        Guarding,
+        /// <summary>Neighbours went after a man-eater together.</summary>
+        Mob,
+        /// <summary>A beast had the treasure they were looking for.</summary>
+        Quest,
     }
 
-    /// <summary>One person going for another.</summary>
+    /// <summary>One going for another, person or beast.</summary>
     public sealed class Clash
     {
         public EntityId AttackerId { get; }
@@ -43,16 +53,18 @@ namespace FantasySim.Simulation.History
         public FightReason Reason { get; internal set; }
         /// <summary>Who was helped or avenged, if that was the reason.</summary>
         public EntityId AboutId { get; internal set; }
-        /// <summary>What had been stolen, if that was the reason.</summary>
+        /// <summary>What had been stolen or was looked for, if that was the reason.</summary>
         public string? Thing { get; internal set; }
         public long LastTick { get; internal set; }
         /// <summary>True if the defender was running away when the last blow fell.</summary>
         public bool WasChased { get; internal set; }
+        /// <summary>True if the defender was asleep when the first blow fell.</summary>
+        public bool WasAsleep { get; internal set; }
 
         internal Clash(EntityId attacker, EntityId defender, long tick) { AttackerId = attacker; DefenderId = defender; LastTick = tick; }
     }
 
-    /// <summary>One person killed by another.</summary>
+    /// <summary>One person killed by another, or by a beast.</summary>
     public sealed class Killing
     {
         public EntityId KillerId { get; }
@@ -66,10 +78,10 @@ namespace FantasySim.Simulation.History
     }
 
     /// <summary>
-    /// Watches fights between people and works out what they were about. It only listens: nothing in the simulation depends on it,
+    /// Watches fights between people, and between people and beasts, and works out what they were about. It only listens: nothing in the simulation depends on it,
     /// and it uses no random numbers, so a world goes the same way with or without it.
     /// </summary>
-    public sealed class FightRecorder
+    public sealed partial class FightRecorder
     {
         /// <summary>A fight that has been quiet for this many hours is over.</summary>
         private const int FightLasts = 24;
@@ -96,13 +108,16 @@ namespace FantasySim.Simulation.History
 
         private long Now => _sim.Clock.Tick;
         private static bool IsPerson(Creature c) => c.Species.IsSapient && !c.IsUndead;
+        private static bool IsBeast(Creature c) => !c.Species.IsSapient && !c.IsUndead;
+        /// <summary>What beasts do to each other is their own business.</summary>
+        private static bool IsTold(Creature a, Creature b) => IsPerson(a) && (IsPerson(b) || IsBeast(b)) || IsBeast(a) && IsPerson(b);
 
         /// <summary>The latest time one went for the other, if that fight is still going on or has only just ended.</summary>
         public Clash? Find(EntityId attacker, EntityId defender) => _clashes.FirstOrDefault(c => c.AttackerId == attacker && c.DefenderId == defender && Now - c.LastTick <= FightLasts);
 
         private void OnBlow(Creature attacker, Creature defender)
         {
-            if (!IsPerson(attacker) || !IsPerson(defender)) return;
+            if (!IsTold(attacker, defender)) return;
             var clash = Open(attacker, defender);
             clash.LastTick = Now;
             clash.WasChased = defender.CurrentBehaviour == "Flee";
@@ -110,7 +125,7 @@ namespace FantasySim.Simulation.History
 
         private void OnDied(CreatureDiedEvent e)
         {
-            if (e.Killer == null || !IsPerson(e.Killer) || !IsPerson(e.Creature)) return;
+            if (e.Killer == null || !IsPerson(e.Creature) || !IsTold(e.Killer, e.Creature)) return;
             _killings.Add(new Killing(e.Killer.Id, e.Creature.Id, e.Creature.SettlementId, Find(e.Killer.Id, e.Creature.Id)?.Reason ?? FightReason.Unknown, Now));
         }
 
@@ -122,8 +137,10 @@ namespace FantasySim.Simulation.History
             var clash = Find(attacker.Id, defender.Id);
             if (clash != null) return clash;
             _clashes.RemoveAll(c => Now - c.LastTick > FightLasts);
-            _clashes.Add(clash = new Clash(attacker.Id, defender.Id, Now));
-            Explain(clash, attacker, defender);
+            _clashes.Add(clash = new Clash(attacker.Id, defender.Id, Now) { WasAsleep = defender.Activity == "sleeping" });
+            if (IsBeast(attacker)) ExplainBeast(clash, attacker, defender);
+            else if (IsBeast(defender)) ExplainAgainstBeast(clash, attacker, defender);
+            else Explain(clash, attacker, defender);
             return clash;
         }
 
@@ -150,12 +167,16 @@ namespace FantasySim.Simulation.History
             else Because(FightReason.Grudge);
         }
 
-        /// <summary>Whom someone is fighting at the moment, or was until just now.</summary>
+        /// <summary>Which person someone is fighting or hunting at the moment, or was until just now.</summary>
         private Creature? OpponentOf(Creature c)
         {
-            var id = c.CurrentBehaviour == "Attack" && !c.TargetId.IsNone ? c.TargetId : _clashes.Where(x => x.AttackerId == c.Id && Now - x.LastTick <= FightLasts / 2).OrderByDescending(x => x.LastTick).FirstOrDefault()?.DefenderId ?? EntityId.None;
-            return _sim.FindCreature(id) is Creature other && IsPerson(other) ? other : null;
+            if (IsAfter(c) is Creature target) return IsPerson(target) ? target : null;
+            return _clashes.Where(x => x.AttackerId == c.Id && Now - x.LastTick <= FightLasts / 2).OrderByDescending(x => x.LastTick)
+                .Select(x => _sim.FindCreature(x.DefenderId)).FirstOrDefault(x => x != null && IsPerson(x));
         }
+
+        /// <summary>Whom someone is going for right now. Only a beast hunts people.</summary>
+        private Creature? IsAfter(Creature c) => c.CurrentBehaviour == "Attack" || c.CurrentBehaviour == "Hunt" && IsBeast(c) ? _sim.FindCreature(c.TargetId) : null;
 
         private Creature? LovedOneKilledBy(Creature killer, Creature mourner)
             => _killings.Where(k => k.KillerId == killer.Id).Select(k => _sim.FindCreature(k.VictimId)).OfType<Creature>()
@@ -171,6 +192,8 @@ namespace FantasySim.Simulation.History
         {
             var clash = Find(killer.Id, dead.Id);
             if (clash == null || clash.Reason == FightReason.War) return null;
+            if (IsBeast(killer)) return DescribeKillByBeast(clash, dead, killer);
+            if (IsBeast(dead)) return DescribeKillOfBeast(clash, dead, killer);
             var about = _sim.FindCreature(clash.AboutId);
             var first = Find(dead.Id, killer.Id);
             string? itsDoing = clash.Reason switch

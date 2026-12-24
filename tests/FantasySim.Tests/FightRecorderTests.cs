@@ -1,9 +1,11 @@
 using FantasySim.Simulation;
+using FantasySim.Simulation.Behaviours;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.History;
 using FantasySim.Simulation.Saving;
 using FantasySim.Simulation.Social;
+using Groundwork.UtilityAI;
 using Xunit;
 using Sim = FantasySim.Simulation.Simulation;
 
@@ -124,6 +126,83 @@ public class FightRecorderTests
         Feel(adult, grown, -100f);
         Assert.Equal(0f, Disposition.Hostility(_sim, adult, child));
         Assert.True(Disposition.Hostility(_sim, adult, grown) > 0f);
+    }
+
+    private Creature Beast(string species, Creature near) => _sim.Factory.CreateFounder(_sim.Species.TryGet(species)!, near.Position, 8f);
+
+    /// <summary>The last blow against a beast, or by one. Returns what the chronicle says about it.</summary>
+    private string Told(Creature killer, Creature victim)
+    {
+        Hit(killer, victim);
+        _sim.Combat.DealDamage(killer, victim, 9999f, "slain by " + killer.Label);
+        return _sim.Chronicle.Entries.Last(e => e.Text.StartsWith(victim.Name + " ") && e.Text.Contains("slain by") || e.Text.Contains($" slew {victim.Label}")).Text;
+    }
+
+    /// <summary>Always hunting, and nothing else.</summary>
+    private sealed class Hunting : IUtilityAction<CreatureContext>
+    {
+        public string Name => "Hunt";
+        public float Score(CreatureContext context) => 1f;
+        public void OnEnter(CreatureContext context) { }
+        public ActionStatus Execute(CreatureContext context) => ActionStatus.Running;
+        public void OnExit(CreatureContext context) { }
+    }
+
+    private static void Hunt(Creature beast, Creature prey)
+    {
+        beast.Brain = new UtilityBrain<CreatureContext>(new Hunting());
+        beast.Brain.Update(null!);
+        beast.TargetId = prey.Id;
+    }
+
+    [Fact]
+    public void ABeastThatHunts_IsSaidToHaveDoneSo()
+    {
+        var hero = Adults(_ours)[0];
+        var wolf = Beast("wolf", hero);
+        Hunt(wolf, hero); // it has not landed a blow yet
+        Assert.EndsWith($" The wolf had been hunting {hero.Name}.", Told(hero, wolf));
+    }
+
+    [Fact]
+    public void WhoeverHelpsAgainstABeast_IsSaidToHaveDoneSo()
+    {
+        var (friend, helper) = (Adults(_ours)[0], Adults(_ours)[1]);
+        var troll = Beast("troll", friend);
+        Hunt(troll, friend);
+        string line = Told(helper, troll);
+        Assert.Contains(" slew the troll ", line); // the reason stays when the title and the weapon join the line
+        Assert.EndsWith($". {helper.Name} had come to help {friend.Label}, whom the troll was hunting.", line);
+    }
+
+    [Fact]
+    public void WhoeverIsKilledByABeast_HasAReasonToo()
+    {
+        var (first, second) = (Adults(_ours)[0], Adults(_ours)[1]);
+        var troll = Beast("troll", first);
+        Hunt(troll, first);
+        Assert.Contains(" The troll was ", Told(troll, first));
+        Assert.EndsWith($" The troll had already killed {first.Label}.", Told(Adults(_theirs)[0], troll)); // no friend of theirs, so not to help
+
+        var bear = Beast("bear", second);
+        Hit(second, bear);
+        Assert.Contains($" {second.Name} had attacked it", Told(bear, second));
+    }
+
+    [Fact]
+    public void AGuardian_KeepsBeastsAwayFromTheVillage_ButOnlyNearIt()
+    {
+        var guardian = Adults(_ours)[0];
+        guardian.Calling = Calling.Warrior;
+        guardian.Position = _ours.Center;
+        var near = Beast("wolf", guardian);
+        near.Activity = "sleeping";
+        Assert.Contains($"near {_ours.Name}.", Told(guardian, near));
+
+        guardian.Position = _theirs.Center;
+        var far = Beast("wolf", guardian);
+        Assert.True(_ours.Center.StepsTo(far.Position) > 12);
+        Assert.EndsWith($"was slain by {guardian.FullName}.", Told(guardian, far));
     }
 
     /// <summary>The recorder only listens: with or without it, the same seed gives the same world.</summary>

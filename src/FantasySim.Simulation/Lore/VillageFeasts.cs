@@ -130,7 +130,7 @@ namespace FantasySim.Simulation.Lore
                     add(g, "mourned together", 2f, () =>
                     {
                         foreach (var (x, y) in new[] { (g, h), (h, g) }) { x.Relationships.Adjust(y.Id, 45f, Now); x.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.4f); }
-                        say("mourned together", g, $"{dead.Label} and {d2.Label} both {Fate(dead)}. On the day of the dead, {g.Label}, {Whose(dead, g)}, and {h.Label}, {Whose(d2, h)}, sat together until late, and they have been friends since");
+                        say("mourned together", g, $"{dead.Label} and {d2.Label} {(Fate(dead).StartsWith("was ") ? "were both " + Fate(dead).Substring(4) : "both " + Fate(dead))}. On the day of the dead, {g.Label}, {Whose(dead, g)}, and {h.Label}, {Whose(d2, h)}, sat together until late, and they have been friends since");
                     });
                 }
             }

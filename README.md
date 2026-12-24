@@ -149,7 +149,7 @@ childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `s
 
 **History.** The `Chronicle` records notable events in plain English (births of gifted children, feats that
 earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The
-`Census` keeps yearly population, births and causes of death. The `FightRecorder` works out what fights between people were about,
+`Census` keeps yearly population, births and causes of death. The `FightRecorder` works out what fights between people, and with beasts, were about,
 and the chronicle asks it when someone is killed. It only listens: `SimulationConfig.ExplainFights = false` turns it off, and the world
 goes the same way.
 

@@ -103,5 +103,12 @@
     "buildings": 38,
     "farms": 27,
     "roads": 38
+  },
+  "0.16.0": {
+    "people": 125,
+    "villages": 5,
+    "buildings": 48,
+    "farms": 20,
+    "roads": 68
   }
 }

@@ -211,7 +211,7 @@ namespace FantasySim.Simulation.History
             var family = new List<string>();
             var parents = new[] { c.MotherId, c.FatherId }.Select(id => _sim.FindCreature(id)).OfType<Creature>().ToList();
             if (parents.Count > 0) family.Add("Parents: " + List(parents.Select(p => p.FullName).ToList()));
-            var partners = Entries().Where(e => e.Topic == "Partnership" && e.Involves(c.Id)).SelectMany(e => e.People.Take(2)).Select(p => p.Who) // also those they have left
+            var partners = Entries().Where(e => e.Topic == "Partnership").Select(e => e.People.Take(2).Select(p => p.Who).ToList()).Where(couple => couple.Contains(c.Id)).SelectMany(couple => couple) // also those they have left
                 .Concat(c.Relationships.All.Where(r => r.Bond == Bond.Partner).Select(r => r.Other)).Where(id => id != c.Id).Distinct()
                 .Select(id => _sim.FindCreature(id)).OfType<Creature>().Where(p => p.Species.IsSapient).ToList();
             if (partners.Count > 0) family.Add((partners.Count == 1 ? "Partner: " : "Partners: ") + List(partners.Select(p => p.FullName).ToList()));
