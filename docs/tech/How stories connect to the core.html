@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How stories connect to the core</title>
+<meta name="claude:search" content="A one-page architecture diagram of Fantasy Sim. It shows how the core of the simulation announces events, how the story systems and the fight recorder listen, how the chronicle writes them down, and the one interface through which stories influence the core. Also known as a system structure or data flow diagram.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f4);--core:light-dark(#14546b,#1d6783);--story:light-dark(#cfe5b4,#35531f);--told:light-dark(#e3ecf0,#22343d);--key:light-dark(#c70f08,#ff7a6b);--mid:light-dark(#4b5a61,#a9b9c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:32px 20px 48px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:24px;margin-bottom:12px}
+.lead{max-width:66ch;margin:12px 0 24px}
+figure{margin:0}.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:700px;height:auto;color:var(--ink)}
+svg text{font:15px Inter,system-ui,sans-serif;fill:currentColor}
+svg .t{font-weight:600;font-size:19px}svg .w{fill:#fff}svg .k{fill:var(--key);font-weight:600}
+svg .c{font:14px ui-monospace,Menlo,Consolas,monospace}
+figcaption{color:var(--mid);margin-top:10px;font-size:15px}
+section{border-top:1px solid var(--ink);margin-top:36px;padding-top:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px}
+.two section{margin-top:36px}
+ol{margin:0;padding-left:1.3em}li{margin:0 0 8px}
+.n{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:start;margin:0}
+.n dt{font:600 38px/1 "Source Serif 4",Georgia,serif;color:var(--key)}.n dd{margin:5px 0 10px}
+code{font-size:.9em;overflow-wrap:anywhere}p{margin:0 0 10px}
+</style></head><body><main>
+<h1>The core no longer knows about stories</h1>
+<p class="lead">It announces what happens, and it asks questions through one interface. Whatever listens behind that can be changed, replaced or switched off.</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 1000 690" role="img" aria-label="The core announces events. Story systems, the fight recorder and the chronicle listen. The core asks the stories questions only through IStoryInfluence.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--key)"/></marker></defs>
+<rect x="20" y="20" width="960" height="110" rx="4" style="fill:var(--core)"/>
+<text x="44" y="56" class="t w">Core</text>
+<text x="44" y="84" class="w">People and beasts, fights and spells, villages and leaders, war, trade, faith</text>
+<text x="44" y="108" class="w">Decides what happens. Runs without any stories.</text>
+
+<rect x="20" y="225" width="540" height="62" rx="4" style="fill:var(--told)"/>
+<text x="44" y="252" class="t">Events</text><text x="44" y="274" class="c">sim.Events</text>
+<rect x="710" y="225" width="270" height="62" rx="4" style="fill:var(--bg);stroke:var(--key);stroke-width:3"/>
+<text x="845" y="252" text-anchor="middle" class="t">Story questions</text><text x="845" y="274" text-anchor="middle" class="c">IStoryInfluence</text>
+
+<rect x="430" y="390" width="550" height="125" rx="4" style="fill:var(--story)"/>
+<text x="454" y="422" class="t">Story systems</text>
+<g style="fill:var(--bg)"><rect x="454" y="438" width="150" height="34" rx="17"/><rect x="630" y="438" width="150" height="34" rx="17"/><rect x="806" y="438" width="150" height="34" rx="17"/></g>
+<text x="529" y="460" text-anchor="middle">Families</text><text x="705" y="460" text-anchor="middle">Wars</text><text x="881" y="460" text-anchor="middle">Villages</text>
+<text x="454" y="499">Remember grudges, debts and secrets. Each can be switched off.</text>
+
+<rect x="20" y="390" width="215" height="80" rx="4" style="fill:var(--told)"/>
+<text x="44" y="422" class="t">Fight recorder</text><text x="44" y="446" class="c">FightRecorder</text>
+
+<rect x="20" y="595" width="360" height="75" rx="4" style="fill:var(--told)"/>
+<text x="44" y="625" class="t">Chronicle</text><text x="44" y="650">One event, one line</text>
+<rect x="470" y="595" width="215" height="75" rx="4" style="fill:var(--told)"/>
+<text x="494" y="625" class="t">Lives</text><text x="494" y="650">One person’s story</text>
+<rect x="775" y="595" width="205" height="75" rx="4" style="fill:none;stroke:currentColor;stroke-width:1.5"/>
+<text x="799" y="625" class="t">You</text><text x="799" y="650">Terminal and files</text>
+
+<g fill="none" stroke="currentColor" stroke-width="2">
+<path d="M130 130V223" marker-end="url(#a)"/>
+<path d="M90 287V388" marker-end="url(#a)"/>
+<path d="M310 287V593" marker-end="url(#a)"/>
+<path d="M445 287V388" marker-end="url(#a)"/>
+<path d="M540 390V289" marker-end="url(#a)"/>
+<path d="M635 390V132" marker-end="url(#a)"/>
+<path d="M90 472V593" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M380 632H468" marker-end="url(#a)"/>
+<path d="M685 632H773" marker-end="url(#a)"/></g>
+<g fill="none" stroke-width="3" style="stroke:var(--key)"><path d="M845 132V223" marker-start="url(#r)" marker-end="url(#r)"/><path d="M845 289V388" marker-start="url(#r)" marker-end="url(#r)"/></g>
+<text x="144" y="182">announces what happens</text>
+<text x="104" y="343">every blow</text>
+<text x="324" y="560">what is worth telling</text>
+<text x="435" y="343" text-anchor="end">hear</text>
+<text x="528" y="343" text-anchor="end">add</text>
+<text x="649" y="170">opinions,</text><text x="649" y="190">revenge</text>
+<text x="104" y="538">“Why did this happen?”</text>
+<text x="859" y="172" class="k">“Will they</text><text x="859" y="192" class="k">fight?”</text>
+</svg></div>
+<figcaption>The red arrows are the only way the core consults the stories. On the other arrow into the core, stories act on the world like anything else in it: they change opinions, move people out, or send someone with a knife.</figcaption></figure>
+
+<div class="two">
+<section><h2>What changed</h2>
+<dl class="n"><dt>9</dt><dd>questions the core asked story classes directly now go through <code>IStoryInfluence</code>. If a system is off, the question gets a plain answer, such as “yes, they fight”.</dd>
+<dt>8</dt><dd>places where the core wrote into the chronicle itself now announce an event instead.</dd>
+<dt>0</dt><dd>direct links to story classes are left, and a test fails if someone adds one.</dd></dl></section>
+<section><h2>One killing, step by step</h2>
+<ol><li>Combat announces each blow as an event.</li>
+<li>The fight recorder notes that Borinhild came to help Hardis.</li>
+<li>Bolnak dies, and that is announced too.</li>
+<li>The chronicle asks the recorder why, and writes one line.</li>
+<li>The story systems hear of the death as well. Whoever loved Bolnak may swear revenge, and years later that can change the world.</li></ol></section>
+</div>
+<section><h2>Still linked</h2>
+<p>Treasures, their magic and the tales can’t be switched off. Treasures are things in the world, so the core still uses them directly, for example when someone sets out to find one.</p></section>
+</main></body></html>
