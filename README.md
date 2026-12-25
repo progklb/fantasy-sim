@@ -24,6 +24,9 @@ loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravan
 **[Read the devlog](https://progklb.github.io/fantasy-sim/)** to see how the simulation has grown, one version at a time. It lives in
 [`devlog/`](devlog/README.md).
 
+**[Read the game design](docs/design/game-design.md)** for what the game is meant to become. Next to it is a spreadsheet with everything that
+people and the player can do today, and the ideas for what comes next.
+
 ## Architecture
 
 Every library targets **netstandard2.1 / C# 9** so it drops straight into Unity. Each lower layer stands alone
