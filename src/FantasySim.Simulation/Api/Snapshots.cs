@@ -9,6 +9,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Trade;
+using FantasySim.Stats;
 
 namespace FantasySim.Simulation.Api
 {
@@ -171,6 +172,14 @@ namespace FantasySim.Simulation.Api
         public IReadOnlyList<string> Customs { get; }
         /// <summary>What is not over yet between this person and others, in words: secrets, vows, quarrels and promises.</summary>
         public IReadOnlyList<string> Unfinished { get; }
+        /// <summary>The name of their ambition, e.g. "GreatWizard", or null.</summary>
+        public string? Ambition { get; }
+        /// <summary>What they want from life, e.g. "to be the greatest wizard alive", or null.</summary>
+        public string? Wants { get; }
+        /// <summary>What they are doing about it, as a sentence, or null.</summary>
+        public string? Plan { get; }
+        /// <summary>How much each ability has grown by training, in the order of <see cref="Abilities"/>.</summary>
+        public int[] Trained { get; }
 
         private CreatureSnapshot(Simulation sim, Creature c)
         {
@@ -212,6 +221,13 @@ namespace FantasySim.Simulation.Api
             QuestArtifactId = c.QuestArtifactId;
             Customs = c.Customs.All.Where(k => k.Value >= CustomSet.Observed).OrderByDescending(k => k.Value).Select(k => k.Key.Describe()).ToList();
             Unfinished = c.Species.IsSapient ? sim.Families.LooseEnds.Of(c).Select(e => LooseEnds.Describe(sim, e, c)).OfType<string>().ToList() : (IReadOnlyList<string>)Array.Empty<string>();
+            Trained = Enumerable.Range(0, AbilityScores.Count).Select(i => c.Learned((Ability)i)).ToArray();
+            if (sim.Ambitions.Of(c) is { } ambition)
+            {
+                Ambition = ambition.Kind.ToString();
+                Wants = sim.Chronicle.Ambitions.Goal(ambition);
+                Plan = sim.Chronicle.Ambitions.Plan(c, ambition);
+            }
         }
 
         internal static CreatureSnapshot From(Simulation sim, Creature c) => new CreatureSnapshot(sim, c);
@@ -568,6 +584,10 @@ namespace FantasySim.Simulation.Api
         public string? MagicEffect { get; }
         /// <summary>True once people know about it.</summary>
         public bool IsMagicKnown { get; }
+        /// <summary>The ability it lends to whoever carries it, e.g. "Intelligence", or null.</summary>
+        public string? Lends { get; }
+        /// <summary>How much of that ability it lends.</summary>
+        public int Lending { get; }
         public int X { get; }
         public int Y { get; }
         /// <summary>Its story, one line per change of hands, oldest first.</summary>
@@ -579,6 +599,8 @@ namespace FantasySim.Simulation.Api
             HolderId = a.HolderId.Value; HolderName = sim.FindCreature(a.HolderId)?.FullName; SettlementId = sim.Artifacts.VillageOf(a); ClaimantId = a.ClaimantId;
             if (a.Magic != Enchantment.None) { Magic = a.Magic.ToString(); MagicEffect = a.Magic.Describe(); }
             IsMagicKnown = a.IsMagicKnown;
+            Lends = a.Lends?.ToString();
+            Lending = a.Lending;
             var p = sim.Artifacts.PositionOf(a);
             X = p.X; Y = p.Y;
             History = a.History.Select(h => new ProvenanceSnapshot((int)(h.Tick / sim.Clock.TicksPerYear) + 1, h.Text)).ToList();

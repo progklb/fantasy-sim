@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FantasySim.Core;
+using FantasySim.Stats;
 using Groundwork.Foundation;
 
 namespace FantasySim.Legends
@@ -62,6 +63,12 @@ namespace FantasySim.Legends
         public EntityId BelovedId { get; set; }
         /// <summary>Someone else whose life it has changed, and whose story is not over: a pupil, or whoever was blamed for what it did.</summary>
         public EntityId MarkedId { get; set; }
+        /// <summary>The ability that whoever carries it has more of, if it was made for that.</summary>
+        public Ability? Lends { get; internal set; }
+        /// <summary>How many points of it.</summary>
+        public int Lending => Lends == null ? 0 : Quality;
+        /// <summary>True if nobody alive knows where it is.</summary>
+        public bool IsForgotten { get; set; }
         /// <summary>What it was made as.</summary>
         public ArtifactKind FirstKind { get; }
         public bool HasChanged { get; private set; }
@@ -155,6 +162,7 @@ namespace FantasySim.Legends
         private void Clear(ArtifactState next)
         {
             State = next;
+            IsForgotten = false;
             LiesInGrave = false;
             HolderId = EntityId.None;
             KeeperId = 0;
@@ -170,9 +178,9 @@ namespace FantasySim.Legends
 
         public IReadOnlyList<Artifact> All => _all;
 
-        public Artifact Create(string name, ArtifactKind kind, string origin, int quality, long tick, Enchantment magic = Enchantment.None)
+        public Artifact Create(string name, ArtifactKind kind, string origin, int quality, long tick, Enchantment magic = Enchantment.None, Ability? lends = null)
         {
-            var a = new Artifact(_all.Count + 1, name, kind, origin, quality, tick, magic);
+            var a = new Artifact(_all.Count + 1, name, kind, origin, quality, tick, magic) { Lends = lends };
             _all.Add(a);
             return a;
         }

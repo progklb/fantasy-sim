@@ -134,7 +134,7 @@ namespace FantasySim.Simulation.Creatures
         internal static void Become(Creature c, SpeciesDefinition kind)
         {
             c.Species = kind;
-            c.Abilities = AbilitiesFromGenome(kind, c.Genome);
+            c.ResetAbilities(AbilitiesFromGenome(kind, c.Genome));
             c.RecalculateHitPoints();
             var hunger = c.Needs.TryGet(StandardNeeds.Hunger);
             if (hunger != null) hunger.DecayMultiplier = kind.Metabolism;

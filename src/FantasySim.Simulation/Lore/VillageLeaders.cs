@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using FantasySim.Core;
+using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
@@ -76,6 +77,8 @@ namespace FantasySim.Simulation.Lore
                 StandingReason.Renown when _sim.Settlements.Standings(village).All(s => s.Renown <= standing.Renown)
                     => Known(now, Fresh("known", ", because nobody there is better known", ", because everyone there knows their name", "")),
                 StandingReason.Treasure => $", because of {now.Treasure!.Name}, the {now.Treasure.Kind.ToString().ToLowerInvariant()} they carry",
+                StandingReason.Support when _sim.Ambitions.SupportersOf(now).Count == 0 => ", because people are afraid of them",
+                StandingReason.Support => $", because {NumberWords.Of(_sim.Ambitions.SupportersOf(now).Count)} of them had promised to follow them",
                 StandingReason.Custom => $", because people there honour the {calling} above all others",
                 StandingReason.Charm => Fresh("charm", ", because people like to listen to them", ", because they get on with everyone", ", because they know how to talk to people"),
                 StandingReason.Experience when now.Calling > Calling.Commoner && before?.Calling == now.Calling => $", because they are the better {calling} of the two",

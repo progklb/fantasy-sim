@@ -226,6 +226,8 @@ namespace FantasySim.Simulation.History
             string? home = _sim.Settlements.Get(c.SettlementId)?.Name;
             var partner = _sim.Creatures.Get(c.PartnerId);
             now.Add($"{c.Name} is {AgeAt(c, _sim.Clock.Tick)}{(home == null ? ", and has no home" : " and lives in " + home)}{(partner == null || partner.SettlementId != c.SettlementId ? "" : $" with {partner.Name}")}.");
+            if (_sim.Ambitions.Of(c) is { } ambition)
+                now.Add($"Wants {_sim.Chronicle.Ambitions.Goal(ambition)}.{(_sim.Chronicle.Ambitions.Plan(c, ambition) is string plan ? " " + plan : "")}");
             if (c.Treasure != null) now.Add($"Carries {c.Treasure.Name}.");
             now.AddRange(_sim.Families.LooseEnds.Of(c).Select(e => LooseEnds.Describe(_sim, e, c)).OfType<string>().Select(l => l + "."));
             return now;

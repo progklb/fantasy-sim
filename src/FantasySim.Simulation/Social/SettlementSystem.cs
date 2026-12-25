@@ -52,7 +52,7 @@ namespace FantasySim.Simulation.Social
                 if (s.Kind == StructureKind.Hut && builder.HomeId == s.Id) builder.SettlementId = near.Id;
                 return;
             }
-            if (s.Kind != StructureKind.Hut) return;
+            if (s.Kind != StructureKind.Hut || _sim.Ambitions.LivesAlone(builder)) return;
 
             // A second household nearby turns homesteads into a hamlet.
             var neighbours = _sim.World.Structures.Near(s.Position, Radius)
@@ -221,7 +221,7 @@ namespace FantasySim.Simulation.Social
 
         /// <summary>What the people of a village think of one of them, and what for.</summary>
         public Standing StandingOf(Settlement s, Creature c)
-            => new Standing(c, c.Renown, c.Level * 2f, c.Abilities.Modifier(Ability.Charisma) * 3f, c.AgeYears(_sim.Clock) * 0.05f, CultureSystem.Esteem(s, c), c.Treasure?.Majesty ?? 0f,
+            => new Standing(c, c.Renown, c.Level * 2f, c.Abilities.Modifier(Ability.Charisma) * 3f, c.AgeYears(_sim.Clock) * 0.05f, CultureSystem.Esteem(s, c), c.Treasure?.Majesty ?? 0f, _sim.Ambitions.SupportFor(c, s),
                 c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear ? 15f : 0f);
 
         /// <summary>Everyone who could lead the village, whoever would be chosen today first.</summary>

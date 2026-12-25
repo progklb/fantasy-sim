@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
+using FantasySim.Simulation.Ambitions;
 using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Behaviours;
 using FantasySim.Simulation.Combat;
@@ -74,6 +75,8 @@ namespace FantasySim.Simulation
         public ArtifactSystem Artifacts { get; }
         /// <summary>What the magic in some of them does to people.</summary>
         internal EnchantmentSystem Enchantments { get; }
+        /// <summary>What a few people want from life, and their plans to get it.</summary>
+        public AmbitionSystem Ambitions { get; }
         /// <summary>What happens in families, and everything between people that is not over yet.</summary>
         public FamilyStories Families { get; }
         public WarStories Wars { get; }
@@ -138,6 +141,7 @@ namespace FantasySim.Simulation
             Deeds = new DeedKeeper(this, Rng.Fork(21));
             Artifacts = new ArtifactSystem(this, Rng.Fork(16));
             Enchantments = new EnchantmentSystem(this, Rng.Fork(22));
+            Ambitions = new AmbitionSystem(this, new Rng(unchecked(config.Seed ^ (26 * 486187739)))); // not a fork of ours, so that a world without ambitions is the same as before there were any
             Wars = new WarStories(this, Rng.Fork(24)); // hears of a death before the family forgets what was left unfinished
             Families = new FamilyStories(this, Rng.Fork(23));
             Villages = new VillageStories(this, Rng.Fork(25));
@@ -147,7 +151,7 @@ namespace FantasySim.Simulation
             Grudges = new GrudgeReader(this);
             _systems = new WorldSystem[]
             {
-                Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments,
+                Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments, Ambitions,
                 Families, Wars, Villages, Tales, Population, Evolution, Census, Divine, Lives,
             };
             _lastSeason = Clock.Season;
@@ -159,6 +163,7 @@ namespace FantasySim.Simulation
         {
             var sim = new Simulation(config ?? SimulationConfig.Default());
             sim.Population.SeedInitialPopulation();
+            if (sim.Ambitions.IsOn) sim.Artifacts.HideForgotten(sim.Config.Tuning.Ambitions.ForgottenTreasures);
             sim.FlushPending();
             return sim;
         }

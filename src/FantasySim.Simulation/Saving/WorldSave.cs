@@ -48,6 +48,8 @@ namespace FantasySim.Simulation.Saving
             .Renamed("FantasySim.Core.GridPoint.Directions8", "Groundwork.Foundation.GridPoint.Directions8")
             .Renamed("FantasySim.Core.OrderedMap`2", "Groundwork.Foundation.OrderedMap`2")
             .Renamed("FantasySim.Core.OrderedMap`2+Entry", "Groundwork.Foundation.OrderedMap`2+Entry")
+            // Scores can grow since 0.21.0.
+            .Renamed("FantasySim.Simulation.Creatures.Creature.Abilities", "FantasySim.Simulation.Creatures.Creature.OwnAbilities")
             // These followed in 0.7.2.
             .Renamed("FantasySim.AI.UtilityBrain`1", "Groundwork.UtilityAI.UtilityBrain`1")
             .Renamed("FantasySim.AI.UtilityAction`1", "Groundwork.UtilityAI.UtilityAction`1")

@@ -31,6 +31,7 @@ namespace FantasySim.Simulation
         public EvolutionTuning Evolution { get; set; } = new EvolutionTuning();
         public PlagueTuning Plagues { get; set; } = new PlagueTuning();
         public MigrationTuning Migration { get; set; } = new MigrationTuning();
+        public AmbitionTuning Ambitions { get; set; } = new AmbitionTuning();
         public FamilyStoryTuning FamilyStories { get; set; } = new FamilyStoryTuning();
         public WarStoryTuning WarStories { get; set; } = new WarStoryTuning();
         public VillageStoryTuning VillageStories { get; set; } = new VillageStoryTuning();
@@ -252,6 +253,31 @@ namespace FantasySim.Simulation
     {
         [Knob("The chance per day that newcomers arrive when a kind is dying out.", 0, 1)]
         public float Chance { get; set; } = 0.08f;
+    }
+
+    /// <summary>Ambitions and plans.</summary>
+    public sealed class AmbitionTuning
+    {
+        [Knob("The chance per day that somebody in a village finds out what they want from life.", 0, 1)]
+        public float Chance { get; set; } = 0.025f;
+
+        [Knob("The largest part of a village's grown-ups with an ambition at the same time.", 0, 1)]
+        public float Share { get; set; } = 0.15f;
+
+        [Knob("How fast people learn, compared to usual.", 0.1f, 20)]
+        public float Learning { get; set; } = 1f;
+
+        [Knob("The most points that training can add to an ability.", 0, 10)]
+        public int MostLearned { get; set; } = 4;
+
+        [Knob("How many years someone works on an ambition before they give it up.", 1, 100)]
+        public int Patience { get; set; } = 8;
+
+        [Knob("How many of the dead a necromancer wants before they march.", 1, 30)]
+        public int ArmySize { get; set; } = 6;
+
+        [Knob("How many treasures from before the first year lie hidden in a new world.", 0, 30)]
+        public int ForgottenTreasures { get; set; } = 4;
     }
 
     /// <summary>Stories in families.</summary>

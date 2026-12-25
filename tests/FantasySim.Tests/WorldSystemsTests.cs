@@ -29,6 +29,7 @@ public class WorldSystemsTests
         t.Enchantments.Chance = 1f;
         t.Tales.TellingChance = 1f;
         t.Plagues.Chance = 0.2f;
+        t.Ambitions.Chance = 0.5f;
         return config;
     }
 
@@ -57,6 +58,8 @@ public class WorldSystemsTests
             On<SpellCastEvent>(WorldSystems.Spells);
             On<KindAroseEvent>(WorldSystems.Evolution);
             On<OutbreakEvent>(WorldSystems.Plagues);
+            On<AmbitionFormedEvent>(WorldSystems.Ambitions);
+            On<PlanStepEvent>(WorldSystems.Ambitions);
             On<FamilyMomentEvent>(WorldSystems.FamilyStories);
             On<WarMomentEvent>(WorldSystems.WarStories);
             On<VillageMomentEvent>(WorldSystems.VillageStories);
@@ -101,6 +104,7 @@ public class WorldSystemsTests
     [InlineData(WorldSystems.Evolution)]
     [InlineData(WorldSystems.Plagues)]
     [InlineData(WorldSystems.Migration)]
+    [InlineData(WorldSystems.Ambitions)]
     [InlineData(WorldSystems.All)]
     public void AWorldWithoutASystem_GoesOn_WithNoTraceOfIt(WorldSystems without)
     {

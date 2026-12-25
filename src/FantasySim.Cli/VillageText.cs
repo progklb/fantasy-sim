@@ -65,6 +65,7 @@ namespace FantasySim.Cli
             StandingReason.Age => $", {before}age",
             StandingReason.Custom => $", {before}calling",
             StandingReason.Treasure => $", {before}treasure",
+            StandingReason.Support => $", {before}supporters",
             _ => "",
         };
     }

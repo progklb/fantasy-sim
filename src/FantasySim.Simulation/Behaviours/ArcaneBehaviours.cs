@@ -147,7 +147,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 int thralls = c.Sim.Creatures.All.Count(o => o.IsUndead && o.LeaderId == self.Id);
                 var corpse = c.Sim.NearestCarcass(self.Position, c.Senses.Radius);
-                if (corpse != null && thralls < 1 + self.Level / 3)
+                if (corpse != null && thralls < 1 + self.Level / 3 && !c.Sim.Ambitions.LivesAlone(self))
                     Offer(SpellCatalog.RaiseDead, 0.6f * (1f - self.Personality.Altruism), null, corpse.Position);
             }
             return _spell != null;

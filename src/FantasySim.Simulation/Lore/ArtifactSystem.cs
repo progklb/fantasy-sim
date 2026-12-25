@@ -7,6 +7,7 @@ using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
+using FantasySim.World.Map;
 using Groundwork.Dice;
 using Groundwork.Foundation;
 
@@ -195,15 +196,37 @@ namespace FantasySim.Simulation.Lore
 
         private static string A(string noun) => ("aeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
 
-        private void Make(string name, ArtifactKind kind, string story, int quality, Creature owner)
+        /// <summary>
+        /// Someone has worked for a maker until they had earned a treasure that lends its bearer an ability. The maker may be unable to
+        /// part with it.
+        /// </summary>
+        internal Artifact MakeToOrder(Creature maker, Creature patron, Ability ability, int quality, bool keeps, long since)
         {
-            var a = Registry.Create(name, kind, story, quality, _sim.Clock.Tick, _sim.Enchantments.Choose(quality));
+            var kind = ability switch
+            {
+                Ability.Charisma => patron.Calling == Calling.Bard ? ArtifactKind.Harp : ArtifactKind.Crown,
+                Ability.Constitution => ArtifactKind.Shield,
+                Ability.Intelligence => ArtifactKind.Staff,
+                Ability.Wisdom => ArtifactKind.Chalice,
+                _ => WeaponOf(patron) is var own && own <= ArtifactKind.Bow ? own : ArtifactKind.Sword,
+            };
+            string name = ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
+            string noun = name.EndsWith(kind.ToString()) ? "" : $", {A(kind.ToString().ToLowerInvariant())}";
+            string work = $"{patron.FullName}, who had worked for them to pay for it";
+            string story = keeps ? $"{maker.FullName} made {name}{noun} for {work}, and then would not give it away" : $"{maker.FullName} made {name}{noun} for {work}";
+            return Make(name, kind, story, quality, keeps ? maker : patron, ability);
+        }
+
+        private Artifact Make(string name, ArtifactKind kind, string story, int quality, Creature owner, Ability? lends = null)
+        {
+            var a = Registry.Create(name, kind, story, quality, _sim.Clock.Tick, _sim.Enchantments.Choose(quality), lends);
             a.GiveTo(owner.Id, _sim.Clock.Tick, $"first borne by {owner.FullName}");
             var spare = owner.Treasure;
             if (spare != null && owner.IsObsessedWith(spare)) spare = a;
             else owner.Treasure = a;
             Announce(a, ArtifactChange.Made, owner, story, owner.Position);
             if (spare != null) HandOn(spare, owner);
+            return a;
         }
 
         /// <summary>Once in a long while the best hands in a large village make something people will remember.</summary>
@@ -412,17 +435,41 @@ namespace FantasySim.Simulation.Lore
         private void PickUp(Artifact a, Creature c, bool seeking)
         {
             bool hidden = a.State == ArtifactState.Buried;
-            string story = hidden ? a.LiesInGrave ? $"{c.Label} opened a grave and took {a.Name} from it" : $"{c.Label} brought {a.Name} back into the light from where it had been hidden"
+            string story = a.IsForgotten ? $"{c.Label} found {a.Name}, which nobody had seen since before the first year"
+                : hidden ? a.LiesInGrave ? $"{c.Label} opened a grave and took {a.Name} from it" : $"{c.Label} brought {a.Name} back into the light from where it had been hidden"
                 : seeking ? $"{c.Label} found {a.Name} after a long search" : $"{c.Label} stumbled upon {a.Name}, long thought lost";
             c.QuestArtifactId = 0;
             if (seeking) { a.AddFame(10f); c.Renown += 5f; }
             Give(a, c, ArtifactChange.Found, story);
         }
 
+        /// <summary>Somebody has come to the right place, and digs.</summary>
+        internal void Unearth(Artifact a, Creature c)
+        {
+            if (a.State == ArtifactState.Lost || a.State == ArtifactState.Buried) PickUp(a, c, seeking: true);
+        }
+
+        /// <summary>Treasures from before the first year lie where nobody has been for a long time. All that is left of them is a name.</summary>
+        internal void HideForgotten(int count)
+        {
+            for (int i = 0; IsOn && i < count; i++)
+            {
+                var place = Enumerable.Range(0, 8).Select(_ => _sim.World.Map.RandomWalkable(_rng, t => t.IsCave || t.Terrain == Terrain.Swamp || t.Terrain == Terrain.Hills || t.Terrain == Terrain.Forest))
+                    .OfType<Tile>().OrderByDescending(t => t.IsCave).FirstOrDefault();
+                if (place == null) return;
+                var kind = (ArtifactKind)_rng.Next(Enum.GetValues(typeof(ArtifactKind)).Length);
+                int quality = _rng.Range(2, 3);
+                string name = ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
+                var a = Registry.Create(name, kind, $"made before the first year, by hands that nobody remembers", quality, _sim.Clock.Tick, _sim.Enchantments.Choose(quality), (Ability)_rng.Next(AbilityScores.Count));
+                a.LeaveAt(place.Position, true, _sim.Clock.Tick, "lost before the first year");
+                a.IsForgotten = true;
+            }
+        }
+
         /// <summary>A famous thing lies somewhere out there, and someone bold and curious cannot stop thinking about it.</summary>
         private void MaybeInspireQuest(Artifact a)
         {
-            if (!_rng.Chance((0.01f + a.Fame * 0.0004f) * Tuning.Questing) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
+            if (a.IsForgotten || !_rng.Chance((0.01f + a.Fame * 0.0004f) * Tuning.Questing) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
             var at = PositionOf(a);
             var guardian = IsHoarded(a) ? _sim.Creatures.Get(a.HolderId) : null;
             int region = _sim.World.Map.RegionOf(at);
@@ -431,7 +478,7 @@ namespace FantasySim.Simulation.Lore
                     && c.Personality.Bravery + c.Personality.Curiosity > 1.1f && c.Position.StepsTo(at) <= 60
                     && (guardian == null ? _sim.World.Map.RegionOf(c.Position) == region : c.Level >= 4)
                     // Only the unscrupulous rob graves.
-                    && (a.State != ArtifactState.Buried || c.Personality.Altruism < 0.4f))
+                    && (!a.LiesInGrave || c.Personality.Altruism < 0.4f))
                 .OrderByDescending(c => c.Personality.Bravery + c.Personality.Curiosity + c.Level * 0.1f + (c.SettlementId == a.ClaimantId ? 0.5f : 0f)
                     - c.Position.StepsTo(at) * 0.01f - (c.Treasure != null ? 0.5f : 0f)).FirstOrDefault();
             if (hero == null) return;

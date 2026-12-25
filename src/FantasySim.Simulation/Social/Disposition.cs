@@ -124,23 +124,28 @@ namespace FantasySim.Simulation.Social
         {
             if (!other.IsAlive || other == self) return 0f;
 
+            // Whatever people have against each other, they leave the children out of it. So do the dead, who once were people.
+            if ((self.Species.IsSapient || self.IsUndead) && other.Species.IsSapient && !other.IsUndead && !other.IsAdult(sim.Clock)) return 0f;
+
             // Undead thralls attack every living thing their master does not like.
             if (self.IsUndead)
             {
                 if (other.IsUndead || other.Id == self.LeaderId) return 0f;
                 var master = sim.Creatures.Get(self.LeaderId);
                 if (master != null && AreAllied(master, other)) return 0f;
+                // An army that was called for revenge has no eyes for a boar.
+                if (master != null && !other.Species.IsSapient && sim.Ambitions.LivesAlone(master)) return self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12 ? 1f : 0f;
                 return 0.9f;
             }
-
-            // Whatever people have against each other, they leave the children out of it.
-            if (self.Species.IsSapient && other.Species.IsSapient && !other.IsUndead && !other.IsAdult(sim.Clock)) return 0f;
 
             // War between villages.
             float battle = sim.War.BattleHostility(self, other);
             if (battle > 0f) return battle;
             battle = sim.Bandits.FightHostility(self, other);
             if (battle > 0f) return battle;
+
+            // Whoever has sworn to slay something does so when they see it.
+            if (sim.Ambitions.IsPreyOf(self, other)) return 0.9f;
 
             // A quest ends at the beast that sits on the treasure.
             if (self.QuestArtifactId != 0 && !other.Species.IsSapient && sim.Artifacts.Registry.Get(self.QuestArtifactId)?.HolderId == other.Id) return 0.9f;
@@ -159,7 +164,7 @@ namespace FantasySim.Simulation.Social
             }
 
             if (AreAllied(self, other)) return 0f;
-            if (other.IsUndead && !self.IsUndead) return 0.6f * self.Personality.Bravery;
+            if (other.IsUndead && !self.IsUndead) return (self.Species.IsSapient ? 0.6f : 0.2f) * self.Personality.Bravery;
 
             if (self.Species.IsSapient && other.Species.IsSapient)
             {
@@ -171,6 +176,8 @@ namespace FantasySim.Simulation.Social
                 if (pact == Pact.Alliance || pact == Pact.Truce) h *= 0.3f;
                 // Whoever comes to trade is left in peace.
                 if (self.CaravanId != 0 || other.CaravanId != 0) h *= 0.15f;
+                // Nobody goes looking for someone who lives alone, until there are dead at their door.
+                if (sim.Ambitions.LivesAlone(other) && !sim.Ambitions.HasThralls(other)) h *= 0.15f;
                 // Far more hostile to intruders near home.
                 var home = sim.World.Structures.Get(self.HomeId);
                 if (home != null && home.Position.StepsTo(other.Position) <= 8) h *= 2f;

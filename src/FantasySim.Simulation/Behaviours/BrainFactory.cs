@@ -42,6 +42,7 @@ namespace FantasySim.Simulation.Behaviours
                 brain.Add(new BanditBehaviour());
                 brain.Add(new LabourBehaviour());
                 brain.Add(new QuestBehaviour());
+                brain.Add(new PursueBehaviour());
                 brain.Add(new CelebrateBehaviour());
                 brain.Add(new PrayBehaviour());
                 brain.Add(new PreachBehaviour());

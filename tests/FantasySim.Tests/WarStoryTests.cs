@@ -213,7 +213,7 @@ public class WarStoryTests
     [Fact]
     public void AWorldAtWar_CarriesOnTheSameAfterLoading()
     {
-        for (int i = 0; i < 60 && !_sim.Wars.Battles.Any(b => !b.IsOver); i++)
+        for (int i = 0; i < 150 && !_sim.Wars.Battles.Any(b => !b.IsOver); i++)
         {
             if (!_sim.Diplomacy.Ledger.Wars.Any()) Declare(_ours, _theirs);
             for (int hour = 0; hour < 24 && !_sim.Wars.Battles.Any(b => !b.IsOver); hour++) _sim.Step();

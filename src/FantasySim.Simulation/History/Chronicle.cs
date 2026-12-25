@@ -4,6 +4,7 @@ using System.Linq;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Legends;
+using FantasySim.Simulation.Ambitions;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
@@ -26,6 +27,10 @@ namespace FantasySim.Simulation.History
         private readonly HashSet<string> _twists = new HashSet<string>();
         private readonly Dictionary<int, long> _lastTwist = new Dictionary<int, long>();
         private readonly int _capacity;
+        private readonly AmbitionTeller _ambitions;
+
+        /// <summary>For the life stories and the snapshots, which describe ambitions in the same words.</summary>
+        internal AmbitionTeller Ambitions => _ambitions;
 
         /// <summary>A new line. If more comes of it within the same hour, the same entry gets a new text.</summary>
         public event Action<ChronicleEntry>? EntryAdded;
@@ -36,6 +41,7 @@ namespace FantasySim.Simulation.History
         internal Chronicle(Simulation sim, int capacity)
         {
             _sim = sim;
+            _ambitions = new AmbitionTeller(sim);
             _capacity = capacity;
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
@@ -79,6 +85,9 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
             bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
             bus.Subscribe<PactEvent>(OnPact);
+            bus.Subscribe<AmbitionFormedEvent>(e => Tell(e, _ambitions.Formed(e.Person, e.Ambition), 2, e.Person.Position, e.Person, _sim.FindCreature(e.Ambition.AboutId)));
+            bus.Subscribe<PlanStepEvent>(OnPlanStep);
+            bus.Subscribe<AmbitionEndedEvent>(OnAmbitionEnded);
             bus.Subscribe<WarDeclaredEvent>(e => Tell(e, e.War.WasBetrayal
                 ? $"{e.Leader.Label} of {e.Attacker.Name} betrayed {e.Defender.Name}, a sworn ally, over {e.War.Cause}. It is war."
                 : $"{e.Leader.Label} led {e.Attacker.Name} to war against {e.Defender.Name} over {e.War.Cause}.", 3, e.Attacker.Center, e.Leader));
@@ -209,7 +218,7 @@ namespace FantasySim.Simulation.History
         private void OnLeader(LeaderChangedEvent e)
         {
             string village = e.Settlement.Name;
-            if (JustTold(e.Tick, x => (x.Topic == "Madness" || x.Topic == "MagicMoment") && x.Involves(e.Leader.Id) && Casting.IsNamedIn(x.Text, village)) != null) return; // that was how
+            if (JustTold(e.Tick, x => (x.Topic == "Madness" || x.Topic == "MagicMoment" || x.Topic == "PlanStep") && x.Involves(e.Leader.Id) && Casting.IsNamedIn(x.Text, village)) != null) return; // that was how
             bool again = _entries.Any(x => x.Topic == "LeaderChanged" && x.Place == village && x.Involves(e.Leader.Id));
             Tell(e, $"{e.Leader.Label} became the leader of {village}{(again ? " again" : "")}.", 2, e.Settlement.Center, new[] { new ChronicleRole(e.Leader.Id) }, null, village);
         }
@@ -350,6 +359,11 @@ namespace FantasySim.Simulation.History
         {
             var c = e.Creature;
             bool isPerson = c.Species.IsSapient;
+            if (!c.RaisedFrom.IsNone)
+            {
+                if (e.Killer != null) Tell(e, $"{c.Name} fell to {e.Killer.Label}{WhoWas(c, e.Killer)}.", 1, c.Position, e.Killer, _sim.FindCreature(c.RaisedFrom));
+                return;
+            }
             // Beasts die every day. Only the rare, the famous and those that were a danger to people are worth a line; the census counts the rest.
             if (!isPerson && !IsRare(c.Species) && c.Epithet == null && c.Renown <= 8f && !(c.Species.IsPredator && c.IsNamed && e.Killer?.Species.IsSapient == true)) return;
             string age = isPerson || IsRare(c.Species) ? (c.AgeYears(_sim.Clock) < 1f ? " less than a year old," : $" aged {(int)c.AgeYears(_sim.Clock)},") : "";
@@ -362,10 +376,53 @@ namespace FantasySim.Simulation.History
             var told = Tell(e, $"{who} {Fate(e.Cause)}{InWar(c, e.Killer)}{LeftBehind(c)}.{why}", importance, c.Position,
                 new[] { new ChronicleRole(c.Id), new ChronicleRole(e.Killer?.Id ?? EntityId.None) }.Concat(isPerson ? Mourners(c) : Enumerable.Empty<ChronicleRole>()));
             if (!isPerson && e.Killer != null) _feat = new Feat(told, e.Killer, $"slew {c.Label}") { Why = why };
+            if (_meaning.Dead == c && _meaning.Tick == e.Tick) Append(told, _meaning.Person!, _meaning.Ambition!);
+        }
+
+        // ---------------- Ambitions ----------------
+
+        /// <summary>What a death meant for somebody's plans, if that was known before the death itself was told.</summary>
+        [NonSerialized] private (Creature? Dead, long Tick, Creature? Person, Ambition? Ambition) _meaning;
+
+        private void OnPlanStep(PlanStepEvent e)
+        {
+            if (!(_ambitions.Step(e.Person, e.Ambition, e.Step, e.Other) is var (text, importance))) return;
+            var a = e.Ambition;
+            string? village = _sim.Settlements.Find(a.VillageId)?.Name;
+            // A village that has made its choice has a new leader already.
+            var choice = e.Step.Kind == PlanStepKind.Challenge ? JustTold(e.Tick, x => x.Topic == "LeaderChanged" && x.Place == village) : null;
+            var death = e.Step.Kind == PlanStepKind.Duel && e.Other?.IsAlive == false ? JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.Involves(e.Other.Id)) : null;
+            if (choice != null) Retell(choice, $"{text} {choice.Text}", 3);
+            else if (death != null) Retell(death, $"{death.Text} {text}", 3, "PlanStep");
+            else Tell(e, text, importance, e.Person.Position, e.Person, e.Other);
+        }
+
+        private void OnAmbitionEnded(AmbitionEndedEvent e)
+        {
+            if (_ambitions.Ended(e.Person, e.Ambition) is var (text, importance)) { Tell(e, text, importance, e.Person.Position, e.Person); return; }
+            var dead = e.Ambition.State == AmbitionState.Died ? e.Person : _sim.FindCreature(e.Ambition.PreyId);
+            if (dead == null) return;
+            var death = JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.People.Count > 0 && x.People[0].Who == dead.Id);
+            if (death != null) Append(death, e.Person, e.Ambition);
+            else _meaning = (dead, e.Tick, e.Person, e.Ambition);
+        }
+
+        /// <summary>One more sentence for the line about a death, also if it turns into the story of a feat.</summary>
+        private void Append(ChronicleEntry death, Creature person, Ambition ambition)
+        {
+            if (!(_ambitions.AtDeath(person, ambition, death.Text) is string text)) return;
+            if (_feat?.Entry == death) _feat.Why += " " + text;
+            death.Retell($"{death.Text} {text}", 2, death.Topic);
+            var people = death.People.ToList();
+            if (!death.Involves(person.Id)) people.Add(new ChronicleRole(person.Id));
+            death.Cast(Casting.Read(_sim, death.Tick, death.Text, people));
         }
 
         /// <summary>What the fight was about, as a sentence of its own.</summary>
-        private string Why(Creature dead, Creature? killer) => killer != null && _sim.Fights.Describe(dead, killer) is string why ? $" {why}." : "";
+        private string Why(Creature dead, Creature? killer) => killer != null && !killer.RaisedFrom.IsNone ? (WhoWas(killer, dead) is var was && was == "" ? "" : $" That had been{was.TrimStart(',')}.") : killer != null && _sim.Fights.Describe(dead, killer) is string why ? $" {why}." : "";
+
+        /// <summary>For example ", their own father", if someone knew one of the dead that well.</summary>
+        private string WhoWas(Creature bones, Creature toThem) => _sim.FindCreature(bones.RaisedFrom) is Creature was && Disposition.IsKin(was, toThem) ? $", their own {Kinship.WordFor(was, toThem)}" : "";
 
         private string InWar(Creature dead, Creature? killer)
             => killer != null && _sim.Fights.Find(killer.Id, dead.Id)?.Reason == FightReason.War ? $" in the war with {SettlementName(killer)}" : "";

@@ -354,9 +354,12 @@ namespace FantasySim.Cli
             p.Add("  " + string.Join(" ", c.Abilities.Select((v, i) => $"{abil[i]} {v}")));
             var treasure = snap.Artifacts.FirstOrDefault(a => a.Id == c.ArtifactId && c.ArtifactId != 0);
             if (treasure != null) p.Add($"  Carries {treasure.Name} ({treasure.Kind.ToLowerInvariant()}): {treasure.History[treasure.History.Count - 1].Text}");
+            if (treasure?.Lends != null) p.Add($"    It lends them {treasure.Lending} {treasure.Lends.ToLowerInvariant()}");
             if (treasure?.Magic != null) p.Add($"    It {treasure.MagicEffect}{(treasure.IsMagicKnown ? "" : " (nobody knows)")}");
             var obsession = snap.Artifacts.FirstOrDefault(a => a.Id == c.ObsessionId && c.Obsession >= 0.35f);
             if (obsession != null) p.Add($"  {(c.Obsession >= 1f ? "Mad with longing for" : "Cannot stop thinking about")} {obsession.Name}");
+            if (c.Wants != null) p.Add($"  Wants {c.Wants}");
+            if (c.Plan != null) p.Add($"    {c.Plan}");
             p.Add($"  Doing: {c.Activity}{(c.Behaviour != null ? $" ({c.Behaviour})" : "")}");
             var needs = c.Needs.Select(n => $"{n.Key,-7}{Bar(n.Value)}").ToList();
             for (int i = 0; i < needs.Count; i += 3)

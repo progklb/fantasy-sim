@@ -43,6 +43,8 @@ namespace FantasySim.Simulation.Creatures
         public EntityId Id { get; }
         public string Name { get; internal set; }
         public string? FamilyName { get; internal set; }
+        /// <summary>For one of the dead who was called by name: who they were.</summary>
+        public EntityId RaisedFrom { get; internal set; }
         /// <summary>A title earned through deeds, e.g. "the Wolfslayer".</summary>
         public string? Epithet { get; internal set; }
         public SpeciesDefinition Species { get; internal set; }
@@ -57,7 +59,11 @@ namespace FantasySim.Simulation.Creatures
         public string? Namesake { get; internal set; }
 
         // ---------- Abilities ----------
-        public AbilityScores Abilities { get; internal set; }
+        /// <summary>The ability scores it has today: those it was born with, what it has learnt since, and what its treasure lends it.</summary>
+        public AbilityScores Abilities => Treasure?.Lends is Ability lent ? OwnAbilities.With(lent, OwnAbilities[lent] + Treasure.Lending) : OwnAbilities;
+        /// <summary>The same without its treasure.</summary>
+        public AbilityScores OwnAbilities { get; private set; }
+        private readonly int[] _learned = new int[AbilityScores.Count];
         public Personality Personality { get; }
         public Calling Calling { get; internal set; }
         public int Level { get; private set; } = 1;
@@ -176,7 +182,7 @@ namespace FantasySim.Simulation.Creatures
             Species = species;
             Sex = sex;
             Genome = genome;
-            Abilities = abilities;
+            OwnAbilities = abilities;
             Personality = Personality.FromGenome(genome);
             Position = position;
             BirthTick = birthTick;
@@ -203,7 +209,7 @@ namespace FantasySim.Simulation.Creatures
         public bool IsNamed => Species.IsSapient || Species.PopulationCap > 0;
 
         /// <summary>A short label suitable for logs: the name of a person, "the wolf Ashfang", or "a skeleton".</summary>
-        public string Label => Species.IsSapient ? FullName : (IsNamed ? "the " : "a ") + Species.Name.ToLowerInvariant() + (IsNamed ? " " + FullName : "");
+        public string Label => Species.IsSapient || !RaisedFrom.IsNone ? FullName : (IsNamed ? "the " : "a ") + Species.Name.ToLowerInvariant() + (IsNamed ? " " + FullName : "");
 
         public float AgeYears(SimClock clock) => clock.TicksToYears(clock.Tick - BirthTick);
         public bool IsAdult(SimClock clock) => AgeYears(clock) >= Species.MaturityYears;
@@ -291,6 +297,27 @@ namespace FantasySim.Simulation.Creatures
         }
 
         public static int LevelForExperience(float xp) => Math.Min(20, 1 + (int)Math.Sqrt(Math.Max(0f, xp) / 40f));
+
+        /// <summary>How many points of an ability it owes to training.</summary>
+        public int Learned(Ability ability) => _learned[(int)ability];
+
+        /// <summary>One point more, through training.</summary>
+        internal void Improve(Ability ability)
+        {
+            int before = OwnAbilities.Modifier(ability);
+            _learned[(int)ability]++;
+            OwnAbilities = OwnAbilities.With(ability, OwnAbilities[ability] + 1);
+            if (OwnAbilities.Modifier(ability) == before) return;
+            if (ability == Ability.Constitution) RecalculateHitPoints();
+            if (CallingInfo.IsCaster(Calling) && ability == CallingInfo.PrimaryAbility(Calling)) Mana.SetMax(Mana.Max + 3f);
+        }
+
+        /// <summary>It was born anew, in a way, with other scores. It keeps what it has learnt.</summary>
+        internal void ResetAbilities(AbilityScores born)
+        {
+            for (int i = 0; i < _learned.Length; i++) if (_learned[i] > 0) born = born.With((Ability)i, born[(Ability)i] + _learned[i]);
+            OwnAbilities = born;
+        }
 
         /// <summary>Adds experience; returns the number of levels gained.</summary>
         internal int GainExperience(float xp)

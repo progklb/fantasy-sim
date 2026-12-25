@@ -68,6 +68,7 @@ namespace FantasySim.Cli
             foreach (var a in end.Artifacts)
             {
                 Console.WriteLine($"  {Capital(a.Name)}");
+                if (a.Lends != null) Console.WriteLine($"    It lends {a.Lending} {a.Lends.ToLowerInvariant()} to whoever carries it.");
                 if (a.Magic != null) Console.WriteLine($"    It {a.MagicEffect}{(a.IsMagicKnown ? "" : ", and nobody knows")}.");
                 foreach (var h in a.History) Console.WriteLine($"    Year {h.Year}: {h.Text}.");
             }
