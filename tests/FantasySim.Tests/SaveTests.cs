@@ -81,6 +81,9 @@ public class SaveTests
         Assert.True(loaded.Creatures.All.Select(c => c.Position).Distinct().Count() > 20, "The creatures lost their positions.");
         Assert.Equal(491312644u, loaded.Rng.NextUInt()); // the next number when it was saved
         Assert.NotEmpty(loaded.Diplomacy.Ledger.Relations);
+        // People there have never heard of training or ambitions, which came in 0.21.0.
+        Assert.All(loaded.TakeSnapshot().Creatures, c => Assert.All(c.Trained, points => Assert.Equal(0, points)));
+        Assert.True(loaded.Ambitions.IsOn, "Nobody left ambitions out on purpose.");
         loaded.RunDays(5);
     }
 

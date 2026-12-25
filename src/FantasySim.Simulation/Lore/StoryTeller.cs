@@ -112,11 +112,11 @@ namespace FantasySim.Simulation.Lore
 
         // ---------------- Finding things out ----------------
 
-        private protected List<Creature> Near(Creature c, int radius) => _sim.Creatures.Near(c.Position, radius, c).Where(o => o.IsAlive && o.Species.IsSapient && !o.IsUndead).ToList();
+        private protected List<Creature> Near(Creature c, int radius) => _sim.Creatures.Near(c.Position, radius, c).Where(o => o.IsAlive && o.Species.IsSapient && !o.IsUndead && !_sim.Ambitions.LivesAlone(o)).ToList();
 
         /// <summary>Free, grown up and not family.</summary>
         private protected bool Suits(Creature o, Creature c) => o != c && o.IsAlive && o.IsAdult(_sim.Clock) && o.PartnerId.IsNone && o.Sex != c.Sex && o.Sex != Sex.None && c.Sex != Sex.None
-            && !Disposition.IsCloseBlood(o, c) && _sim.Species.CanInterbreed(o.Species, c.Species);
+            && !Disposition.IsCloseBlood(o, c) && _sim.Species.CanInterbreed(o.Species, c.Species) && !_sim.Ambitions.LivesAlone(o) && !_sim.Ambitions.LivesAlone(c);
 
         private protected bool Within(Creature a, Creature b) => Reach(a.Position, b.Position);
         private protected bool Reach(GridPoint a, GridPoint b) => a.StepsTo(b) <= 50 && _sim.World.Map.RegionOf(a) == _sim.World.Map.RegionOf(b);

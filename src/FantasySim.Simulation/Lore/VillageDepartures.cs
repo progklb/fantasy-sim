@@ -246,7 +246,7 @@ namespace FantasySim.Simulation.Lore
             foreach (var end in Ends.All.Where(l => l.Who == c.Id && l.Kind is (LooseEndKind.Left or LooseEndKind.Banished)).ToList())
             {
                 var old = VillageNamed(end.Thing);
-                if (old == null || old == village || !Reach(village.Center, old.Center) || _sim.Diplomacy.Ledger.AtWar(village.Id, old.Id)) continue;
+                if (old == null || old == village || !Reach(village.Center, old.Center) || _sim.Diplomacy.Ledger.AtWar(village.Id, old.Id) || _sim.Ambitions.IsShunnedBy(c, old)) continue;
                 var other = _sim.Creatures.Get(end.Other);
                 if (other != null && !other.IsAlive) other = null;
                 bool canMove = village.LeaderId != c.Id && (c.PartnerId.IsNone || c.PartnerId != village.LeaderId) && c.Pregnancy == null;

@@ -16,7 +16,7 @@ namespace FantasySim.Simulation.Ambitions
     // What someone does next. Each ambition has its own way of asking what is still in the way.
     public sealed partial class AmbitionSystem
     {
-        private const int GreatCasting = 9, GreatMind = 16;
+        private const int GreatCasting = 9, GreatMind = 16, GreatEffort = 4;
         private const int MostHunts = 3, MostMarches = 2, MostGraves = 12, MostQuestions = 6, MostCompanions = 3;
         /// <summary>How long a maker rests after a work that somebody ordered.</summary>
         private const int YearsBetweenWorks = 2;
@@ -63,7 +63,7 @@ namespace FantasySim.Simulation.Ambitions
         private bool HasWon(Ambition a, Creature c) => a.Kind switch
         {
             AmbitionKind.Lead => _sim.Settlements.Get(a.VillageId)?.LeaderId == c.Id,
-            AmbitionKind.GreatWizard => c.Learned(Ability.Intelligence) + (c.Treasure?.Lends == Ability.Intelligence ? c.Treasure.Lending : 0) >= 2
+            AmbitionKind.GreatWizard => c.Learned(Ability.Intelligence) + (c.Treasure?.Lends == Ability.Intelligence ? c.Treasure.Lending : 0) >= GreatEffort
                 && c.Abilities.Intelligence >= GreatMind && c.CastingBonus >= GreatCasting && Wizards(c).All(w => w.CastingBonus < c.CastingBonus),
             AmbitionKind.FindTreasure => c.Treasure?.Id == a.ArtifactId,
             AmbitionKind.ArmyOfTheDead => a.Toll >= EnoughRevenge && _sim.Settlements.Get(a.VillageId) == null,
@@ -166,7 +166,7 @@ namespace FantasySim.Simulation.Ambitions
             if (prey == null || a.Count(PlanStepKind.Hunt, PlanStepState.Failed) >= MostHunts || !IsWithinReach(prey.Position, c.Position, 100)) return null;
             // The brave leave earlier than they should.
             float party = c.CombatPower + a.Supporters.Select(_sim.Creatures.Get).OfType<Creature>().Sum(s => s.CombatPower);
-            float odds = party / Math.Max(1f, prey.CombatPower), enough = 1.6f - 0.7f * c.Personality.Bravery + 0.5f * a.Count(PlanStepKind.Hunt, PlanStepState.Failed);
+            float odds = party / Math.Max(1f, prey.CombatPower), enough = 2f - 0.7f * c.Personality.Bravery + 0.5f * a.Count(PlanStepKind.Hunt, PlanStepState.Failed);
             if (odds >= enough) return Meet(PlanStepKind.Hunt, prey, 1f, Day * 12);
             // Nobody has to do this alone.
             var companion = a.Supporters.Count >= MostCompanions || a.Count(PlanStepKind.Rally, PlanStepState.Failed) >= 3 ? null
@@ -177,7 +177,8 @@ namespace FantasySim.Simulation.Ambitions
             var ability = c.Calling == Calling.Ranger || c.Calling == Calling.Rogue ? Ability.Dexterity : Ability.Strength;
             if (c.Treasure == null && !a.Tried(PlanStepKind.Order) && MakerFor(a, c) is Creature maker) return ToOrder(maker, ability);
             if (c.Learned(ability) < Tuning.MostLearned / 2) return TeacherFor(a, c, ability) is Creature teacher ? ToLearn(c, teacher, ability) : Practise(a, c, ability);
-            return Meet(PlanStepKind.Hunt, prey, 1f, Day * 12);
+            // It will not get any better than this. Only the bravest go when there is hardly any hope.
+            return odds >= 0.35f || c.Personality.Bravery > 0.8f ? Meet(PlanStepKind.Hunt, prey, 1f, Day * 12) : null;
         }
 
         // ---------------- To find a treasure ----------------

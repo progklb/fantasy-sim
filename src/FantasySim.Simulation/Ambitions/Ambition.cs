@@ -103,6 +103,8 @@ namespace FantasySim.Simulation.Ambitions
         public float Progress { get; internal set; }
         /// <summary>True once whoever it is with has agreed, or work on it has begun.</summary>
         public bool HasBegun { get; internal set; }
+        /// <summary>When someone on a hunt last struck the prey.</summary>
+        internal long LastBlow { get; set; } = long.MinValue / 2;
         /// <summary>How many hours a hunter has waited for whoever comes along.</summary>
         internal int Waited { get; set; }
         public PlanStepState State { get; internal set; }

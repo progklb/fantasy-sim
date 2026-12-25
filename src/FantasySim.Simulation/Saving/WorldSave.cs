@@ -116,8 +116,11 @@ namespace FantasySim.Simulation.Saving
         {
             if (System.Version.TryParse(info.GameVersion, out var made) && made > new Version(Version))
                 throw new SaveException($"This world was saved by version {info.GameVersion}, which is newer than this one ({Version}).");
+            var config = GraphReader.Read<SimulationConfig>(from, Settings.Value);
+            // Nobody left out a system on purpose that did not exist yet.
+            if (made != null && made < new Version(0, 21, 0)) config.Systems |= WorldSystems.Ambitions;
             // The systems are built and connected as usual, and then given back what they knew.
-            var sim = new Simulation(GraphReader.Read<SimulationConfig>(from, Settings.Value));
+            var sim = new Simulation(config);
             GraphReader.Fill(from, sim, Settings.Value);
             GrowUpLater(sim);
             sim.Factory.KeepNames(sim.Creatures.All.Concat(sim.Dead));

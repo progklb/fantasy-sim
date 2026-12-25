@@ -157,6 +157,9 @@ public class AmbitionTests
         // Even they leave the children alone.
         var child = sim.Creatures.All.First(o => o.Species.IsSapient && !o.IsAdult(sim.Clock));
         Assert.All(walking, w => Assert.Equal(0f, Disposition.Hostility(sim, w, child)));
+        // The village will never have them back.
+        Assert.True(sim.Ambitions.IsShunnedBy(c, target));
+        Assert.False(sim.Ambitions.IsShunnedBy(child, target));
     }
 
     [Fact]

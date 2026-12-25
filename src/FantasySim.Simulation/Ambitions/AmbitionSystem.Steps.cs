@@ -19,6 +19,8 @@ namespace FantasySim.Simulation.Ambitions
         private const int LongestWait = 48;
         /// <summary>How many people have to die before a necromancer is satisfied.</summary>
         private const int EnoughRevenge = 3;
+        /// <summary>How far away a fight can be heard.</summary>
+        private const int Earshot = 10;
 
         internal Creature? With(PlanStep step) => step.With.IsNone ? null : _sim.Creatures.Get(step.With);
 
@@ -123,11 +125,25 @@ namespace FantasySim.Simulation.Ambitions
             return c.Position;
         }
 
+        /// <summary>True for someone on a hunt who is close enough to see it happen.</summary>
+        internal bool IsNearPrey(Ambition a, Creature c) => a.Step?.Kind == PlanStepKind.Hunt && _sim.Creatures.Get(a.PreyId) is Creature prey && prey.Position.StepsTo(c.Position) <= Earshot;
+
+        /// <summary>True for everyone on a hunt who is there while the fight goes on, and fit enough to take part. Nobody sleeps through that.</summary>
+        internal bool IsFighting(Creature c) => IsOn && c.Species.IsSapient && c.HealthFraction >= 0.5f && HuntOf(c) is Ambition a && a.Step is PlanStep step && Now - step.LastBlow < 4 && IsNearPrey(a, c);
+
         /// <summary>A hunter, or whoever came along, is next to the prey. Returns false when it is over.</summary>
         internal bool Strike(Ambition a, Creature c)
         {
             var prey = _sim.Creatures.Get(a.PreyId);
-            if (prey != null && prey.IsAlive) _sim.Combat.Attack(c, prey);
+            if (prey == null || !prey.IsAlive) return false;
+            if (a.Step is PlanStep step) step.LastBlow = Now;
+            // The others come running.
+            foreach (var friend in a.Supporters.Append(a.HolderId).Select(_sim.Creatures.Get).OfType<Creature>().Where(f => f != c && f.Position.StepsTo(prey.Position) <= Earshot && f.CurrentBehaviour != "Pursue" && f.HealthFraction >= 0.5f))
+            {
+                friend.IsSleeping = false;
+                friend.Brain?.Interrupt();
+            }
+            _sim.Combat.Attack(c, prey);
             return a.State == AmbitionState.Pursued;
         }
 

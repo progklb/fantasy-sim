@@ -15,7 +15,7 @@ namespace FantasySim.Simulation.Behaviours
 
         public PursueBehaviour()
         {
-            Consider("drive", c => AmbitionSystem.IsJourney(_ambition!.Step!.Kind) ? 0.62f : 0.45f + 0.15f * c.Self.Personality.Industry, ResponseCurve.Linear);
+            Consider("drive", c => c.Sim.Ambitions.IsNearPrey(_ambition!, c.Self) ? 0.9f : AmbitionSystem.IsJourney(_ambition!.Step!.Kind) ? 0.62f : 0.45f + 0.15f * c.Self.Personality.Industry, ResponseCurve.Linear);
             // It can wait until after dinner.
             Consider("wellbeing", c => c.Satisfaction(StandardNeeds.Hunger) < 0.35f || c.Satisfaction(StandardNeeds.Thirst) < 0.35f ? 0.4f : 1f, ResponseCurve.Linear);
         }

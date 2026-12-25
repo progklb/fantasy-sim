@@ -1,8 +1,8 @@
 # Fantasy Sim: game design
 
-What the game is, how it is played, and what comes next. The lists of actions, story moments, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
+What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.20.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.21.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -14,6 +14,8 @@ A small fantasy world lives by itself. People are born, fall in love, fight, bui
 
 - **Every story is your own.** Players come away with interesting stories that are unique to how they played.
 - **It is a fantasy adventure.** These people should seem to live in a fantasy role-playing game, with treasures, beasts, quests and villains.
+- **Extraordinary people stand out from ordinary ones.** Most villagers farm, marry and quarrel, which makes the world believable. The stories follow the few who want more: villains, leaders and adventurers.
+- **Anything can happen.** Every world should bring together events that nobody else has seen.
 - **It is told in plain words.** Stories are clear, a little dry and sometimes funny. The rules are in `AGENTS.md`, under "How stories are told".
 
 ## Rules of the design
@@ -26,15 +28,42 @@ A small fantasy world lives by itself. People are born, fall in love, fight, bui
 
 ## How people work
 
-A person has needs, a character, skills, beliefs, and an opinion of everyone they know. Things happen to them in three ways:
+A person has needs, a character, skills, beliefs, and an opinion of everyone they know. Things happen to them in four ways:
 
 | | How it works | Example | List |
 | --- | --- | --- | --- |
 | **Actions** | A person weighs what they could do now, and does the best of it | A hungry, selfish person steals food | Actions |
+| **Ambitions** | A few people want something from life, and work on it for years | A wizard whose brother was killed in a raid learns to raise the dead | Ambitions, Plan steps |
 | **Moments** | A small scene plays out when there is a true cause | A former leader turns people against the new one | Moments |
 | **Group decisions** | A village, leader or band decides together | A village declares war | Groups |
 
-An action can be nudged, by changing what someone needs or feels. A moment can only be made more likely. What people remember, such as debts, vows and secrets, connects the three over the years.
+An action can be nudged, by changing what someone needs or feels. A moment can only be made more likely. What people remember, such as debts, vows and secrets, connects them over the years.
+
+### Ambitions and plans
+
+An **ambition** is what someone wants from life. It triggers a **plan**, which is a row of steps. What comes of it is the person's story.
+
+```mermaid
+flowchart LR
+  A[Nature or past] --> B[Ambition]
+  B --> C[Look at what is in the way]
+  C --> D[Work on one step]
+  D --> C
+  C --> E[Got it, gave up, too late, or died]
+  E --> A
+```
+
+- **There is always a reason:** a parent who once led the village, a daughter killed by a troll, a better wizard they can't stand.
+- **There is more than one way.** A future leader can win people over, practise speeches, order a crown, or draw a knife. Character decides which.
+- **People see what they lack.** A wizard who isn't clever enough studies, looks for a teacher, or pays for a staff that lends them intelligence.
+- **Plans can fail,** and take from a season to eight years. A failure can be the reason for the next ambition.
+- **It stays rare.** At most about one adult in seven has an ambition at the same time.
+
+There are five so far: lead the village, be the greatest wizard alive, raise an army of the dead, kill a beast that kills people, and find a lost treasure.
+
+### Abilities that grow
+
+Everyone is born with six abilities. Training can add up to four points to each, and a treasure made for it can lend up to three more.
 
 ## What the player does
 
@@ -46,7 +75,7 @@ An action can be nudged, by changing what someone needs or feels. A moment can o
 2. Watch and read, to find out who wants what and who resents whom.
 3. Nudge one person: a dream, a stirred temper, bad luck, a treasure in the right hands.
 4. See what the world makes of it.
-5. Go back to a moment and try again with what you learned, or live with the result.
+5. Go back to a moment and try again with what you learned, or live with the result. Going back costs something: probably a **limited number for each goal**, such as three to dethrone a king, or a number that suits the puzzle. Another option is that it costs faith.
 
 What should make that interesting:
 
@@ -80,16 +109,17 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 
 ## What to build next
 
-**Proposed** order:
+**Decided:** the core systems come first, so that several kinds of game can grow out of them. Ambitions and plans were the first step, in 0.21.0.
 
-1. **Plans.** A person wants something, picks a way to get it, and works on it for days. Aspirations are the wishes, and plans are how people act on them.
-2. **Actions that plans can use,** such as spreading a rumour, calling in a debt, blackmail, or winning someone over to a plot.
+**Proposed** order from here:
+
+1. **More steps for plans,** such as spreading a rumour, calling in a debt, blackmail, or hiring someone.
+2. **More ambitions,** such as rescuing people, adventure, revenge on one person, or a great work.
 3. **Nudges,** so that a player can start, help or spoil a plan.
-4. **Kingmaker,** played from start to finish in the terminal version.
+4. **One mode,** played from start to finish in the terminal version.
 
 ## Open questions
 
 - Which mode comes first, and is it one game or several?
-- Does going back in time cost something, or is it free?
+- Does going back in time cost one of a limited number of tries, or faith?
 - Which settings may players change, if any?
-- A village has few adults, and most of them get along. Is that enough for a plot?

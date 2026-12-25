@@ -47,7 +47,7 @@ namespace FantasySim.Simulation.Social
             if (near != null)
             {
                 // An outcast may put up a hut outside the village, but that does not make it their village.
-                if (s.Kind == StructureKind.Hut && _sim.Influence.WontLiveIn(builder, near)) return;
+                if (s.Kind == StructureKind.Hut && (_sim.Influence.WontLiveIn(builder, near) || _sim.Ambitions.IsShunnedBy(builder, near))) return;
                 Attach(near, s);
                 if (s.Kind == StructureKind.Hut && builder.HomeId == s.Id) builder.SettlementId = near.Id;
                 return;
@@ -149,7 +149,7 @@ namespace FantasySim.Simulation.Social
             var vacant = _sim.World.Structures.Nearest(c.Position, 20, s => s.Kind == StructureKind.Hut && s.IsComplete
                 && (s.OwnerId.IsNone || _sim.Creatures.Get(s.OwnerId) == null)
                 && (own != null ? s.SettlementId == own.Id || s.SettlementId == 0 && own.Center.StepsTo(s.Position) <= Radius
-                    : (Get(s.SettlementId) is Settlement village ? _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) && !_sim.Influence.WontLiveIn(c, village) : s.SettlementId == 0)));
+                    : (Get(s.SettlementId) is Settlement village ? _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) && !_sim.Influence.WontLiveIn(c, village) && !_sim.Ambitions.IsShunnedBy(c, village) : s.SettlementId == 0)));
             if (vacant == null) return null;
             vacant.OwnerId = c.Id;
             c.HomeId = vacant.Id;
@@ -195,7 +195,7 @@ namespace FantasySim.Simulation.Social
             foreach (var c in _sim.Creatures.All)
             {
                 if (!c.IsAlive || !c.Species.IsSapient) continue;
-                bool resident = homes.Contains(c.HomeId);
+                bool resident = homes.Contains(c.HomeId) && !_sim.Ambitions.LivesAlone(c);
                 if (resident) c.SettlementId = s.Id;
                 // Those who have a house somewhere else have moved away. Those whose house fell down or is still being built have not.
                 else if (c.SettlementId == s.Id && _sim.World.Structures.Get(c.HomeId) is Structure elsewhere && elsewhere.IsComplete) c.SettlementId = 0;

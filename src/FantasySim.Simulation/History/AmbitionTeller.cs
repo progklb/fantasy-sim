@@ -180,7 +180,7 @@ namespace FantasySim.Simulation.History
                     return isDone ? (Pick("withdraw", $"{who} left {Village(step.Result)}{(with == null ? "" : " and " + with.Name + ", their partner,")} and went to live where nobody comes[, with nothing but their books]."), 2) : ((string, int)?)null;
                 case PlanStepKind.BindDead:
                     if (!isDone || with == null || step.Result != 1 && with.Epithet == null && with.Renown < 8f && !Disposition.IsKin(with, c)) return null;
-                    string was = Disposition.IsKin(with, c) ? $", their own {Kinship.WordFor(with, c)}" : "";
+                    string was = Disposition.IsKin(with, c) ? $", their own {Kinship.WordFor(with, c)}," : "";
                     return (Pick("bind", $"{who} sat at the grave of {other}{was} until morning. Whoever lies there will come when {name} calls.", $"{who} whispered to the grave of {other}{was} all night, and got an answer."), 2);
                 case PlanStepKind.March:
                     if (isDoing) return ($"In the middle of the night, {who} stood outside {place} and called. {Upper(NumberWords.Of(step.Result))} of the dead got up and came.", 3);
@@ -280,7 +280,8 @@ namespace FantasySim.Simulation.History
             if (a.State == AmbitionState.Achieved && prey != null)
             {
                 bool isHunter = prey.KilledBy == c.Id;
-                string by = isHunter ? "" : $"{_sim.FindCreature(prey.KilledBy)?.Name} had come along because {c.Name} had asked them to. ";
+                bool isFriend = a.Supporters.Contains(prey.KilledBy);
+                string by = isHunter ? "" : !isFriend ? $"{c.Name} had been fighting it for hours. " : $"{_sim.FindCreature(prey.KilledBy)?.Name} had come along because {c.Name} had asked them to. ";
                 return a.Cause == AmbitionCause.Bereaved && _sim.FindCreature(a.AboutId) is Creature kin && !Casting.IsNamedIn(death, kin.Name) ? $"{by}{c.Name} had sworn to do it for their {Kinship.WordFor(kin, c)} {kin.Name}, {Long(a)} before."
                     : by != "" ? by.TrimEnd() : $"{c.Name} had promised to do it {Long(a)} before.";
             }

@@ -86,6 +86,10 @@ namespace FantasySim.Simulation.Ambitions
         /// <summary>True if someone has left everyone behind for what they are doing, and will not join another village.</summary>
         internal bool LivesAlone(Creature c) => Of(c) is Ambition a && a.Kind == AmbitionKind.ArmyOfTheDead && a.Tried(PlanStepKind.Withdraw);
 
+        /// <summary>True if a village would never have someone live there again, because they led the dead against it. Whoever lives alone belongs nowhere.</summary>
+        internal bool IsShunnedBy(Creature c, Settlement s)
+            => IsOn && (LivesAlone(c) || _all.Any(a => a.HolderId == c.Id && a.VillageId == s.Id && a.Steps.Any(step => step.Kind == PlanStepKind.March && step.HasBegun)));
+
         /// <summary>True if someone is out to kill the other one, for themselves or for a friend.</summary>
         internal bool IsPreyOf(Creature hunter, Creature other) => IsOn && HuntOf(hunter) is Ambition a && a.PreyId == other.Id;
 
@@ -151,7 +155,7 @@ namespace FantasySim.Simulation.Ambitions
 
             if (leader != null && leader != c && !Disposition.IsKin(c, leader) && !Has(c, AmbitionKind.Lead, AmbitionState.GivenUp))
             {
-                float drive = p.Aggression * 0.6f + p.Bravery * 0.4f + p.Sociability * 0.2f;
+                float drive = p.Aggression * 0.35f + p.Bravery * 0.25f + p.Sociability * 0.1f; // there is somebody like that in every village
                 var led = _leaders.TryGetValue(s.Id, out var l) ? l : new List<EntityId>();
                 var parent = led.Contains(c.MotherId) ? c.MotherId : led.Contains(c.FatherId) ? c.FatherId : EntityId.None;
                 if (led.Contains(c.Id)) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Lost, drive * 2f, leader.Id, s.Id);
@@ -197,7 +201,7 @@ namespace FantasySim.Simulation.Ambitions
             float cold = c.Calling == Calling.Necromancer ? 0.6f : 0.5f;
             if (!CallingInfo.IsCaster(c.Calling) || c.Personality.Altruism > cold || !_sim.Systems.Includes(WorldSystems.Spells)) yield break;
             var killed = _sim.LostKin(c).Where(k => !k.KilledBy.IsNone && Now - k.DeathTick!.Value < 8 * Year).OrderByDescending(k => k.DeathTick).ThenBy(k => k.Id)
-                .Select(k => (Dead: k, Killer: _sim.FindCreature(k.KilledBy))).Where(k => k.Killer != null && k.Killer.Species.IsSapient && k.Killer.SettlementId != 0 && k.Killer.SettlementId != s.Id)
+                .Select(k => (Dead: k, Killer: _sim.Creatures.Get(k.KilledBy))).Where(k => k.Killer != null && k.Killer.IsAlive && k.Killer.Species.IsSapient && k.Killer.SettlementId != 0 && k.Killer.SettlementId != s.Id)
                 .FirstOrDefault(k => _sim.Settlements.Get(k.Killer!.SettlementId) is Settlement v && IsWithinReach(v.Center, s.Center, Reach));
             if (killed.Dead != null) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.Bereaved, 2f, killed.Dead.Id, killed.Killer!.SettlementId);
             else if (_all.Any(a => a.HolderId == c.Id && a.Kind == AmbitionKind.Lead && a.State == AmbitionState.GivenUp && a.VillageId == s.Id)) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.Rejected, 2f, s.LeaderId, s.Id);
@@ -235,7 +239,8 @@ namespace FantasySim.Simulation.Ambitions
             foreach (var a in _all.Where(a => a.State == AmbitionState.Pursued && a.PreyId == dead.Id).ToList())
                 if (_sim.Creatures.Get(a.HolderId) is Creature hunter && hunter.IsAlive)
                 {
-                    if (e.Killer != null && HuntOf(e.Killer) == a) Achieve(a, hunter);
+                    // Whoever strikes the last blow, a prey that they were fighting is theirs.
+                    if (e.Killer != null && HuntOf(e.Killer) == a || a.Step is PlanStep hunt && Now - hunt.LastBlow < Day) Achieve(a, hunter);
                     else End(a, hunter, AmbitionState.Overtaken);
                 }
 

@@ -4,7 +4,9 @@ using System.Linq;
 using FantasySim.Beliefs;
 using FantasySim.Core;
 using FantasySim.Legends;
+using FantasySim.Magic;
 using FantasySim.Simulation.Ambitions;
+using FantasySim.Simulation.Arcana;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
 using FantasySim.Simulation.Social;
@@ -386,13 +388,15 @@ namespace FantasySim.Simulation.History
 
         private void OnPlanStep(PlanStepEvent e)
         {
+            // Whoever has bound the dead to come when they call has raised them before, as far as anyone is concerned.
+            if (e.Step.Kind == PlanStepKind.BindDead && e.Step.State == PlanStepState.Done) IsFirstSpell(e.Person, SpellCatalog.RaiseDead);
             if (!(_ambitions.Step(e.Person, e.Ambition, e.Step, e.Other) is var (text, importance))) return;
             var a = e.Ambition;
             string? village = _sim.Settlements.Find(a.VillageId)?.Name;
             // A village that has made its choice has a new leader already.
             var choice = e.Step.Kind == PlanStepKind.Challenge ? JustTold(e.Tick, x => x.Topic == "LeaderChanged" && x.Place == village) : null;
             var death = e.Step.Kind == PlanStepKind.Duel && e.Other?.IsAlive == false ? JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.Involves(e.Other.Id)) : null;
-            if (choice != null) Retell(choice, $"{text} {choice.Text}", 3);
+            if (choice != null) Retell(choice, $"{text} {choice.Text.Replace($"The people of {village} chose {e.Person.Label} as", $"They chose {e.Person.Name} as").Replace($"{e.Person.Label} leads {village} again", $"{e.Person.Name} leads them again")}", 3);
             else if (death != null) Retell(death, $"{death.Text} {text}", 3, "PlanStep");
             else Tell(e, text, importance, e.Person.Position, e.Person, e.Other);
         }
@@ -601,9 +605,14 @@ namespace FantasySim.Simulation.History
         private void OnSpell(SpellCastEvent e)
         {
             if (e.Outcome != Magic.CastOutcome.Success) return;
-            if (!_firstSpells.TryGetValue(e.Caster.Id, out var set)) { set = new HashSet<string>(); _firstSpells[e.Caster.Id] = set; }
-            if (!set.Add(e.Spell.Id)) return;
-            Tell(e, $"{e.Caster.Label} cast {e.Spell.Name} for the first time.", 1, e.Location, e.Caster);
+            if (IsFirstSpell(e.Caster, e.Spell)) Tell(e, $"{e.Caster.Label} cast {e.Spell.Name} for the first time.", 1, e.Location, e.Caster);
+        }
+
+        /// <summary>True only once for every spell that someone knows.</summary>
+        private bool IsFirstSpell(Creature caster, SpellDefinition spell)
+        {
+            if (!_firstSpells.TryGetValue(caster.Id, out var set)) _firstSpells[caster.Id] = set = new HashSet<string>();
+            return set.Add(spell.Id);
         }
 
         private string InPlace(Creature c)

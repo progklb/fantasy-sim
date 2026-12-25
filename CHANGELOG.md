@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.21.0 (2026-12-25)
+
+A few people in every village now want something from life, and make a plan to get it. This is a new system, so worlds go another way
+than in 0.20.0. With `--without ambitions` they are exactly the same.
+
+- **Five ambitions:** to lead the village, to be the greatest wizard alive, to raise an army of the dead, to kill the beast that kills
+  people, and to find a lost treasure. Each has a cause, such as a parent who once led the village, a brother killed in a raid, or a
+  better wizard whom somebody can't stand.
+- **Plans take seasons or years.** After every step people look at what is still in the way, and choose the next one: train, find a
+  teacher, order a treasure, win people over, ask friends to come along, fight a duel, or learn what nobody should know. A plan can fail,
+  and what somebody wants next often grows from that.
+- **People can improve themselves.** Training can add up to four points to each of the six abilities. It is slow, and it gets slower.
+- **Treasures made to order.** A good maker can make a staff, crown or weapon that lends its bearer up to three points of an ability.
+  Whoever wants it works for them until it is paid for. Some makers can't part with a masterpiece.
+- **Forgotten treasures.** Four treasures from before the first year lie hidden in every new world. Only those who ask the right people
+  find them.
+- **The dead can march.** A necromancer who has bound enough graves leads the dead against a village at night. They rise as who they
+  were, with some of the strength they had.
+- **Hunting parties.** Whoever goes after a troll can take up to three friends along, and they fight together.
+- **Told in the chronicle and in people's lives:** what somebody wants and why, the steps that matter, and what came of it.
+- **For developers:** `sim.Ambitions` and the namespace `Ambitions`. Its events are `AmbitionFormedEvent`, `PlanStepEvent` and
+  `AmbitionEndedEvent`, and the telling is separate, in `AmbitionTeller`. The settings file has a part for it, with seven knobs.
+- **Older saves** still load. People there start to want things from then on, but no forgotten treasures are added.
+
 ## 0.20.0 (2026-12-25)
 
 Every system can be switched off, and the numbers most worth changing are in one settings file. With the default settings, the same seeds

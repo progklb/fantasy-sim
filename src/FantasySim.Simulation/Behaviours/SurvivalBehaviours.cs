@@ -415,7 +415,7 @@ namespace FantasySim.Simulation.Behaviours
         private const int WideAwake = 6;
 
         protected override bool IsAvailable(CreatureContext c)
-            => (c.Now - c.Self.LastAttackedTick >= WideAwake || c.Self.SleepsThroughUntil >= c.Now) && c.Self.Needs.Has(StandardNeeds.Rest) && (c.Satisfaction(StandardNeeds.Rest) < 0.7f || TimeBonus(c) > 0.25f);
+            => (c.Now - c.Self.LastAttackedTick >= WideAwake || c.Self.SleepsThroughUntil >= c.Now) && !c.Sim.Ambitions.IsFighting(c.Self) && c.Self.Needs.Has(StandardNeeds.Rest) && (c.Satisfaction(StandardNeeds.Rest) < 0.7f || TimeBonus(c) > 0.25f);
 
         protected override void Begin(CreatureContext c)
         {

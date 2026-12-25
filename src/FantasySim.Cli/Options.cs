@@ -75,8 +75,8 @@ Usage: fantasysim [options]
   --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
   --village NAME   Tell who resents whom in one village at the end, and why; a part of the name will do, or all
   --without LIST   Leave systems out of a new world (with commas between them): culture, religion, diplomacy, war, trade, bandits,
-                   artifacts, enchantments, spells, tales, evolution, plagues, migration, familystories, warstories, villagestories,
-                   stories for the last three, or all
+                   artifacts, enchantments, spells, tales, evolution, plagues, migration, ambitions, familystories, warstories,
+                   villagestories, stories for the last three, or all
   --write-settings FILE  Write every switch and knob to FILE, with what it does, and stop
   --settings FILE  Use the switches and knobs in FILE. A loaded world takes the knobs, but keeps its own systems
   --width N        Map width (default 96)

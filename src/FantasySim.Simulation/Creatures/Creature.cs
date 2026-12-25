@@ -63,7 +63,7 @@ namespace FantasySim.Simulation.Creatures
         public AbilityScores Abilities => Treasure?.Lends is Ability lent ? OwnAbilities.With(lent, OwnAbilities[lent] + Treasure.Lending) : OwnAbilities;
         /// <summary>The same without its treasure.</summary>
         public AbilityScores OwnAbilities { get; private set; }
-        private readonly int[] _learned = new int[AbilityScores.Count];
+        private int[]? _learned; // null for someone who has never trained, and in saves from before 0.21.0
         public Personality Personality { get; }
         public Calling Calling { get; internal set; }
         public int Level { get; private set; } = 1;
@@ -299,13 +299,13 @@ namespace FantasySim.Simulation.Creatures
         public static int LevelForExperience(float xp) => Math.Min(20, 1 + (int)Math.Sqrt(Math.Max(0f, xp) / 40f));
 
         /// <summary>How many points of an ability it owes to training.</summary>
-        public int Learned(Ability ability) => _learned[(int)ability];
+        public int Learned(Ability ability) => _learned?[(int)ability] ?? 0;
 
         /// <summary>One point more, through training.</summary>
         internal void Improve(Ability ability)
         {
             int before = OwnAbilities.Modifier(ability);
-            _learned[(int)ability]++;
+            (_learned ??= new int[AbilityScores.Count])[(int)ability]++;
             OwnAbilities = OwnAbilities.With(ability, OwnAbilities[ability] + 1);
             if (OwnAbilities.Modifier(ability) == before) return;
             if (ability == Ability.Constitution) RecalculateHitPoints();
@@ -315,7 +315,8 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>It was born anew, in a way, with other scores. It keeps what it has learnt.</summary>
         internal void ResetAbilities(AbilityScores born)
         {
-            for (int i = 0; i < _learned.Length; i++) if (_learned[i] > 0) born = born.With((Ability)i, born[(Ability)i] + _learned[i]);
+            for (int i = 0; i < AbilityScores.Count; i++)
+                if (Learned((Ability)i) is int learned && learned > 0) born = born.With((Ability)i, born[(Ability)i] + learned);
             OwnAbilities = born;
         }
 
