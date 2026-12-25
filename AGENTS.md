@@ -12,10 +12,11 @@ extend it: read it first.
    in `WorldSave`.
 3. **Each library knows nothing about the ones above it,** and none of them knows a front end. Front ends read the snapshots and send
    divine commands.
-4. **Libraries stay on .NET Standard 2.1 and C# 9,** so that they work in Unity and Godot.
-5. **Everything the player reads follows [How stories are told](#how-stories-are-told).** It has a true cause, names people, and changes
+4. **Systems are separate, and each can be switched off.** The world has to run without any one of them. See [Systems](#systems).
+5. **Libraries stay on .NET Standard 2.1 and C# 9,** so that they work in Unity and Godot.
+6. **Everything the player reads follows [How stories are told](#how-stories-are-told).** It has a true cause, names people, and changes
    something.
-6. **`dotnet test` passes before every commit.** Never weaken a test to get there.
+7. **`dotnet test` passes before every commit.** Never weaken a test to get there.
 
 ## Where code goes
 
@@ -74,9 +75,19 @@ explain. Tests don't find those.
 
 ## Systems
 
-Everything that takes turns in the world derives from `WorldSystem` and can be switched off, except for the basics such as villages and
-population. The README has the steps for a new one, under "Extending". A number belongs in `WorldTuning` only if someone would want to
-turn it while designing the game. The others stay next to the code that uses them.
+A system is a part of the world that takes turns, such as war, trade or tales. It derives from `WorldSystem` and has its own switch in
+`WorldSystems`. Only the basics, such as villages and population, are always on. Spells, plagues and migration are small enough to be just a switch, inside
+the code they belong to. The README has the steps for a new system, under "Extending".
+
+- **One system, one job.** Something new that a game mode might want to leave out is a system of its own, not an addition to another one.
+- **Systems hear about each other through events.** Publish what happened, and let whoever cares listen. Call another system directly only
+  when you need an answer at once.
+- **A system that is off leaves no trace.** It publishes nothing and changes nothing, and whatever others call on it gives a harmless
+  answer. Where you can, put the check inside that system and not with everyone who calls it.
+- **Say what it needs.** If it can't work without another system, add that to `ThatCanWork`.
+- **Test it.** `WorldSystemsTests` runs a world without each system, and fails if a new one is missing there.
+- **Knobs:** a number belongs in `WorldTuning` only if someone would want to turn it while designing the game. The others stay next to the
+  code that uses them.
 
 ## Commits
 
