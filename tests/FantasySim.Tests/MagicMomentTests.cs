@@ -3,6 +3,7 @@ using FantasySim.Legends;
 using FantasySim.Simulation;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Social;
 using Xunit;
 using Xunit.Abstractions;
 using Sim = FantasySim.Simulation.Simulation;
@@ -84,6 +85,19 @@ public class MagicMomentTests
         var stolen = _sim.Creatures.Get(a.BelovedId)!;
         Assert.Equal(c.Id, stolen.PartnerId);
         Assert.Contains(People, o => o.Relationships.Opinion(c.Id) <= -100f); // whoever was left behind
+    }
+
+    [Fact]
+    public void Love_NeverTakesAChildSomeoneBroughtUp()
+    {
+        var (a, c) = Happen(Enchantment.Love, "stolen heart", where: c => c.PartnerId.IsNone && c.Personality.Altruism <= 0.5f);
+        var stolen = _sim.Creatures.Get(a.BelovedId)!;
+        Kinship.Part(stolen, c);
+        a.BelovedId = default;
+        foreach (var o in People.Where(o => o != c).ToList()) Kinship.Adopt(c, o, 60f);
+        Assert.False(_sim.Enchantments.Force(a, c, "stolen heart"));
+        _sim.Reproduction.BondIfFree(c, stolen);
+        Assert.True(c.PartnerId.IsNone);
     }
 
     [Fact]

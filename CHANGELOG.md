@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.1 (2026-12-25)
+
+- **No two newcomers share a full name.** Founders and migrants could be called the same as somebody else who was alive, and once two of
+  them even married. Now the later one gets another first name. Nothing else in a world changes.
+- **Whoever took in an orphan stays their parent.** The magic of a treasure could make the two of them fall in love once the child had
+  grown up. It can't any more, and nothing else can.
+- **Less noise from necromancers.** Raising the skeleton of an animal is a minor line now. Raising the bones of a person is still news.
+
 ## 0.21.0 (2026-12-25)
 
 A few people in every village now want something from life, and make a plan to get it. This is a new system, so worlds go another way

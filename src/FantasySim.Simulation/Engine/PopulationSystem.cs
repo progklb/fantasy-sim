@@ -107,8 +107,19 @@ namespace FantasySim.Simulation.Engine
                     }
                 }
                 if (_sim.Culture.IsOn) FoundingCustoms.Teach(clan, rng);
-                foreach (var c in clan) _sim.Spawn(c);
+                foreach (var c in clan) { KeepApart(c); _sim.Spawn(c); }
             }
+        }
+
+        /// <summary>
+        /// Gives a newcomer another first name if someone goes by the same full name already. The names come from random numbers of their
+        /// own, so that nothing but the name changes in a world.
+        /// </summary>
+        private void KeepApart(Creature c)
+        {
+            if (!c.Species.IsSapient) return;
+            var names = new Rng(unchecked(_sim.Config.Seed ^ (int)c.Id.Value * 486187739));
+            for (int tries = 0; tries < 20 && _sim.HasNamesake(c); tries++) c.Name = WorldNames.FirstName(c.Species.Root.Id, c.Sex, names);
         }
 
         /// <summary>Makes a founder old enough to be the parent of this child, with as many years left to live as before.</summary>
@@ -224,6 +235,7 @@ namespace FantasySim.Simulation.Engine
                 if (s.Social == SocialStyle.Pack && first != null) c.LeaderId = first.Id;
                 first ??= c;
                 band.Add(c);
+                KeepApart(c);
                 _sim.Spawn(c);
                 if (i == 0) _sim.Events.Publish(new CreatureArrivedEvent(_sim.Clock.Tick, c, $"a band of {NumberWords.Of(group)} {s.Plural.ToLowerInvariant()} migrated into the land"));
             }

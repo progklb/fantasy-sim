@@ -91,6 +91,7 @@ namespace FantasySim.Simulation.Social
         internal void BondIfFree(Creature a, Creature b)
         {
             if (!a.PartnerId.IsNone || !b.PartnerId.IsNone || _sim.Ambitions.LivesAlone(a) || _sim.Ambitions.LivesAlone(b)) return;
+            if (Disposition.IsCloseBlood(a, b)) return;
             if (a.Relationships.Opinion(b.Id) < 20f || b.Relationships.Opinion(a.Id) < 20f) return;
             a.PartnerId = b.Id;
             b.PartnerId = a.Id;

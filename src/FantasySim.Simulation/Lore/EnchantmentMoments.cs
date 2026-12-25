@@ -189,7 +189,7 @@ namespace FantasySim.Simulation.Lore
         private void StealAHeart(Moments m, Artifact a, Creature c)
         {
             if (!c.PartnerId.IsNone || c.Personality.Altruism > 0.5f || c.Sex == Sex.None) return;
-            var stolen = Neighbours(c, 12).Where(o => o.IsAdult(_sim.Clock) && !o.PartnerId.IsNone && o.Sex != c.Sex && !Disposition.IsKin(o, c) && _sim.Species.CanInterbreed(o.Species, c.Species))
+            var stolen = Neighbours(c, 12).Where(o => o.IsAdult(_sim.Clock) && !o.PartnerId.IsNone && o.Sex != c.Sex && !Disposition.IsCloseBlood(o, c) && _sim.Species.CanInterbreed(o.Species, c.Species))
                 .OrderByDescending(o => o.Personality.Compatibility(c.Personality)).ThenBy(o => o.Id).FirstOrDefault();
             var left = stolen == null ? null : _sim.Creatures.Get(stolen.PartnerId);
             if (stolen == null || left == null || !left.IsAlive || Disposition.IsKin(left, c)) return;

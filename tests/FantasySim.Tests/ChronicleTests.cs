@@ -110,6 +110,16 @@ public class ChronicleTests
         Assert.All(born, b => Assert.DoesNotContain(_sim.Creatures.All, o => o != b && o.IsAlive && o.BirthTick < b.BirthTick && o.FullName == b.FullName));
     }
 
+    [Fact]
+    public void NoTwoFounders_HaveTheSameFullName()
+    {
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var people = Sim.Create(SimulationConfig.Default(seed)).Creatures.All.Where(c => c.Species.IsSapient).Select(c => c.FullName).ToList();
+            Assert.Equal(people.Count, people.Distinct().Count());
+        }
+    }
+
     [Theory]
     [InlineData("wolf")]
     [InlineData("bear")]

@@ -176,6 +176,9 @@ namespace FantasySim.Simulation
 
         public IEnumerable<Creature> Dead => _graveyard.Values;
 
+        /// <summary>True if someone else alive goes by the same full name, so that nobody could tell the two apart in a story.</summary>
+        internal bool HasNamesake(Creature c) => Creatures.All.Concat(_pendingAdd).Any(o => o != c && o.IsAlive && o.Name == c.Name && o.FamilyName == c.FamilyName);
+
         /// <summary>Queues a command (e.g. a divine intervention) to run at the start of the next step. Thread-safe enqueue.</summary>
         public void Enqueue(IDivineCommand command)
         {
