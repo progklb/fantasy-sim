@@ -54,6 +54,16 @@ try
         else foreach (var line in LifeText.Wrapped(sim.Lives.Of(found[0].Id)!, 100)) Console.WriteLine(line);
         if (found.Count > 1) Console.WriteLine($"\nThere were others: {string.Join(", ", found.Skip(1).Take(8).Select(c => c.FullName))}{(found.Count > 9 ? $" and {found.Count - 9} more" : "")}.");
     }
+    if (options.VillagePage != null)
+    {
+        var found = sim.Settlements.All.Where(s => options.VillagePage == "all" || s.Name.StartsWith(options.VillagePage, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (found.Count == 0) Console.WriteLine($"\nThere is no village called {options.VillagePage}.");
+        foreach (var s in found)
+        {
+            Console.WriteLine();
+            foreach (var line in VillageText.Wrapped(sim.Grudges.Of(s.Id)!, sim.Clock, 100)) Console.WriteLine(line);
+        }
+    }
     return 0;
 }
 catch (SaveException e) { Console.Error.WriteLine(e.Message); return 1; }

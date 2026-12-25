@@ -222,8 +222,8 @@ namespace FantasySim.Simulation.Social
             if (ca != null && cb != null && ca.Stance != cb.Stance)
             {
                 // Worshippers and rebels rarely part as friends.
-                a.Relationships.Adjust(b.Id, -5f, _sim.Clock.Tick);
-                b.Relationships.Adjust(a.Id, -5f, _sim.Clock.Tick);
+                a.Relationships.Adjust(b.Id, -5f, _sim.Clock.Tick, hurt: Hurt.Belief);
+                b.Relationships.Adjust(a.Id, -5f, _sim.Clock.Tick, hurt: Hurt.Belief);
             }
             else if (ca != null && cb == null) TryConvert(b, ca, 0.2f);
             else if (cb != null && ca == null) TryConvert(a, cb, 0.2f);

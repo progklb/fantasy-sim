@@ -67,7 +67,7 @@ namespace FantasySim.Cli
             return $"Year {parts[0].Substring(1)}, {parts[1].ToLowerInvariant()}{(e.Age is int age ? age == 0 ? ", not yet one" : $", aged {age}" : "")}";
         }
 
-        private static IEnumerable<string> Wrap(string text, int width, string indent)
+        internal static IEnumerable<string> Wrap(string text, int width, string indent)
         {
             string line = indent;
             foreach (var word in text.Split(' '))

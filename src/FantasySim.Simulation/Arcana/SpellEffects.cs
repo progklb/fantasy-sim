@@ -126,7 +126,7 @@ namespace FantasySim.Simulation.Arcana
             // Witnesses are horrified.
             _sim.Creatures.Near(caster.Position, 6, _scratch, caster);
             foreach (var w in _scratch)
-                if (w.Species.IsSapient) w.Relationships.Adjust(caster.Id, corpse.WasSapient ? -40f : -15f, _sim.Clock.Tick);
+                if (w.Species.IsSapient) w.Relationships.Adjust(caster.Id, corpse.WasSapient ? -40f : -15f, _sim.Clock.Tick, hurt: Hurt.Necromancy);
             _sim.Events.Publish(new NewsEvent(_sim.Clock.Tick, $"{caster.Label} raised {thrall.Label} from the dead.", 2, caster.Position));
         }
     }

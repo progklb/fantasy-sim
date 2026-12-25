@@ -16,7 +16,7 @@ dotnet test
 ```
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
-`n` find someone by name, `h` read the whole life of whoever you follow, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
+`n` find someone by name, `h` read the whole life of whoever you follow, `i` see who leads their village and who resents whom, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
 loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
 `v` save, `z` go back to the last save, `?` help, `q` quit.
@@ -149,6 +149,10 @@ dragon sleeps in the mountains until it is hungry.
 **Lives.** Every line of the chronicle knows who had a part in it. The `Biographer` turns that into the story of one person, from
 childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `sim.Lives.Find("Celndil")` to look for someone.
 
+**Grudges.** Everyone remembers the worst that somebody has done to them (`Relationship.Worst`). The `GrudgeReader` puts that together with
+the loose ends and the chronicle, and says who resents whom in a village, why, who would lead it next, and what somebody there does not
+know yet: `sim.Grudges.Of(villageId)`.
+
 **History.** The `Chronicle` records notable events in plain English (births of gifted children, feats that
 earn epithets like "the Wolfslayer", village foundings and abandonments, extinctions, divine acts). The
 `Census` keeps yearly population, births and causes of death. The `FightRecorder` works out what fights between people, and with beasts, were about,
@@ -190,28 +194,9 @@ Treasures are things in the world, so the core does use `Artifacts`.
 
 ## How stories are told
 
-Players should come away with stories that nobody else has. The magical artifacts and the tales set the tone for everything else, in
-the simulation and in any front end. When you add something that ends up in the chronicle:
-
-1. **Start from something true.** A moment needs a cause that is really there: this rival, that dead child, the killer who still lives
-   next door. **Anything a player could act on must be so in the simulation:** if a line says that someone resents the leader, stayed away
-   from the feast or was fed by a neighbour, then their opinion, the list of guests and the larder say so too. Only harmless colour may
-   be made up.
-2. **Name people and say what they are to each other.** "Took it from Disin, their partner" is a story. "An artifact was stolen" is a log.
-3. **Leave something changed.** Someone moves out, forgives, takes revenge or loses the village's trust, so that the next story can
-   grow from this one.
-4. **Pay things off later.** Remember who was blamed, taught or robbed, and come back to them, even if it takes years.
-5. **Let character decide.** The kind and the selfish should not do the same thing with the same ring.
-6. **Say it plainly.** Tell what people saw and did, so that someone who reads only this line understands it. No riddles, no winks
-   at the reader, and no moral at the end.
-7. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one.
-8. **Not every line needs a flourish.** Put an extra detail [in brackets], with its punctuation in front: `was home by supper[. The
-   village has not forgiven them]`. About one telling in three includes it.
-9. **One event, one line.** When several systems have something to say about the same event, the chronicle adds it to the line that is
-   already there. See "One event, one line" in `Chronicle.cs`.
-
-`EnchantmentMoments.cs` and the `Family*.cs`, `War*.cs` and `Village*.cs` files next to it are the examples to copy. A new kind of story starts from
-`StoryTeller`, which picks the moments and keeps them rare. Use `LooseEnds` for what should come back later.
+Players should come away with stories that nobody else has. Everything the player reads has a true cause in the simulation, names people
+and says what they are to each other, and leaves something changed that can come back years later. The full rules, with examples, are in
+[AGENTS.md](AGENTS.md#how-stories-are-told).
 
 ## Using it from code (and Unity)
 

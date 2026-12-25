@@ -104,7 +104,7 @@ namespace FantasySim.Simulation.Combat
             }
             defender.Brain?.Interrupt();
             defender.Needs.TryGet(StandardNeeds.Safety)?.Set(0.1f);
-            if (defender.Species.IsSapient) defender.Relationships.Adjust(attacker.Id, -15f, now);
+            if (defender.Species.IsSapient) defender.Relationships.Adjust(attacker.Id, -15f, now, hurt: Hurt.Blow);
             defender.Memory.Remember(MemoryKind.Danger, attacker.Position, now);
         }
 
@@ -132,8 +132,8 @@ namespace FantasySim.Simulation.Combat
                 foreach (var o in _scratch)
                 {
                     if (!o.Species.IsSapient || o == killer) continue;
-                    if (Disposition.IsKin(o, victim)) o.Relationships.Adjust(killer.Id, -60f, now);
-                    else if (o.Relationships.Opinion(victim.Id) > 30f) o.Relationships.Adjust(killer.Id, -30f, now);
+                    if (Disposition.IsKin(o, victim)) o.Relationships.Adjust(killer.Id, -60f, now, hurt: Hurt.Killing, about: victim.Id);
+                    else if (o.Relationships.Opinion(victim.Id) > 30f) o.Relationships.Adjust(killer.Id, -30f, now, hurt: Hurt.Killing, about: victim.Id);
                 }
             }
 

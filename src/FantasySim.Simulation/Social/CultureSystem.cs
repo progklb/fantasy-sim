@@ -77,7 +77,7 @@ namespace FantasySim.Simulation.Social
             foreach (var w in _sim.Creatures.Near(eater.Position, 5, eater))
             {
                 if (!w.Species.IsSapient || w.IsSleeping || !w.Customs.Observes(taboo) || w.Relationships.Get(eater.Id)?.Opinion < -60f) continue;
-                w.Relationships.Adjust(eater.Id, Disposition.IsKin(w, eater) ? -4f : -10f, _sim.Clock.Tick);
+                w.Relationships.Adjust(eater.Id, Disposition.IsKin(w, eater) ? -4f : -10f, _sim.Clock.Tick, hurt: Hurt.Taboo);
                 seen = true;
             }
             if (seen && _sim.Clock.Tick - village.LastTabooScandal > _sim.Clock.TicksPerYear)

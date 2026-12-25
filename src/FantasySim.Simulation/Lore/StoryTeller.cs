@@ -114,7 +114,12 @@ namespace FantasySim.Simulation.Lore
             b.Relationships.Adjust(a.Id, warmth, Now);
         }
 
-        private protected static void Set(Creature a, Creature b, float opinion) => a.Relationships.GetOrCreate(b.Id).Opinion = opinion;
+        private protected void Set(Creature a, Creature b, float opinion)
+        {
+            var bond = a.Relationships.GetOrCreate(b.Id);
+            if (opinion < bond.Opinion) bond.Remember(Hurt.Story, opinion - bond.Opinion, Now, EntityId.None);
+            bond.Opinion = opinion;
+        }
 
         // ---------------- Finding things out ----------------
 

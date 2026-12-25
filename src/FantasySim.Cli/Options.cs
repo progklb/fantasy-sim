@@ -15,6 +15,7 @@ namespace FantasySim.Cli
         public string? ChronicleFile { get; private set; }
         /// <summary>Whose life to tell at the end.</summary>
         public string? LifeOf { get; private set; }
+        public string? VillagePage { get; private set; }
         public string? LivesFile { get; private set; }
         public string? SaveName { get; private set; }
         public string? LoadName { get; private set; }
@@ -39,6 +40,7 @@ namespace FantasySim.Cli
                     case "--height": o.Height = int.Parse(Next()); break;
                     case "--chronicle": o.ChronicleFile = Next(); break;
                     case "--life": o.LifeOf = Next(); break;
+                    case "--village": o.VillagePage = Next(); break;
                     case "--lives": o.LivesFile = Next(); break;
                     case "--without": o.Stories &= ~Enum.Parse<StorySystems>(Next(), ignoreCase: true); break;
                     case "--save": o.SaveName = Next(); break;
@@ -61,6 +63,7 @@ Usage: fantasysim [options]
   --chronicle FILE Write the full chronicle to FILE at the end
   --life NAME      Tell the whole life of one person at the end; a part of the name will do
   --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
+  --village NAME   Tell who resents whom in one village at the end, and why; a part of the name will do, or all
   --without LIST   Leave out stories in a new world: families, wars, villages (with commas between them) or all
   --width N        Map width (default 96)
   --height N       Map height (default 48)
@@ -77,6 +80,7 @@ Live mode keys:
   a answer the loudest prayer l lore: ages, treasures and tales
   h history: the whole life of the one you follow (arrow keys scroll)
   n find someone by name, alive or dead
+  i inside a village: who leads it, and who resents whom (arrow keys scroll, left and right for the next village)
   v save the world            z go back to the last save
   t trade: prices, caravans, roads and robbers
   e evolution: the family tree of peoples and beasts";

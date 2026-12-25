@@ -165,7 +165,7 @@ namespace FantasySim.Simulation.Behaviours
             _shrine.Damage(20f + 5f * Math.Max(0, self.Abilities.Modifier(Ability.Strength)));
             foreach (var w in c.Senses.Nearby)
                 if (w.Species.IsSapient && !w.IsSleeping && w.Belief.Worship > 0.15f && w.Position.StepsTo(self.Position) <= 5)
-                    w.Relationships.Adjust(self.Id, -20f, c.Now);
+                    w.Relationships.Adjust(self.Id, -20f, c.Now, hurt: Hurt.Shrine);
             if (!_shrine.IsRuined) return ActionStatus.Running;
 
             var village = c.Sim.Settlements.Get(self.SettlementId);

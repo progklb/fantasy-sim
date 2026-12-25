@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0 (2026-12-25)
+
+A page for every village that says who resents whom, and why. The same seeds give exactly the same worlds as 0.18.0. Older saves still
+load, but grudges from before have a reason only if it is still on somebody's mind.
+
+- **Press `i`** for the village of whoever you follow, or else the largest. Left and right go to the next village. Without the live view,
+  `--village NAME` prints the page at the end, and `--village all` prints all of them.
+- **Who leads, and for how long:** what the leader is followed for, who is next in line, how many points they are behind, and how many
+  people are for or against the leader.
+- **Who resents whom,** with the reason: inside the village, against people elsewhere, and people elsewhere against them. Whoever has
+  something against the leader comes first.
+- **Secrets:** what somebody there does not know yet, and would not like.
+- **For developers:** `sim.Grudges.Of(villageId)` has all of it. Everyone now remembers the worst that somebody has done to them
+  (`Relationship.Worst`), which explains an opinion and never changes it.
+- **For writers:** the rules for telling stories are now in `AGENTS.md`, with what has been learned since they were written.
+
 ## 0.18.0 (2026-12-24)
 
 People leave their village over each other, not only because it is full, and villages send people away. The same seeds give different

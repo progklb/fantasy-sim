@@ -363,7 +363,7 @@ namespace FantasySim.Simulation.Behaviours
                 bool spotted = !Checks.Opposed(c.Rng, self.Skills.Bonus(Skill.Stealth, self.Abilities),
                     w.Abilities.Modifier(Ability.Wisdom) + w.ProficiencyBonus);
                 if (!spotted) continue;
-                w.Relationships.Adjust(self.Id, w.Id == _target.OwnerId ? -45f : -20f, c.Now);
+                w.Relationships.Adjust(self.Id, w.Id == _target.OwnerId ? -45f : -20f, c.Now, hurt: Hurt.Theft);
                 if (w.IsInfant(c.Sim.Clock)) continue; // too young to tell anyone
                 if (w.Id == _target.OwnerId) witnesses.Insert(0, w); else witnesses.Add(w);
             }

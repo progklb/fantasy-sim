@@ -6,7 +6,7 @@ using FantasySim.Simulation;
 
 // Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
-//   page    none, lore, trade, kinds or life: the side page to open
+//   page    none, lore, trade, kinds, life or village: the side page to open
 //   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines
 // For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -19,7 +19,7 @@ var runner = constructor.Invoke(constructor.GetParameters().Select((_, k) => k =
 sim.Run(11 * 672 + 7 * 24 + 3 * 24 + 6);
 
 void Set(string field, object value) => runnerType.GetField(field, Hidden)!.SetValue(runner, value);
-var pages = new[] { "_lore", "_trade", "_kinds", "_life" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
+var pages = new[] { "_lore", "_trade", "_kinds", "_life", "_village" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
 
 for (int i = 0; i < args.Length; i += 3)
 {
@@ -31,6 +31,8 @@ for (int i = 0; i < args.Length; i += 3)
     var followed = person == "" ? null : sim.Lives.Find(person).FirstOrDefault();
     if (person != "" && followed == null) Console.Error.WriteLine($"{person} never lived in this world");
     if (followed != null) { Set("_followed", followed.Id.Value); Set("_status", $"Following {followed.FullName}."); }
+
+    if (page == "village") runnerType.GetMethod("HasVillage", Hidden)!.Invoke(runner, null);
 
     var screen = Console.Out;
     using (var file = new StreamWriter(args[i]))

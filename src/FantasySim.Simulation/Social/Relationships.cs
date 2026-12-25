@@ -7,6 +7,25 @@ namespace FantasySim.Simulation.Social
 {
     public enum Bond { Acquaintance, Kin, Partner, Rival }
 
+    /// <summary>What someone has done to make another think badly of them.</summary>
+    public enum Hurt
+    {
+        None,
+        /// <summary>Something the chronicle tells about, in the hour of <see cref="Relationship.HurtTick"/>.</summary>
+        Story,
+        Blow,
+        /// <summary>They killed <see cref="Relationship.HurtAbout"/>.</summary>
+        Killing,
+        Theft,
+        Quarrel,
+        Belief,
+        Shrine,
+        /// <summary>They ate what nobody eats there.</summary>
+        Taboo,
+        /// <summary>They raised the dead.</summary>
+        Necromancy,
+    }
+
     public sealed class Relationship
     {
         public EntityId Other { get; }
@@ -17,10 +36,23 @@ namespace FantasySim.Simulation.Social
         public Bond Bond { get; set; }
         public long LastInteraction { get; set; }
 
+        /// <summary>The worst that the other has done, for as long as there are hard feelings about it. This only explains the opinion and never changes it.</summary>
+        public Hurt Worst { get; private set; }
+        public long HurtTick { get; private set; }
+        /// <summary>Whom it was about, if it was about a third person.</summary>
+        public EntityId HurtAbout { get; private set; }
+        private float _hurtBy;
+
         public Relationship(EntityId other) { Other = other; }
 
         public bool IsFriend => Opinion >= 30f;
         public bool IsEnemy => Opinion <= -40f;
+
+        internal void Remember(Hurt hurt, float delta, long tick, EntityId about)
+        {
+            if (Opinion < 0f && delta > _hurtBy) return; // there is something worse
+            Worst = hurt; _hurtBy = delta; HurtTick = tick; HurtAbout = about;
+        }
     }
 
     /// <summary>A creature's opinions of the others it has met.</summary>
@@ -45,9 +77,11 @@ namespace FantasySim.Simulation.Social
             return r;
         }
 
-        public void Adjust(EntityId other, float delta, long tick, float familiarity = 0.05f)
+        /// <summary>Changes an opinion. Whoever does the hurting says how, and about whom, unless the chronicle tells it anyway.</summary>
+        public void Adjust(EntityId other, float delta, long tick, float familiarity = 0.05f, Hurt hurt = Hurt.Story, EntityId about = default)
         {
             var r = GetOrCreate(other);
+            if (delta < 0f) r.Remember(hurt, delta, tick, about);
             r.Opinion = Math.Max(-100f, Math.Min(100f, r.Opinion + delta));
             r.Familiarity = Math.Min(1f, r.Familiarity + familiarity);
             r.LastInteraction = tick;

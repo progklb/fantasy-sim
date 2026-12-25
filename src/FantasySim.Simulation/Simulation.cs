@@ -74,6 +74,8 @@ namespace FantasySim.Simulation
         public VillageStories Villages { get; }
         /// <summary>Tells the life of one person.</summary>
         public Biographer Lives { get; }
+        /// <summary>Knows who resents whom, and why.</summary>
+        public GrudgeReader Grudges { get; }
         /// <summary>The stories people tell.</summary>
         public TaleSystem Tales { get; }
         /// <summary>The history of the world, told in ages.</summary>
@@ -134,6 +136,7 @@ namespace FantasySim.Simulation
             Influence = new StoryInfluence(this);
             Divine = new DivineInterventions(this);
             Lives = new Biographer(this);
+            Grudges = new GrudgeReader(this);
             _lastSeason = Clock.Season;
             _lastYear = Clock.Year;
         }

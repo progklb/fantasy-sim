@@ -82,8 +82,8 @@ namespace FantasySim.Simulation.Behaviours
             float quarrel = 0.06f + (a.Personality.Aggression + b.Personality.Aggression) * 0.08f - compat * 0.08f - racial * 0.05f;
             if (rng.Chance(Math.Max(0.02f, quarrel)))
             {
-                a.Relationships.Adjust(b.Id, -8f, c.Now);
-                b.Relationships.Adjust(a.Id, -8f, c.Now);
+                a.Relationships.Adjust(b.Id, -8f, c.Now, hurt: Hurt.Quarrel);
+                b.Relationships.Adjust(a.Id, -8f, c.Now, hurt: Hurt.Quarrel);
                 a.Activity = "arguing with " + b.Name;
                 return;
             }

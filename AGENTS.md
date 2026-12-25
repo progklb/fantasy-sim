@@ -13,8 +13,8 @@ extend it: read it first.
 3. **Each library knows nothing about the ones above it,** and none of them knows a front end. Front ends read the snapshots and send
    divine commands.
 4. **Libraries stay on .NET Standard 2.1 and C# 9,** so that they work in Unity and Godot.
-5. **Everything the player reads follows [How stories are told](README.md#how-stories-are-told) in the README.** It has a true cause,
-   names people, and changes something.
+5. **Everything the player reads follows [How stories are told](#how-stories-are-told).** It has a true cause, names people, and changes
+   something.
 6. **`dotnet test` passes before every commit.** Never weaken a test to get there.
 
 ## Where code goes
@@ -22,6 +22,55 @@ extend it: read it first.
 - Code that another game could use goes in [Groundwork](https://github.com/progklb/groundwork), the submodule in
   `shared/groundwork`. It has its own `AGENTS.md`. Commit there first, then commit the new pin here.
 - Rules about creatures, villages and gods go in the library they belong to. The README lists them.
+
+## How stories are told
+
+Players should come away with stories that nobody else has. These rules hold for the chronicle, the lives, the village pages and every
+front end.
+
+**What makes a story**
+
+1. **Start from something true.** A moment needs a cause that is really there: this rival, that dead child, the killer who still lives
+   next door. **Anything a player could act on must be so in the simulation:** if a line says that someone resents the leader, stayed away
+   from the feast or was fed by a neighbour, then their opinion, the list of guests and the larder say so too. Only harmless colour may
+   be made up.
+2. **Say why.** Readers ask why someone was killed, stole, left or married. Give the real reason. If the game doesn't know it, say nothing,
+   and never guess.
+3. **Name people and say what they are to each other.** "Took it from Disin, their partner" is a story. "An artifact was stolen" is a log.
+4. **Leave something changed.** Someone moves out, forgives, takes revenge or loses the village's trust, so that the next story can
+   grow from this one.
+5. **Pay things off later.** Remember who was blamed, taught or robbed (`LooseEnds`), and come back to them, even if it takes years.
+6. **Let character decide.** The kind and the selfish should not do the same thing with the same ring.
+
+**How it sounds**
+
+7. **Say it plainly.** Tell what people saw and did, so that someone who reads only this line understands it. No riddles, no winks
+   at the reader, and no moral at the end.
+   - Good: "Samwen ran before the first blow fell at Ironbarrow, and was home by supper. The village has not forgiven them."
+   - Bad: "It is still attached to the wool, and the wool is at home."
+8. **Not every line needs a flourish.** Put an extra detail [in brackets], with its punctuation in front: `was home by supper[. The
+   village has not forgiven them]`. About one telling in three includes it.
+9. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one. Give a
+   line that comes often several tellings (`Fresh`).
+10. **One event, one line.** When several systems have something to say about the same event, the chronicle adds it to the line that is
+    already there. See "One event, one line" in `Chronicle.cs`.
+11. **Nobody under 18 marries, has children or is attacked by other people,** whatever their people. Call everyone "they".
+
+**How it is built**
+
+12. **Stories listen.** The core publishes events and knows nothing about stories. The only thing it may ask them is in `IStoryInfluence`,
+    and `NoStories` has the plain answers. `StoryBoundaryTests` checks this.
+13. **What only explains must not change the world.** `FightRecorder`, `MotiveFinder`, `Biographer` and `GrudgeReader` take no random numbers
+    and touch nothing, so the same seed gives the same world with or without them.
+14. **Say what a hurt was.** Core code that lowers an opinion passes a `Hurt` to `Relationships.Adjust`. A story that does so tells about it in
+    the same hour, naming both people, and the village page finds that line.
+
+`EnchantmentMoments.cs` and the `Family*.cs`, `War*.cs` and `Village*.cs` files next to it are the examples to copy. A new kind of story
+starts from `StoryTeller`, which picks the moments and keeps them rare.
+
+**Before you call it done,** let the tests print every story (`EveryStory_ReadsWell`), and then read a whole world in order, and a few whole
+lives (`--chronicle FILE --lives FILE`). Look for claims that are not true, lines that say the same thing twice, and lines you would have to
+explain. Tests don't find those.
 
 ## Commits
 
