@@ -23,8 +23,6 @@ namespace FantasySim.Simulation.Social
         private const int DwindlingPopulation = 4;
         private const int ThrivingPopulation = 6;
         private const float MoveChancePerDay = 0.06f;
-        /// <summary>A village this large may send out settlers.</summary>
-        private const int CrowdedPopulation = 38;
         private const float ColonyChancePerDay = 0.04f;
         private const int ColonyRange = 40;
 
@@ -129,12 +127,12 @@ namespace FantasySim.Simulation.Social
         /// <summary>Those of mixed blood are welcome among either parent's people.</summary>
         private bool IsHalfKin(Creature c, Settlement s)
             => _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && _sim.Species.CanInterbreed(c.Species, other)
-               && _sim.Species.Relation(c.Species, other) >= 0f;
+               && Disposition.Between(_sim, c.Species, other) >= 0f;
 
         /// <summary>Hospitable villages take in friendly strangers of any race.</summary>
         private bool Welcomes(Settlement s, Creature c)
             => s.Culture.Customs.Observes(Custom.Virtue(Virtues.Hospitality))
-               && _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && _sim.Species.Relation(c.Species, other) >= 0f;
+               && _sim.Species.TryGet(s.SpeciesId) is SpeciesDefinition other && Disposition.Between(_sim, c.Species, other) >= 0f;
 
         private void ConsiderMoving(Settlement s)
         {
@@ -157,9 +155,9 @@ namespace FantasySim.Simulation.Social
         /// <summary>Crowded villages send out settlers to found a daughter village on good land.</summary>
         private void ConsiderColony(Settlement s)
         {
-            if (s.Population < CrowdedPopulation || _sim.Clock.Season == Season.Winter) return;
+            if (s.Population < _sim.Config.Tuning.People.CrowdedVillage || _sim.Clock.Season == Season.Winter) return;
             // The more crowded it is, the sooner people go and the more of them.
-            if (!_sim.Rng.Chance(ColonyChancePerDay * s.Population / CrowdedPopulation)) return;
+            if (!_sim.Rng.Chance(ColonyChancePerDay * s.Population / _sim.Config.Tuning.People.CrowdedVillage)) return;
             int most = System.Math.Max(8, s.Population / 5);
             var founders = new List<Creature>();
             foreach (var c in _sim.Creatures.All)

@@ -35,20 +35,17 @@ namespace FantasySim.Simulation.Divine
     /// Mortals judge every act by whom it helped or hurt (see <see cref="ReligionSystem"/>): miracles win worshippers,
     /// cruelty makes rebels, and answering a prayer counts for more than any unasked gift.
     /// </summary>
-    public sealed class DivineInterventions
+    public sealed class DivineInterventions : WorldSystem
     {
-        private readonly Simulation _sim;
         private long _bountyUntil = -1, _famineUntil = -1;
 
         /// <summary>Total divine acts performed, benevolent and malevolent.</summary>
         public int Blessings { get; private set; }
         public int Wraths { get; private set; }
 
-        internal DivineInterventions(Simulation sim)
+        internal DivineInterventions(Simulation sim) : base(sim)
         {
-            _sim = sim;
-            sim.Events.Subscribe<NewYearEvent>(_ => { });
-            sim.Events.Subscribe<SeasonChangedEvent>(_ => ExpireEffects());
+            Listen<SeasonChangedEvent>(_ => ExpireEffects());
         }
 
         // ---------------- Benevolent ----------------
@@ -199,6 +196,6 @@ namespace FantasySim.Simulation.Divine
             if (_famineUntil >= 0 && now >= _famineUntil) { _sim.World.Ecology.GrowthMultiplier = 1f; _famineUntil = -1; }
         }
 
-        internal void DailyUpdate() => ExpireEffects();
+        internal override void DailyUpdate() => ExpireEffects();
     }
 }

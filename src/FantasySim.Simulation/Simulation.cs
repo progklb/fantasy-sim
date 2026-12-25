@@ -34,10 +34,14 @@ namespace FantasySim.Simulation
         private readonly OrderedMap<EntityId, Creature> _graveyard = new OrderedMap<EntityId, Creature>();
         private readonly List<Carcass> _carcasses = new List<Carcass>();
         private readonly Queue<IDivineCommand> _commands = new Queue<IDivineCommand>();
+        /// <summary>Everything that gets a turn, in the order in which it gets it.</summary>
+        private readonly WorldSystem[] _systems;
         private Season _lastSeason;
         private int _lastYear;
 
         public SimulationConfig Config { get; }
+        /// <summary>The systems that take part in this world: those that were asked for, except where something they need is missing.</summary>
+        public WorldSystems Systems { get; }
         public Rng Rng { get; }
         public SimClock Clock { get; }
         public EventBus Events { get; } = new EventBus();
@@ -58,6 +62,8 @@ namespace FantasySim.Simulation
         public WarSystem War { get; }
         /// <summary>What villages make, store and need, and what it is worth there.</summary>
         public TradeSystem Trade { get; }
+        /// <summary>Who lives from which land.</summary>
+        public LandUseSystem Land { get; }
         /// <summary>Caravans, trade routes and roads.</summary>
         public CaravanSystem Caravans { get; }
         /// <summary>Robbers on the trade routes.</summary>
@@ -101,12 +107,13 @@ namespace FantasySim.Simulation
         internal Simulation(SimulationConfig config)
         {
             Config = config;
+            Systems = config.Systems.ThatCanWork();
             Rng = new Rng(config.Seed);
             Clock = new SimClock(config.DaysPerSeason, startTick: 6); // dawn of day one
             Species = config.Species?.Copy() ?? SpeciesCatalog.CreateDefault();
             World = GameWorld.Generate(config.World, Rng);
             Creatures = new CreatureRegistry(World.Map.Width, World.Map.Height);
-            Factory = new CreatureFactory(Ids, Rng.Fork(10), Clock);
+            Factory = new CreatureFactory(Ids, Rng.Fork(10), Clock) { TeachesSpells = Systems.Includes(WorldSystems.Spells) };
             Life = new LifeSystem(this);
             Combat = new CombatSystem(this);
             Spells = new SpellEffects(this);
@@ -120,6 +127,7 @@ namespace FantasySim.Simulation
             Religion = new ReligionSystem(this, Rng.Fork(12));
             Diplomacy = new DiplomacySystem(this, Rng.Fork(13));
             War = new WarSystem(this, Rng.Fork(14));
+            Land = new LandUseSystem(this);
             Trade = new TradeSystem(this, Rng.Fork(17));
             Caravans = new CaravanSystem(this, Rng.Fork(18));
             Bandits = new BanditSystem(this, Rng.Fork(19));
@@ -137,6 +145,11 @@ namespace FantasySim.Simulation
             Divine = new DivineInterventions(this);
             Lives = new Biographer(this);
             Grudges = new GrudgeReader(this);
+            _systems = new WorldSystem[]
+            {
+                Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments,
+                Families, Wars, Villages, Tales, Population, Evolution, Census, Divine, Lives,
+            };
             _lastSeason = Clock.Season;
             _lastYear = Clock.Year;
         }
@@ -187,11 +200,7 @@ namespace FantasySim.Simulation
             RemoveDead();
             FlushPending();
             UpdateCarcasses();
-            War.Update();
-            Wars.Update();
-            Caravans.Update();
-            Bandits.Update();
-            Artifacts.Update();
+            foreach (var system in _systems) if (system.IsOn) system.HourlyUpdate();
 
             if (Clock.Hour == 0) DailyUpdate();
             CheckCalendar();
@@ -292,28 +301,10 @@ namespace FantasySim.Simulation
         {
             foreach (var c in Creatures.All)
             {
-                c.Relationships.Fade(0.6f);
+                c.Relationships.Fade(Config.Tuning.People.Forgetting);
                 c.Inventory.Spoil(0.02f);
             }
-            Settlements.DailyUpdate();
-            Culture.DailyUpdate();
-            Religion.DailyUpdate();
-            Trade.DailyUpdate();
-            Diplomacy.DailyUpdate();
-            War.DailyUpdate();
-            Caravans.DailyUpdate();
-            Bandits.DailyUpdate();
-            Artifacts.DailyUpdate();
-            Enchantments.DailyUpdate();
-            Families.DailyUpdate();
-            Wars.DailyUpdate();
-            Villages.DailyUpdate();
-            Tales.DailyUpdate();
-            Population.DailyUpdate();
-            Evolution.DailyUpdate();
-            Census.DailyUpdate();
-            Divine.DailyUpdate();
-            Lives.DailyUpdate();
+            foreach (var system in _systems) if (system.IsOn) system.DailyUpdate();
             // Prune old dead from memory for very long runs (keep notable ones).
             if (_graveyard.Count > 20000)
             {

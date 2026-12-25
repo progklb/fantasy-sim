@@ -21,29 +21,25 @@ namespace FantasySim.Simulation.Lore
     public sealed partial class FamilyStories : StoryTeller
     {
         /// <summary>How often something comes to a head between the people of a village, per day. A year has 28 days unless the settings say otherwise.</summary>
-        private const float QuietDayChance = 0.12f;
-
         private readonly LooseEnds _ends = new LooseEnds();
 
         /// <summary>Everything between people that is not over yet: secrets, vows, quarrels and promises.</summary>
         public LooseEnds LooseEnds => _ends;
 
-        internal FamilyStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Families)
+        internal FamilyStories(Simulation sim, Rng rng) : base(sim, rng, WorldSystems.FamilyStories)
         {
             if (!IsOn) return;
-            var bus = sim.Events;
-            bus.Subscribe<BirthEvent>(OnBirth);
-            bus.Subscribe<PartnershipEvent>(OnPartners);
-            bus.Subscribe<CreatureDiedEvent>(e => { if (e.Creature.Species.IsSapient && !e.Creature.IsUndead) OnDied(e); });
-            bus.Subscribe<CallingEvent>(OnCalling);
+            Listen<BirthEvent>(OnBirth);
+            Listen<PartnershipEvent>(OnPartners);
+            Listen<CreatureDiedEvent>(e => { if (e.Creature.Species.IsSapient && !e.Creature.IsUndead) OnDied(e); });
+            Listen<CallingEvent>(OnCalling);
         }
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
-            if (!IsOn) return;
             foreach (var village in _sim.Settlements.All.ToList())
             {
-                if (!_rng.Chance(QuietDayChance)) continue;
+                if (!_rng.Chance(_sim.Config.Tuning.FamilyStories.Chance)) continue;
                 var possible = new List<(Creature, Moment)>();
                 foreach (var c in _sim.Artifacts.Residents(village).Where(c => c.WarbandId == 0 && c.CaravanId == 0))
                     foreach (var m in MomentsFor(c, village)) possible.Add((c, m));

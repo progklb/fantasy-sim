@@ -18,7 +18,7 @@ namespace FantasySim.Simulation.Lineages
     /// marry among themselves this adds up over the generations, while newcomers water it down. Once the children of a place
     /// are different enough from their ancestors they become a kind of their own.
     /// </summary>
-    public sealed class EvolutionSystem
+    public sealed class EvolutionSystem : WorldSystem
     {
         /// <summary>Share of the way to its adapted form a newborn is taken where conditions are extreme.</summary>
         private const float PeopleShare = 0.3f, BeastShare = 0.12f;
@@ -27,10 +27,8 @@ namespace FantasySim.Simulation.Lineages
         private const int LeastPeople = 10, LeastBeasts = 8;
         /// <summary>Living kinds of one line, and new kinds of beast altogether. Too many would blur into each other.</summary>
         private const int MostKindsPerLine = 3, MostBeastKinds = 5;
-        /// <summary>Years a village needs before its people can be called native, and between one new people and the next.</summary>
-        private const int RootedYears = 7, YearsBetweenPeoples = 3;
+        private EvolutionTuning Tuning => _sim.Config.Tuning.Evolution;
 
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly LandReader _land;
         private readonly Dictionary<int, Pressures> _villages = new Dictionary<int, Pressures>();
@@ -44,16 +42,16 @@ namespace FantasySim.Simulation.Lineages
         /// <summary>The kinds that arose in this world, oldest first.</summary>
         public IReadOnlyCollection<KindRecord> NewKinds => _records.Values;
 
-        internal EvolutionSystem(Simulation sim, Rng rng)
+        internal EvolutionSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Evolution)
         {
-            _sim = sim; _rng = rng;
+            _rng = rng;
             _land = new LandReader(sim.World);
             foreach (var s in sim.Species.All) Tree.Plant(s.Id, Typical(s));
-            sim.Events.Subscribe<CreatureDiedEvent>(e =>
+            Listen<CreatureDiedEvent>(e =>
             {
                 if (e.Killer != null && e.Killer.Species.IsSapient && e.Creature.SettlementId != 0 && e.Creature.Species.IsSapient) Bleed(e.Creature.SettlementId, 1f);
             });
-            sim.Events.Subscribe<BattleEvent>(e => { Bleed(e.Attacker.Id, 1f); Bleed(e.Defender.Id, 1f); });
+            Listen<BattleEvent>(e => { Bleed(e.Attacker.Id, 1f); Bleed(e.Defender.Id, 1f); });
         }
 
         /// <summary>How a new kind came to be, or null for species that were always there.</summary>
@@ -71,13 +69,13 @@ namespace FantasySim.Simulation.Lineages
 
         internal void ShapeNewborn(Genome genome, SpeciesDefinition species, Creature mother)
         {
-            if (_sim.Config.EvolutionSpeed <= 0f || species.Has(Trait.Undead)) return;
+            if (!IsOn || Tuning.Speed <= 0f || species.Has(Trait.Undead)) return;
             var pressures = Shaping(species, mother);
             if (pressures == null) return;
             var ancestors = OriginOf(species.Root);
             // Those who grow up slowly are shaped more by each generation, or elves would never change.
             float share = species.IsSapient ? PeopleShare + species.MaturityYears * 0.005f : BeastShare;
-            float weight = share * _sim.Config.EvolutionSpeed;
+            float weight = share * Tuning.Speed;
             foreach (var kv in pressures.Strongest(2, 0.15f))
             {
                 LandShape.Of(kv.Key).Adaptation.Shape(genome, ancestors, weight * kv.Value);
@@ -99,12 +97,12 @@ namespace FantasySim.Simulation.Lineages
         private void Bleed(int village, float amount)
             => _bloodshed[village] = (_bloodshed.TryGetValue(village, out var v) ? v : 0f) + amount;
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var s in _sim.Settlements.All) Feel(s);
             if (_sim.Clock.DayOfSeason != 1) return;
             Tree.Count(_sim.Census.CountsNow(), _sim.Clock.Tick);
-            if (_sim.Config.EvolutionSpeed <= 0f) return;
+            if (Tuning.Speed <= 0f) return;
             if (_sim.Clock.Season == Season.Spring) _land.Forget();
             foreach (var s in _sim.Settlements.All.ToList()) ConsiderPeople(s);
             ConsiderBeasts();
@@ -148,8 +146,8 @@ namespace FantasySim.Simulation.Lineages
                 var species = group.Key;
                 var native = group.Where(c => c.BirthVillageId == village.Id).ToList();
                 if (JoinKind(village, species, native)) continue;
-                if (_sim.Clock.Tick - village.FoundedTick < RootedYears * _sim.Clock.TicksPerYear) continue;
-                if (_sim.Clock.Tick - _lastPeople < YearsBetweenPeoples * _sim.Clock.TicksPerYear) continue;
+                if (_sim.Clock.Tick - village.FoundedTick < Tuning.YearsToBelong * _sim.Clock.TicksPerYear) continue;
+                if (_sim.Clock.Tick - _lastPeople < Tuning.YearsBetweenPeoples * _sim.Clock.TicksPerYear) continue;
                 if (native.Count < LeastPeople || native.Count * 2 < group.Count()) continue;
                 // There must be others left for them to be different from.
                 if (_sim.Census.Count(species.Id) - native.Count < 4 || LivingKinds(species) >= MostKindsPerLine) continue;

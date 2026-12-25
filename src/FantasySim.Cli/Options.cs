@@ -21,8 +21,11 @@ namespace FantasySim.Cli
         public string? LoadName { get; private set; }
         public string? SaveFolder { get; private set; }
         public bool ListSaves { get; private set; }
-        /// <summary>Which stories take part in a new world.</summary>
-        public StorySystems Stories { get; private set; } = StorySystems.All;
+        /// <summary>Which systems a new world has to do without.</summary>
+        public WorldSystems Without { get; private set; }
+        /// <summary>A file with the systems and knobs of the world.</summary>
+        public string? SettingsFile { get; private set; }
+        public string? NewSettingsFile { get; private set; }
 
         public static Options Parse(string[] args)
         {
@@ -42,7 +45,9 @@ namespace FantasySim.Cli
                     case "--life": o.LifeOf = Next(); break;
                     case "--village": o.VillagePage = Next(); break;
                     case "--lives": o.LivesFile = Next(); break;
-                    case "--without": o.Stories &= ~Enum.Parse<StorySystems>(Next(), ignoreCase: true); break;
+                    case "--without": o.Without |= ParseSystems(Next()); break;
+                    case "--settings": o.SettingsFile = Next(); break;
+                    case "--write-settings": o.NewSettingsFile = Next(); break;
                     case "--save": o.SaveName = Next(); break;
                     case "--load": o.LoadName = Next(); break;
                     case "--saves": o.ListSaves = true; break;
@@ -54,6 +59,11 @@ namespace FantasySim.Cli
             return o;
         }
 
+        private static WorldSystems ParseSystems(string list)
+            => Enum.TryParse<WorldSystems>(list.Replace("-", ""), ignoreCase: true, out var systems)
+                ? systems
+                : throw new ArgumentException($"There is no system called {list}. Choose from {string.Join(", ", WorldSystemsInfo.Each)}, Stories or All");
+
         public const string Usage = @"fantasysim - a living fantasy world in your terminal
 
 Usage: fantasysim [options]
@@ -64,7 +74,11 @@ Usage: fantasysim [options]
   --life NAME      Tell the whole life of one person at the end; a part of the name will do
   --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
   --village NAME   Tell who resents whom in one village at the end, and why; a part of the name will do, or all
-  --without LIST   Leave out stories in a new world: families, wars, villages (with commas between them) or all
+  --without LIST   Leave systems out of a new world (with commas between them): culture, religion, diplomacy, war, trade, bandits,
+                   artifacts, enchantments, spells, tales, evolution, plagues, migration, familystories, warstories, villagestories,
+                   stories for the last three, or all
+  --write-settings FILE  Write every switch and knob to FILE, with what it does, and stop
+  --settings FILE  Use the switches and knobs in FILE. A loaded world takes the knobs, but keeps its own systems
   --width N        Map width (default 96)
   --height N       Map height (default 48)
   --load NAME      Carry on with a saved world (its own seed and size apply)

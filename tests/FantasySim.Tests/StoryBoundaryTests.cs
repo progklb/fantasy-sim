@@ -26,13 +26,14 @@ public class StoryBoundaryTests
     }
 
     [Theory]
-    [InlineData(StorySystems.None)]
-    [InlineData(StorySystems.All & ~StorySystems.Families)]
-    [InlineData(StorySystems.All & ~StorySystems.Wars)]
-    [InlineData(StorySystems.All & ~StorySystems.Villages)]
-    public void TheWorld_GoesOn_WithoutAStorySystem(StorySystems stories)
+    [InlineData(WorldSystems.Stories)]
+    [InlineData(WorldSystems.FamilyStories)]
+    [InlineData(WorldSystems.WarStories)]
+    [InlineData(WorldSystems.VillageStories)]
+    public void TheWorld_GoesOn_WithoutAStorySystem(WorldSystems without)
     {
-        var sim = Sim.Create(new SimulationConfig { Seed = 42, Stories = stories });
+        var systems = WorldSystems.All & ~without;
+        var sim = Sim.Create(new SimulationConfig { Seed = 42, Systems = systems });
         int families = 0, wars = 0, villages = 0;
         sim.Events.Subscribe<FamilyMomentEvent>(_ => families++);
         sim.Events.Subscribe<WarMomentEvent>(_ => wars++);
@@ -40,22 +41,22 @@ public class StoryBoundaryTests
         sim.RunDays(70);
 
         Assert.True(sim.Creatures.All.Count(c => c.Species.IsSapient) > 40);
-        Assert.Equal(stories.HasFlag(StorySystems.Families), families > 0);
-        Assert.Equal(stories.HasFlag(StorySystems.Villages), villages > 0);
-        if (!stories.HasFlag(StorySystems.Wars)) Assert.Equal(0, wars);
+        Assert.Equal(systems.Includes(WorldSystems.FamilyStories), families > 0);
+        Assert.Equal(systems.Includes(WorldSystems.VillageStories), villages > 0);
+        if (!systems.Includes(WorldSystems.WarStories)) Assert.Equal(0, wars);
 
         var file = new MemoryStream();
         WorldSave.Write(sim, file);
         var loaded = WorldSave.Read(new MemoryStream(file.ToArray()));
         loaded.RunDays(1);
-        Assert.Equal(stories, loaded.Config.Stories);
-        Assert.Equal(stories.HasFlag(StorySystems.Families), loaded.Families.IsOn);
+        Assert.Equal(systems, loaded.Systems);
+        Assert.Equal(systems.Includes(WorldSystems.FamilyStories), loaded.Families.IsOn);
     }
 
     [Fact]
     public void AWar_IsReported_EvenWithoutItsStories()
     {
-        var sim = Sim.Create(new SimulationConfig { Seed = 42, Stories = StorySystems.None });
+        var sim = Sim.Create(new SimulationConfig { Seed = 42, Systems = WorldSystems.All & ~WorldSystems.Stories });
         sim.RunDays(3);
         var (a, b) = (sim.Settlements.All.First(), sim.Settlements.All.Last());
         var war = sim.Diplomacy.Ledger.DeclareWar(a.Id, b.Id, "a poisoned well", sim.Clock.Tick);

@@ -52,10 +52,17 @@ namespace FantasySim.Simulation.Social
             return p.SizeFactor <= h.SizeFactor * reach;
         }
 
+        /// <summary>How one people feels about another by nature, -1..1.</summary>
+        internal static float Between(Simulation sim, SpeciesDefinition a, SpeciesDefinition b)
+        {
+            float attitude = sim.Species.Relation(a, b);
+            return attitude < 0f ? Math.Max(-1f, attitude * sim.Config.Tuning.People.Prejudice) : attitude;
+        }
+
         /// <summary>Attitude of a's race towards b's race, adjusted by personal opinion (-1..1).</summary>
         public static float Regard(Simulation sim, Creature a, Creature b)
         {
-            float racial = sim.Species.Relation(a.Species, b.Species);
+            float racial = Between(sim, a.Species, b.Species);
             float personal = a.Relationships.Opinion(b.Id) / 100f;
             return Math.Max(-1f, Math.Min(1f, racial + personal));
         }

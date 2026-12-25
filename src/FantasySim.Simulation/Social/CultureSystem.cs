@@ -38,23 +38,21 @@ namespace FantasySim.Simulation.Social
     /// take up local ways, and a village's culture is simply what its people hold in common. Memorable events
     /// (a plague, a hero, a cruel winter) plant new customs, and customs nobody keeps are forgotten.
     /// </summary>
-    public sealed class CultureSystem
+    public sealed class CultureSystem : WorldSystem
     {
-        private readonly Simulation _sim;
+        private CultureTuning Tuning => _sim.Config.Tuning.Culture;
         private readonly Rng _rng;
 
-        internal CultureSystem(Simulation sim, Rng rng)
+        internal CultureSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Culture)
         {
-            _sim = sim;
             _rng = rng;
-            var bus = sim.Events;
-            bus.Subscribe<CreatureBornEvent>(OnBorn);
-            bus.Subscribe<CreatureDiedEvent>(OnDied);
-            bus.Subscribe<PartnershipEvent>(e => { var s = VillageOf(e.A); if (s != null) s.Tally.Weddings++; });
-            bus.Subscribe<EpithetEvent>(OnHero);
-            bus.Subscribe<OutbreakEvent>(OnOutbreak);
-            bus.Subscribe<SettlementFoundedEvent>(OnFounded);
-            bus.Subscribe<SeasonChangedEvent>(_ => OnSeason());
+            Listen<CreatureBornEvent>(OnBorn);
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<PartnershipEvent>(e => { var s = VillageOf(e.A); if (s != null) s.Tally.Weddings++; });
+            Listen<EpithetEvent>(OnHero);
+            Listen<OutbreakEvent>(OnOutbreak);
+            Listen<SettlementFoundedEvent>(OnFounded);
+            Listen<SeasonChangedEvent>(_ => OnSeason());
         }
 
         // ---------------- What customs do ----------------
@@ -77,7 +75,7 @@ namespace FantasySim.Simulation.Social
             foreach (var w in _sim.Creatures.Near(eater.Position, 5, eater))
             {
                 if (!w.Species.IsSapient || w.IsSleeping || !w.Customs.Observes(taboo) || w.Relationships.Get(eater.Id)?.Opinion < -60f) continue;
-                w.Relationships.Adjust(eater.Id, Disposition.IsKin(w, eater) ? -4f : -10f, _sim.Clock.Tick, hurt: Hurt.Taboo);
+                w.Relationships.Adjust(eater.Id, (Disposition.IsKin(w, eater) ? -4f : -10f) * Tuning.TabooAnger, _sim.Clock.Tick, hurt: Hurt.Taboo);
                 seen = true;
             }
             if (seen && _sim.Clock.Tick - village.LastTabooScandal > _sim.Clock.TicksPerYear)
@@ -106,11 +104,17 @@ namespace FantasySim.Simulation.Social
 
         // ---------------- How customs begin ----------------
 
+        /// <summary>One person is moved towards a custom, by a tale, a preacher or a treasure.</summary>
+        internal void Impress(Creature person, Custom custom, float amount)
+        {
+            if (IsOn) person.Customs.Adjust(custom, amount);
+        }
+
         /// <summary>Something memorable happened: everyone in the village is moved towards a custom, some more than others.</summary>
         internal void Inspire(Settlement village, Custom custom, float amount, string story)
         {
             village.Culture.Explain(custom, story);
-            foreach (var c in Residents(village)) c.Customs.Adjust(custom, amount * _rng.Range(0.6f, 1.2f));
+            foreach (var c in Residents(village)) c.Customs.Adjust(custom, amount * _rng.Range(0.6f, 1.2f) * Tuning.SpeedOfChange);
         }
 
         private void OnHero(EpithetEvent e)
@@ -225,7 +229,7 @@ namespace FantasySim.Simulation.Social
 
         // ---------------- Rites ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var s in _sim.Settlements.All)
             {

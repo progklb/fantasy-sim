@@ -47,24 +47,21 @@ namespace FantasySim.Simulation.Social
     /// Raises warbands for villages at war and moves them through muster, march, raid and the road home. The fighting
     /// itself is ordinary combat between individuals; this decides when a battle starts and who has won it.
     /// </summary>
-    public sealed class WarSystem
+    public sealed class WarSystem : WorldSystem
     {
         /// <summary>How close to a village's centre the fighting takes place.</summary>
         internal const int BattleRadius = 11;
-        private const int MaxBandSize = 12;
-        internal const int MinBandSize = 4;
 
-        private readonly Simulation _sim;
+        private WarTuning Tuning => _sim.Config.Tuning.War;
         private readonly Rng _rng;
         private readonly List<Warband> _bands = new List<Warband>();
         private readonly Dictionary<int, long> _lastMuster = new Dictionary<int, long>();
         private int _nextId = 1;
 
-        internal WarSystem(Simulation sim, Rng rng)
+        internal WarSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.War)
         {
-            _sim = sim;
             _rng = rng;
-            sim.Events.Subscribe<CreatureDiedEvent>(OnDied);
+            Listen<CreatureDiedEvent>(OnDied);
         }
 
         public IReadOnlyList<Warband> Warbands => _bands;
@@ -122,13 +119,13 @@ namespace FantasySim.Simulation.Social
 
         // ---------------- Raising a band ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             if (_sim.Clock.Season == Season.Winter) return;
             foreach (var war in _sim.Diplomacy.Ledger.Wars.ToList())
             {
-                MaybeMuster(war, war.AttackerId, 0.4f);
-                MaybeMuster(war, war.DefenderId, 0.2f);
+                MaybeMuster(war, war.AttackerId, Tuning.AttackerMuster);
+                MaybeMuster(war, war.DefenderId, Tuning.DefenderMuster);
             }
         }
 
@@ -142,8 +139,8 @@ namespace FantasySim.Simulation.Social
             var fighters = _sim.Diplomacy.FightersOf(villageId).Where(c => c.IsAlive && c.WarbandId == 0 && c.CaravanId == 0
                     && c.Position.StepsTo(village.Center) <= 20 && c.Needs.Wellbeing > 0.4f)
                 .OrderByDescending(Mettle).ToList();
-            int size = Math.Min(MaxBandSize, (int)Math.Ceiling(fighters.Count * 0.75f));
-            if (size < MinBandSize) return;
+            int size = Math.Min(Tuning.LargestBand, (int)Math.Ceiling(fighters.Count * 0.75f));
+            if (size < Tuning.SmallestBand) return;
             var chosen = fighters.Take(size).ToList();
             float ours = chosen.Sum(c => c.CombatPower);
             float theirs = _sim.Diplomacy.FightersOf(target.Id).Sum(c => c.CombatPower) * 0.6f; // never everyone at once
@@ -167,7 +164,7 @@ namespace FantasySim.Simulation.Social
         // ---------------- In the field ----------------
 
         /// <summary>Called every hour.</summary>
-        internal void Update()
+        internal override void HourlyUpdate()
         {
             for (int i = _bands.Count - 1; i >= 0; i--)
             {
@@ -186,7 +183,7 @@ namespace FantasySim.Simulation.Social
                         int ready = members.Count(c => c.Position.StepsTo(home.Center) <= 5);
                         if (ready < members.Count * 0.8f && hours < 14) break;
                         foreach (var late in members.Where(c => c.Position.StepsTo(home.Center) > 12).ToList()) Dismiss(band, late);
-                        if (band.MemberIds.Count < MinBandSize) { Disband(band, i); break; }
+                        if (band.MemberIds.Count < Tuning.SmallestBand) { Disband(band, i); break; }
                         band.StartingSize = band.MemberIds.Count;
                         SetPhase(band, WarbandPhase.Marching);
                         _sim.Events.Publish(new WarbandMarchedEvent(_sim.Clock.Tick, band, home, target!, _sim.Creatures.Get(band.CaptainId) ?? captain));
@@ -226,7 +223,7 @@ namespace FantasySim.Simulation.Social
         private void Fight(Warband band, List<Creature> members, Settlement home, Settlement target, long hours)
         {
             int standing = members.Count(c => c.HealthFraction > 0.35f);
-            if (standing < band.StartingSize * 0.5f) { Conclude(band, members, home, target, victory: false); return; }
+            if (standing < band.StartingSize * Tuning.BreakingPoint) { Conclude(band, members, home, target, victory: false); return; }
 
             int defenders = 0;
             foreach (var c in _sim.Creatures.Near(target.Center, BattleRadius))
@@ -245,7 +242,7 @@ namespace FantasySim.Simulation.Social
             band.War.RecordVictory(victory ? home.Id : target.Id);
             if (victory)
             {
-                band.Loot = _sim.Diplomacy.TakeFood(target, members.Count * 4f);
+                band.Loot = _sim.Diplomacy.TakeFood(target, members.Count * Tuning.Loot);
                 var huts = _sim.World.Structures.Near(target.Center, BattleRadius).Where(s => s.SettlementId == target.Id && s.IsComplete && s.Kind == StructureKind.Hut).ToList();
                 if (huts.Count > 3)
                 {

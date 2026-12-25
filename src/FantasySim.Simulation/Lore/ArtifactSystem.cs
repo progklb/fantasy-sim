@@ -17,30 +17,27 @@ namespace FantasySim.Simulation.Lore
     /// They pass to heirs, are looted from the dead, stolen, buried and lost, and people go looking for them.
     /// A village never forgets what was taken from it.
     /// </summary>
-    public sealed class ArtifactSystem
+    public sealed class ArtifactSystem : WorldSystem
     {
-        private const int MostArtifacts = 24;
         private const int SmallestWorkshop = 14;
 
-        private readonly Simulation _sim;
+        private ArtifactTuning Tuning => _sim.Config.Tuning.Artifacts;
         private readonly Rng _rng;
 
         public ArtifactRegistry Registry { get; } = new ArtifactRegistry();
 
-        internal ArtifactSystem(Simulation sim, Rng rng)
+        internal ArtifactSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Artifacts)
         {
-            _sim = sim;
             _rng = rng;
-            var bus = sim.Events;
-            bus.Subscribe<CreatureDiedEvent>(OnDied);
-            bus.Subscribe<EpithetEvent>(OnEpithet);
-            bus.Subscribe<BattleEvent>(OnBattle);
-            bus.Subscribe<WarDeclaredEvent>(e => { ArmChampion(e.Attacker); ArmChampion(e.Defender); });
-            bus.Subscribe<PeaceEvent>(OnPeace);
-            bus.Subscribe<PactEvent>(OnPact);
-            bus.Subscribe<LeaderChangedEvent>(OnLeader);
-            bus.Subscribe<SettlementAbandonedEvent>(OnAbandoned);
-            bus.Subscribe<NewYearEvent>(_ => PressClaims());
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<EpithetEvent>(OnEpithet);
+            Listen<BattleEvent>(OnBattle);
+            Listen<WarDeclaredEvent>(e => { ArmChampion(e.Attacker); ArmChampion(e.Defender); });
+            Listen<PeaceEvent>(OnPeace);
+            Listen<PactEvent>(OnPact);
+            Listen<LeaderChangedEvent>(OnLeader);
+            Listen<SettlementAbandonedEvent>(OnAbandoned);
+            Listen<NewYearEvent>(_ => PressClaims());
         }
 
         // ---------------- Where things are ----------------
@@ -181,7 +178,7 @@ namespace FantasySim.Simulation.Lore
             var c = e.Creature;
             if (!c.IsAlive || !c.Species.IsSapient || e.Epithet == "the Oathbreaker") return;
             if (c.Treasure != null) { c.Treasure.AddFame(8f); c.Treasure.Record(e.Tick, $"its bearer, {c.FullName}, {Past(e.Reason)}"); return; }
-            if (Registry.Whole >= MostArtifacts && !_rng.Chance(0.3f)) return;
+            if (Registry.Whole >= Tuning.Most && !_rng.Chance(0.3f)) return;
             string? foe = e.Epithet switch { "the Dragonslayer" => "dragon", "the Trollbane" => "troll", "the Wolfslayer" => "wolf", "Bearsbane" => "bear", _ => null };
             // The first weapon to fell a troll is a wonder. The fifth is a weapon.
             string? label = foe == null ? null : char.ToUpperInvariant(foe[0]) + foe.Substring(1);
@@ -212,8 +209,8 @@ namespace FantasySim.Simulation.Lore
         /// <summary>Once in a long while the best hands in a large village make something people will remember.</summary>
         private void MaybeForge(Settlement s)
         {
-            if (s.Population < SmallestWorkshop || Registry.Whole >= MostArtifacts) return;
-            if (!_rng.Chance(_sim.Species.RootId(s.SpeciesId) == "dwarf" ? 0.006f : 0.003f)) return;
+            if (s.Population < SmallestWorkshop || Registry.Whole >= Tuning.Most) return;
+            if (!_rng.Chance(Tuning.MasterworkChance * (_sim.Species.RootId(s.SpeciesId) == "dwarf" ? 2f : 1f))) return;
             var smith = Residents(s).Where(c => c.IsAdult(_sim.Clock)).OrderByDescending(c => c.Skills.Bonus(Skill.Building, c.Abilities)).FirstOrDefault();
             if (smith != null) Forge(smith, s);
         }
@@ -378,7 +375,7 @@ namespace FantasySim.Simulation.Lore
 
         // ---------------- Finding and stealing ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var s in _sim.Settlements.All.ToList()) MaybeForge(s);
             foreach (var a in Registry.All.ToList())
@@ -395,7 +392,7 @@ namespace FantasySim.Simulation.Lore
         private bool IsHoarded(Artifact a) => a.State == ArtifactState.Held && _sim.Creatures.Get(a.HolderId)?.Species.IsSapient == false;
 
         /// <summary>Called every hour: people who pass a lost thing may pick it up.</summary>
-        internal void Update()
+        internal override void HourlyUpdate()
         {
             foreach (var a in Registry.All)
             {
@@ -425,7 +422,7 @@ namespace FantasySim.Simulation.Lore
         /// <summary>A famous thing lies somewhere out there, and someone bold and curious cannot stop thinking about it.</summary>
         private void MaybeInspireQuest(Artifact a)
         {
-            if (!_rng.Chance(0.01f + a.Fame * 0.0004f) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
+            if (!_rng.Chance((0.01f + a.Fame * 0.0004f) * Tuning.Questing) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
             var at = PositionOf(a);
             var guardian = IsHoarded(a) ? _sim.Creatures.Get(a.HolderId) : null;
             int region = _sim.World.Map.RegionOf(at);
@@ -445,7 +442,7 @@ namespace FantasySim.Simulation.Lore
 
         private void MaybeSteal(Artifact a)
         {
-            if (!_rng.Chance(0.006f + a.Fame * 0.0001f)) return;
+            if (!_rng.Chance((0.006f + a.Fame * 0.0001f) * Tuning.Temptation)) return;
             var owner = _sim.Creatures.Get(a.HolderId);
             if (owner == null || !owner.Species.IsSapient) return;
             var thief = _sim.Creatures.Near(owner.Position, 10, owner).Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsSleeping
@@ -462,7 +459,7 @@ namespace FantasySim.Simulation.Lore
         {
             int village = VillageOf(a);
             bool claimed = a.ClaimantId != 0 && a.ClaimantId != village;
-            if (village == 0 || !_rng.Chance((claimed ? 0.008f : 0.002f) + a.Fame * 0.0001f)) return;
+            if (village == 0 || !_rng.Chance(((claimed ? 0.008f : 0.002f) + a.Fame * 0.0001f) * Tuning.Temptation)) return;
             if (_sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
             var at = PositionOf(a);
             int region = _sim.World.Map.RegionOf(at);

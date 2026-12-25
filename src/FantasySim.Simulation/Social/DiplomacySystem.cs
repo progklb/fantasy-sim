@@ -19,34 +19,32 @@ namespace FantasySim.Simulation.Social
     /// trust. Each village's leader weighs these by temperament and decides whether to ally, demand tribute, fight or
     /// betray. A new leader can therefore change everything.
     /// </summary>
-    public sealed class DiplomacySystem
+    public sealed class DiplomacySystem : WorldSystem
     {
-        /// <summary>Villages further apart than this ignore each other.</summary>
-        private const int ContactRange = 45;
         private const int SmallestPower = 8;
-        private const float TruceYears = 2f;
 
-        private readonly Simulation _sim;
+        private DiplomacyTuning Tuning => _sim.Config.Tuning.Diplomacy;
+        private WarTuning WarTuning => _sim.Config.Tuning.War;
         private readonly Rng _rng;
         private readonly Dictionary<int, List<Creature>> _fighters = new Dictionary<int, List<Creature>>();
         private readonly Dictionary<Relation, long> _lastQuarrel = new Dictionary<Relation, long>();
         private readonly OrderedMap<int, (int Attacker, int Defender)> _armiesAtStart = new OrderedMap<int, (int, int)>();
 
         /// <summary>Relations, pacts and wars, by settlement id.</summary>
-        public DiplomaticLedger Ledger { get; } = new DiplomaticLedger();
+        public DiplomaticLedger Ledger { get; }
 
-        internal DiplomacySystem(Simulation sim, Rng rng)
+        internal DiplomacySystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Diplomacy)
         {
-            _sim = sim;
             _rng = rng;
-            sim.Events.Subscribe<CreatureDiedEvent>(OnDied);
-            sim.Events.Subscribe<SettlementAbandonedEvent>(e => Ledger.Remove(e.Settlement.Id, e.Tick));
-            sim.Events.Subscribe<SchismEvent>(e =>
+            Ledger = new DiplomaticLedger(isBlank: !IsOn);
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<SettlementAbandonedEvent>(e => Ledger.Remove(e.Settlement.Id, e.Tick));
+            Listen<SchismEvent>(e =>
             {
                 Ledger.Between(e.From.Id, e.To.Id).Wrong(e.From.Id, "the schism", 12f, e.Tick);
                 Ledger.Between(e.From.Id, e.To.Id).Wrong(e.To.Id, "the schism", 12f, e.Tick);
             });
-            sim.Events.Subscribe<SeasonChangedEvent>(_ => CollectTribute());
+            Listen<SeasonChangedEvent>(_ => CollectTribute());
         }
 
         // ---------------- How relations change ----------------
@@ -68,20 +66,20 @@ namespace FantasySim.Simulation.Social
 
         internal void OnTheft(int victimVillage, Creature thief)
         {
-            if (victimVillage == 0 || thief.SettlementId == 0 || victimVillage == thief.SettlementId) return;
+            if (!IsOn || victimVillage == 0 || thief.SettlementId == 0 || victimVillage == thief.SettlementId) return;
             Ledger.Between(victimVillage, thief.SettlementId).Wrong(victimVillage, "stolen food", 5f, _sim.Clock.Tick);
         }
 
         internal void OnMarriage(int a, int b)
         {
-            if (a != 0 && b != 0 && a != b) Ledger.Between(a, b).AdjustTrust(12f);
+            if (IsOn && a != 0 && b != 0 && a != b) Ledger.Between(a, b).AdjustTrust(12f);
         }
 
         /// <summary>How these two villages would feel about each other if nothing had ever happened between them.</summary>
         internal float NaturalTrust(Settlement a, Settlement b)
         {
             var sa = _sim.Species.TryGet(a.SpeciesId); var sb = _sim.Species.TryGet(b.SpeciesId);
-            float trust = sa == null || sb == null ? 0f : _sim.Species.Relation(sa, sb) * 45f;
+            float trust = sa == null || sb == null ? 0f : Disposition.Between(_sim, sa, sb) * 45f;
             trust += (CustomSet.Similarity(a.Culture.Customs, b.Culture.Customs) - 0.4f) * 25f;
             if (a.ParentId == b.Id || b.ParentId == a.Id) trust += 25f;
             if (a.Worship > 0.25f && b.Defiance > 0.2f || b.Worship > 0.25f && a.Defiance > 0.2f) trust -= 25f;
@@ -95,6 +93,7 @@ namespace FantasySim.Simulation.Social
 
         internal void OnGrainWithheld(Settlement hungry, Settlement hoarder)
         {
+            if (!IsOn) return;
             var r = Ledger.Between(hungry.Id, hoarder.Id);
             if (r.GrievancesOf(hungry.Id).Any(g => g.Reason == "withheld grain")) return;
             r.Wrong(hungry.Id, "withheld grain", 14f, _sim.Clock.Tick);
@@ -128,7 +127,7 @@ namespace FantasySim.Simulation.Social
 
             float temper = la.Personality.Aggression + lb.Personality.Aggression;
             float coolness = MathUtil.Clamp((45f - r.Trust) / 60f, 0.05f, 1.6f) * (r.Pact == Pact.Alliance ? 0.4f : 1f);
-            if (!_rng.Chance(0.05f * Math.Min(1.5f, friction / 10f) * temper * coolness)) return;
+            if (!_rng.Chance(0.05f * Math.Min(1.5f, friction / 10f) * temper * coolness * Tuning.Quarrelsomeness)) return;
             _lastQuarrel[r] = _sim.Clock.Tick;
 
             string cause, detail; var place = a.Center;
@@ -214,12 +213,12 @@ namespace FantasySim.Simulation.Social
 
         // ---------------- Daily politics ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             CountFighters();
-            Ledger.Age(_sim.Clock.Tick, 0.004f);
+            Ledger.Age(_sim.Clock.Tick, Tuning.GrudgeFading);
             var powers = _sim.Settlements.All.Where(s => s.Population >= SmallestPower).ToList();
-            var overlaps = _sim.Trade.Commons.Overlaps();
+            var overlaps = _sim.Land.Commons.Overlaps();
             for (int i = 0; i < powers.Count; i++)
                 for (int j = i + 1; j < powers.Count; j++)
                 {
@@ -235,7 +234,7 @@ namespace FantasySim.Simulation.Social
         }
 
         internal bool InContact(Settlement a, Settlement b)
-            => a.Center.StepsTo(b.Center) <= ContactRange && _sim.World.Map.RegionOf(a.Center) == _sim.World.Map.RegionOf(b.Center);
+            => a.Center.StepsTo(b.Center) <= Tuning.Reach && _sim.World.Map.RegionOf(a.Center) == _sim.World.Map.RegionOf(b.Center);
 
         private void Govern(Settlement s, List<Settlement> powers)
         {
@@ -245,7 +244,7 @@ namespace FantasySim.Simulation.Social
             foreach (var other in powers.Where(o => o != s && InContact(s, o)).OrderByDescending(o => Ledger.Between(s.Id, o.Id).Grudge(s.Id)).ToList())
             {
                 var policy = Statecraft.Consider(ruler, Assess(s, other));
-                if (policy == Policy.Nothing) continue;
+                if (policy == Policy.Nothing || !_sim.War.IsOn && (policy == Policy.DeclareWar || policy == Policy.Betray)) continue;
                 // A pact is given a fair trial before anyone breaks it.
                 if (policy == Policy.RefuseTribute || policy == Policy.Betray)
                     if (_sim.Clock.Tick - Ledger.Between(s.Id, other.Id).PactSince < _sim.Clock.TicksPerYear) continue;
@@ -253,13 +252,14 @@ namespace FantasySim.Simulation.Social
             }
         }
 
-        private static float Haste(Policy p)
+        private float Haste(Policy p)
         {
             switch (p)
             {
-                case Policy.DeclareWar: return 0.2f;
-                case Policy.Betray: return 0.06f;
-                case Policy.DemandTribute: return 0.02f;
+                case Policy.DeclareWar: return WarTuning.Haste;
+                case Policy.Betray: return WarTuning.Treachery;
+                case Policy.DemandTribute: return Tuning.TributeHaste;
+                case Policy.OfferAlliance: return Tuning.AllianceHaste;
                 default: return 0.12f;
             }
         }
@@ -270,7 +270,7 @@ namespace FantasySim.Simulation.Social
             var culture = s.Culture.Customs;
             return new Situation
             {
-                TooFewToFight = FightersOf(s.Id).Count < WarSystem.MinBandSize + 1,
+                TooFewToFight = FightersOf(s.Id).Count < WarTuning.SmallestBand + 1,
                 Pact = r.Pact,
                 Trust = r.Trust,
                 OurGrudge = r.Grudge(s.Id),
@@ -366,7 +366,7 @@ namespace FantasySim.Simulation.Social
         /// <summary>A leader who has lost their mind sends the village to war, whatever the odds. Returns the victim, or null if there is nobody to fight.</summary>
         internal Settlement? WageMadWar(Settlement s, Creature leader)
         {
-            if (FightersOf(s.Id).Count < WarSystem.MinBandSize + 1 || Ledger.WarsOf(s.Id).Any()) return null;
+            if (!_sim.War.IsOn || FightersOf(s.Id).Count < WarTuning.SmallestBand + 1 || Ledger.WarsOf(s.Id).Any()) return null;
             var victims = _sim.Settlements.All.Where(o => o != s && o.Population >= SmallestPower && InContact(s, o)).OrderBy(o => o.Id).ToList();
             if (victims.Count == 0) return null;
             var victim = _rng.Pick(victims);
@@ -446,7 +446,7 @@ namespace FantasySim.Simulation.Social
         private void End(War war, Settlement a, Settlement d, WarOutcome outcome, Settlement? winner, bool tribute)
         {
             long now = _sim.Clock.Tick;
-            Ledger.MakePeace(war, outcome, tribute, now, now + (long)(TruceYears * _sim.Clock.TicksPerYear));
+            Ledger.MakePeace(war, outcome, tribute, now, now + (long)(Tuning.TruceYears * _sim.Clock.TicksPerYear));
             _armiesAtStart.Remove(war.Id);
             _sim.Events.Publish(new PeaceEvent(now, war, a, d, winner, tribute));
         }

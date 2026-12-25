@@ -49,7 +49,7 @@ namespace FantasySim.Simulation.Behaviours
             {
                 if (settlement.Population >= 12 && !IsPlanned(c, settlement, StructureKind.Longhouse) && self.Personality.Industry > 0.5f)
                     return StructureKind.Longhouse;
-                if ((self.Calling == Calling.Cleric || self.Calling == Calling.Druid || self.Belief.Worship > 0.35f) && self.Belief.Devotion > 0f && !settlement.Has(c.World, StructureKind.Shrine))
+                if (c.Sim.Religion.IsOn && (self.Calling == Calling.Cleric || self.Calling == Calling.Druid || self.Belief.Worship > 0.35f) && self.Belief.Devotion > 0f && !settlement.Has(c.World, StructureKind.Shrine))
                     return StructureKind.Shrine;
                 if (settlement.Population >= 4 && !settlement.Has(c.World, StructureKind.Well)
                     && c.Map.FindNearest(settlement.Center, 4, t => TerrainInfo.IsDrinkable(t.Terrain)) == null)
@@ -181,7 +181,7 @@ namespace FantasySim.Simulation.Behaviours
             c.SetActivity("chopping wood");
             var r = c.MoveTowards(_tree.Value);
             if (r != MoveResult.Arrived) return Moving(r);
-            c.Sim.Trade.Use(self, Trade.LandUse.Timber, _tree.Value);
+            c.Sim.Land.Use(self, Trade.LandUse.Timber, _tree.Value);
             float amount = (1f + Math.Max(0, self.Abilities.Modifier(Ability.Strength)) * 0.25f) * c.Sim.Trade.ToolBonus(self);
             self.Inventory.AddWood(c.Map[_tree.Value].HarvestTimber(amount));
             self.Needs[StandardNeeds.Rest].Satisfy(-0.01f);

@@ -45,12 +45,10 @@ namespace FantasySim.Simulation.Trade
     /// Hungry, homeless and hard-hearted people near a busy trade route may take to robbery. They stop caravans they can
     /// frighten or beat. When the caravans grow too strong, or nobody travels any more, the gang falls apart.
     /// </summary>
-    public sealed class BanditSystem
+    public sealed class BanditSystem : WorldSystem
     {
-        private const int AmbushRange = 7;
-        private const int SmallestGang = 3, LargestGang = 6;
+        private BanditTuning Tuning => _sim.Config.Tuning.Bandits;
 
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly List<Gang> _gangs = new List<Gang>();
         private readonly NameBook _names = new NameBook();
@@ -58,7 +56,7 @@ namespace FantasySim.Simulation.Trade
 
         public IReadOnlyList<Gang> Gangs => _gangs;
 
-        internal BanditSystem(Simulation sim, Rng rng) { _sim = sim; _rng = rng; }
+        internal BanditSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Bandits) { _rng = rng; }
 
         internal Gang? GangOf(Creature c)
         {
@@ -79,13 +77,13 @@ namespace FantasySim.Simulation.Trade
 
         // ---------------- Taking to the road ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var g in _gangs.ToList()) Live(g);
             if (_gangs.Count >= 3) return;
             // Robbers go where the goods are.
             var route = _sim.Caravans.Routes.Where(r => r.Traffic > 1.2f && r.Trail.Count >= 10 && _gangs.All(g => g.Route != r)).OrderByDescending(r => r.Traffic).ThenBy(r => r.A).ThenBy(r => r.B).FirstOrDefault();
-            if (route != null && _rng.Chance(0.03f * route.Traffic)) TryForm(route);
+            if (route != null && _rng.Chance(Tuning.GangChance * route.Traffic)) TryForm(route);
         }
 
         private void TryForm(TradeRoute route)
@@ -99,9 +97,9 @@ namespace FantasySim.Simulation.Trade
             if (recruits.Count == 0) return;
             // Outlaws run with those they can stand: the boldest picks companions among people like themselves.
             var leader = recruits.Take(5).OrderByDescending(c => c.Personality.Bravery + c.Personality.Aggression).First();
-            var gang = recruits.Where(c => c == leader || _sim.Species.Relation(c.Species, leader.Species) >= 0f).Take(LargestGang).ToList();
+            var gang = recruits.Where(c => c == leader || Disposition.Between(_sim, c.Species, leader.Species) >= 0f).Take(Tuning.LargestGang).ToList();
             if (!gang.Contains(leader)) gang[gang.Count - 1] = leader;
-            if (gang.Count < SmallestGang) return;
+            if (gang.Count < Tuning.SmallestGang) return;
 
             int origin = gang.GroupBy(c => c.SettlementId).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
             var g = new Gang(_nextId++, _names.Take(() => GangNames.Invent(_rng, "gang")), route, origin, hideout.Value, leader.Id, _sim.Clock.Tick);
@@ -175,7 +173,7 @@ namespace FantasySim.Simulation.Trade
         }
 
         /// <summary>Called every hour.</summary>
-        internal void Update()
+        internal override void HourlyUpdate()
         {
             for (int i = _gangs.Count - 1; i >= 0; i--)
             {
@@ -185,7 +183,7 @@ namespace FantasySim.Simulation.Trade
                 {
                     if (x.UnderAttack || x.IsRelief && x.Load < 1f || x.Load < 1f || x.Phase != CaravanPhase.Outbound && x.Phase != CaravanPhase.Homebound || x.MetGangs.Contains(g.Id)) continue;
                     var master = _sim.Creatures.Get(x.MasterId);
-                    if (master == null || master.Position.StepsTo(g.Hideout) > AmbushRange) continue;
+                    if (master == null || master.Position.StepsTo(g.Hideout) > Tuning.AmbushRange) continue;
                     var robbers = Ready(g);
                     if (robbers.Count < 2) continue;
                     x.MetGangs.Add(g.Id);

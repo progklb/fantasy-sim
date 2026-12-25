@@ -78,7 +78,7 @@ namespace FantasySim.Simulation.Behaviours
             a.Skills.Practice(Skill.Persuasion, 0.5f, a.Abilities);
 
             float compat = a.Personality.Compatibility(b.Personality);
-            float racial = c.Sim.Species.Relation(a.Species, b.Species);
+            float racial = Disposition.Between(c.Sim, a.Species, b.Species);
             float quarrel = 0.06f + (a.Personality.Aggression + b.Personality.Aggression) * 0.08f - compat * 0.08f - racial * 0.05f;
             if (rng.Chance(Math.Max(0.02f, quarrel)))
             {

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.20.0 (2026-12-25)
+
+Every system can be switched off, and the numbers most worth changing are in one settings file. With the default settings, the same seeds
+give exactly the same worlds as 0.19.0.
+
+- **Switches:** culture, religion, diplomacy, war, trade, bandits, artifacts, enchantments, spells, tales, evolution, plagues, migration,
+  and the stories about families, wars and villages. `--without war,plagues` leaves them out of a new world. A system that needs another
+  one is left out with it: without trade there are no robbers, and without diplomacy there is no war.
+- **Knobs:** about 60 numbers, such as how often people have children, how easily leaders go to war, and how fast a treasure drives its
+  owner mad. `--write-settings FILE` writes them all to a file with an explanation and a range for each. `--settings FILE` plays with it.
+  A mistake in the file is pointed out with its line number.
+- **Loaded worlds** keep the systems they were made with, but take the knobs from `--settings`.
+- **For developers:** every system derives from `WorldSystem`, and `Simulation` gives them their turns from one list. In
+  `SimulationConfig`, `Systems` replaces `Stories` and `EnableMigration`, and `Tuning` replaces `PopulationScale`, `PlagueChancePerDay` and
+  `EvolutionSpeed`. `sim.Land` keeps track of who uses which land, which `sim.Trade` did before.
+- **Older saves** still load. They forget which village used which land in the days before, so they carry on a little differently.
+  If a world was made with stories or migration switched off, these are on again.
+- **Changed names:** `--without families, wars, villages` is now `--without familystories, warstories, villagestories`, or `stories` for
+  all three.
+
 ## 0.19.0 (2026-12-25)
 
 A page for every village that says who resents whom, and why. The same seeds give exactly the same worlds as 0.18.0. Older saves still

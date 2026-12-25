@@ -15,7 +15,7 @@ namespace FantasySim.Simulation.History
     /// Tells the life of one person. The chronicle holds what happened, so this only remembers where people have lived, and never
     /// changes anything in the world.
     /// </summary>
-    public sealed class Biographer
+    public sealed class Biographer : WorldSystem
     {
         private readonly struct Stay
         {
@@ -24,14 +24,13 @@ namespace FantasySim.Simulation.History
             public Stay(long since, int village) { Since = since; Village = village; }
         }
 
-        private readonly Simulation _sim;
         private readonly OrderedMap<EntityId, List<Stay>> _homes = new OrderedMap<EntityId, List<Stay>>();
 
-        internal Biographer(Simulation sim) { _sim = sim; }
+        internal Biographer(Simulation sim) : base(sim) { }
 
         private int Day => _sim.Clock.TicksPerDay;
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var c in _sim.Creatures.All)
             {

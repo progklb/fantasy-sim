@@ -19,7 +19,6 @@ namespace FantasySim.Simulation.Lore
     /// </summary>
     public sealed partial class VillageStories : StoryTeller
     {
-        private const float QuietDayChance = 0.15f;
 
         private readonly List<FoodMemory> _food = new List<FoodMemory>();
         private readonly Dictionary<int, long> _leadsSince = new Dictionary<int, long>();
@@ -29,29 +28,27 @@ namespace FantasySim.Simulation.Lore
         /// <summary>Which villages have fed each other in hungry times, and which have refused to.</summary>
         public IReadOnlyList<FoodMemory> FoodMemories => _food;
 
-        internal VillageStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Villages)
+        internal VillageStories(Simulation sim, Rng rng) : base(sim, rng, WorldSystems.VillageStories)
         {
             if (!IsOn) return;
-            var bus = sim.Events;
-            bus.Subscribe<LeaderChangedEvent>(OnLeader);
-            bus.Subscribe<CaravanTradedEvent>(OnFoodBrought);
-            bus.Subscribe<WarDeclaredEvent>(OnWar);
-            bus.Subscribe<RiteHeldEvent>(OnRite);
-            bus.Subscribe<StructureBuiltEvent>(OnBuilt);
-            HearAboutDepartures(bus);
-            bus.Subscribe<CreatureDiedEvent>(e => Ends.RemoveAll(l => l.Other == e.Creature.Id && IsOurs(l.Kind)));
+            Listen<LeaderChangedEvent>(OnLeader);
+            Listen<CaravanTradedEvent>(OnFoodBrought);
+            Listen<WarDeclaredEvent>(OnWar);
+            Listen<RiteHeldEvent>(OnRite);
+            Listen<StructureBuiltEvent>(OnBuilt);
+            HearAboutDepartures();
+            Listen<CreatureDiedEvent>(e => Ends.RemoveAll(l => l.Other == e.Creature.Id && IsOurs(l.Kind)));
         }
 
         private static bool IsOurs(LooseEndKind kind) => kind is LooseEndKind.Ousted or LooseEndKind.FedBy or LooseEndKind.TurnedAway;
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
-            if (!IsOn) return;
             // Whoever lives there again, for example because they married into it, is no longer away.
             Ends.RemoveAll(l => l.Kind is (LooseEndKind.Left or LooseEndKind.Banished) && _sim.Creatures.Get(l.Who) is Creature c && VillageNamed(l.Thing) is Settlement old && c.SettlementId == old.Id);
             foreach (var village in _sim.Settlements.All.ToList())
             {
-                if (!_rng.Chance(QuietDayChance)) continue;
+                if (!_rng.Chance(_sim.Config.Tuning.VillageStories.Chance)) continue;
                 var possible = new List<(Creature, Moment)>();
                 foreach (var c in Residents(village).Where(IsAround))
                     foreach (var m in MomentsFor(c, village)) possible.Add((c, m));

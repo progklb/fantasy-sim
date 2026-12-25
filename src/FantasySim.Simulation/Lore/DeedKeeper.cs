@@ -18,31 +18,28 @@ namespace FantasySim.Simulation.Lore
     /// The honest witness. It notices what people will want to tell stories about, and remembers how and why it really
     /// happened. What becomes of the story afterwards is up to the <see cref="TaleSystem"/>.
     /// </summary>
-    public sealed class DeedKeeper
+    public sealed class DeedKeeper : WorldSystem
     {
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly Dictionary<EntityId, int> _wolves = new Dictionary<EntityId, int>();
         private readonly Dictionary<int, int> _oldest = new Dictionary<int, int>();
         private EntityId _lastFoe;
 
-        internal DeedKeeper(Simulation sim, Rng rng)
+        internal DeedKeeper(Simulation sim, Rng rng) : base(sim, WorldSystems.Tales)
         {
-            _sim = sim;
             _rng = rng;
-            var bus = sim.Events;
-            bus.Subscribe<CreatureDiedEvent>(OnDied);
-            bus.Subscribe<EpithetEvent>(OnEpithet);
-            bus.Subscribe<BattleEvent>(OnBattle);
-            bus.Subscribe<ArtifactEvent>(OnArtifact);
-            bus.Subscribe<MadnessEvent>(e => { if (e.Stage == 2) Quiet(e.Creature.Id, $"lost their mind to {e.Artifact.Name}", "", "", 0, 20f, Motive.Unknown); });
-            bus.Subscribe<RobberyEvent>(OnRobbery);
-            bus.Subscribe<CaravanTradedEvent>(OnTraded);
-            bus.Subscribe<SettlementFoundedEvent>(OnFounded);
-            bus.Subscribe<SchismEvent>(e => Quiet(e.Cult.ProphetId, $"led {{0}} out of {e.From.Name} to found {e.To.Name}", "one follower", "followers", e.People, 18f, Motive.Duty, "to live as they believed"));
-            bus.Subscribe<CultFoundedEvent>(e => Quiet(e.Prophet.Id, $"heard a voice and founded {e.Cult.Name}", "", "", 0, 12f, Motive.Unknown));
-            bus.Subscribe<CreatureBornEvent>(OnBorn);
-            bus.Subscribe<PartnershipEvent>(OnPartners);
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<EpithetEvent>(OnEpithet);
+            Listen<BattleEvent>(OnBattle);
+            Listen<ArtifactEvent>(OnArtifact);
+            Listen<MadnessEvent>(e => { if (e.Stage == 2) Quiet(e.Creature.Id, $"lost their mind to {e.Artifact.Name}", "", "", 0, 20f, Motive.Unknown); });
+            Listen<RobberyEvent>(OnRobbery);
+            Listen<CaravanTradedEvent>(OnTraded);
+            Listen<SettlementFoundedEvent>(OnFounded);
+            Listen<SchismEvent>(e => Quiet(e.Cult.ProphetId, $"led {{0}} out of {e.From.Name} to found {e.To.Name}", "one follower", "followers", e.People, 18f, Motive.Duty, "to live as they believed"));
+            Listen<CultFoundedEvent>(e => Quiet(e.Prophet.Id, $"heard a voice and founded {e.Cult.Name}", "", "", 0, 12f, Motive.Unknown));
+            Listen<CreatureBornEvent>(OnBorn);
+            Listen<PartnershipEvent>(OnPartners);
         }
 
         // ---------------- Deeds worth telling ----------------

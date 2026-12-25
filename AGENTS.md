@@ -72,6 +72,12 @@ starts from `StoryTeller`, which picks the moments and keeps them rare.
 lives (`--chronicle FILE --lives FILE`). Look for claims that are not true, lines that say the same thing twice, and lines you would have to
 explain. Tests don't find those.
 
+## Systems
+
+Everything that takes turns in the world derives from `WorldSystem` and can be switched off, except for the basics such as villages and
+population. The README has the steps for a new one, under "Extending". A number belongs in `WorldTuning` only if someone would want to
+turn it while designing the game. The others stay next to the code that uses them.
+
 ## Commits
 
 - Commit as you go: one logical change per commit, once it builds and its tests pass. The message says what changed and why.

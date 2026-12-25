@@ -270,7 +270,7 @@ namespace FantasySim.Simulation.Lore
             var young = _sim.Artifacts.Residents(village).Where(o => !o.IsAdult(_sim.Clock) && !o.IsInfant(_sim.Clock)).ToList();
             if (young.Count >= 2 && c.Calling > Calling.Commoner) m.Add("imitated", 1f, () =>
             {
-                foreach (var y in young) y.Customs.Adjust(Custom.Honour(c.Calling.ToString()), 0.15f);
+                foreach (var y in young) _sim.Culture.Impress(y, Custom.Honour(c.Calling.ToString()), 0.15f);
                 Tell(a, c, $"The children of {village.Name} play at being {c.Label}, and fight over who gets to hold the stick that stands for {a.Name}", 2);
             });
         }

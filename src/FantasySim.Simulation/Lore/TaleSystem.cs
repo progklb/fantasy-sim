@@ -18,40 +18,37 @@ namespace FantasySim.Simulation.Lore
     /// People care how they are spoken of, and a hero whose good deed is told as greed does not take it well.
     /// Children who grow up on a hero's tale want to be like them, and some are named after them.
     /// </summary>
-    public sealed class TaleSystem
+    public sealed class TaleSystem : WorldSystem
     {
-        private const int VillagesForLegend = 3;
+        private TaleTuning Tuning => _sim.Config.Tuning.Tales;
 
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly HashSet<int> _legends = new HashSet<int>(), _grown = new HashSet<int>();
 
         public TaleBook Book { get; } = new TaleBook();
 
-        internal TaleSystem(Simulation sim, Rng rng)
+        internal TaleSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Tales)
         {
-            _sim = sim;
             _rng = rng;
-            var bus = sim.Events;
-            bus.Subscribe<SettlementAbandonedEvent>(e => Book.ForgetCommunity(e.Settlement.Id));
-            bus.Subscribe<SettlementFoundedEvent>(e => { foreach (var t in Book.KnownTo(e.Settlement.ParentId).ToList()) t.SpreadTo(e.Settlement.Id); });
-            bus.Subscribe<SeasonChangedEvent>(_ => Book.Fade(0.12f));
+            Listen<SettlementAbandonedEvent>(e => Book.ForgetCommunity(e.Settlement.Id));
+            Listen<SettlementFoundedEvent>(e => { foreach (var t in Book.KnownTo(e.Settlement.ParentId).ToList()) t.SpreadTo(e.Settlement.Id); });
+            Listen<SeasonChangedEvent>(_ => Book.Fade(0.12f));
         }
 
         /// <summary>A new story to tell. The truth in it never changes again.</summary>
         internal void Add(Creature hero, Deed deed, float fame)
         {
-            if (Book.Tales.Any(t => t.IsAbout(hero.Id, deed))) return;
-            Book.Add(hero.Id, hero.FullName, deed, _rng.Range(0, Tale.MostAdded), hero.SettlementId, fame, _sim.Clock.Tick);
+            if (!IsOn || Book.Tales.Any(t => t.IsAbout(hero.Id, deed))) return;
+            Book.Add(hero.Id, hero.FullName, deed, _rng.Range(0, Tuning.MostAdded), hero.SettlementId, fame, _sim.Clock.Tick);
         }
 
         // ---------------- Telling them ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var s in _sim.Settlements.All.ToList())
             {
-                if (!_rng.Chance(0.2f)) continue;
+                if (!_rng.Chance(Tuning.TellingChance)) continue;
                 var known = Book.KnownTo(s.Id).ToList();
                 if (known.Count > 0) TellIn(s, _rng.PickWeighted(known, t => t.Fame + 2f));
             }
@@ -77,10 +74,10 @@ namespace FantasySim.Simulation.Lore
             if (tale.TrueCount > 0 && tale.ToldCount >= Math.Max(4, Math.Min(tale.TrueCount * 3, tale.TrueCount + 15)) && _grown.Add(tale.Id))
                 _sim.Events.Publish(new TaleGrewEvent(_sim.Clock.Tick, tale, s));
 
-            if (tale.KnownBy.Count >= VillagesForLegend && tale.Fame >= 25f && _legends.Add(tale.Id)) _sim.Events.Publish(new LegendBornEvent(_sim.Clock.Tick, tale));
+            if (tale.KnownBy.Count >= Tuning.VillagesForLegend && tale.Fame >= 25f && _legends.Add(tale.Id)) _sim.Events.Publish(new LegendBornEvent(_sim.Clock.Tick, tale));
 
             // Travellers carry a good story to the next village, unless the two are at war.
-            if (!_rng.Chance(0.08f + 0.25f * skill)) return;
+            if (!_rng.Chance(Tuning.SpreadChance + 0.25f * skill)) return;
             var next = _sim.Diplomacy.Ledger.Relations.Where(r => (r.A == s.Id || r.B == s.Id) && r.Pact != Pact.War).Select(r => _sim.Settlements.Get(r.Other(s.Id)))
                 .Where(v => v != null && !tale.KnownBy.Contains(v.Id)).Select(v => v!).ToList();
             if (next.Count == 0) return;
@@ -134,15 +131,15 @@ namespace FantasySim.Simulation.Lore
             if (hero == null || hero.Calling <= Calling.Commoner || hero.Epithet == "the Oathbreaker") return;
             foreach (var y in youths)
             {
-                y.Customs.Adjust(Custom.Honour(hero.Calling.ToString()), 0.005f);
-                y.Customs.Adjust(Custom.Virtue(Virtues.Valour), 0.002f);
+                _sim.Culture.Impress(y, Custom.Honour(hero.Calling.ToString()), 0.005f);
+                _sim.Culture.Impress(y, Custom.Virtue(Virtues.Valour), 0.002f);
             }
         }
 
         /// <summary>The hero a newborn is named after, if the parents love an old tale enough.</summary>
         internal Creature? NamesakeFor(Creature child)
         {
-            if (child.SettlementId == 0 || !_rng.Chance(0.06f)) return null;
+            if (child.SettlementId == 0 || !_rng.Chance(Tuning.NamesakeChance)) return null;
             foreach (var t in Book.KnownTo(child.SettlementId).Where(t => t.Fame > 25f).OrderByDescending(t => t.Fame))
             {
                 var hero = _sim.FindCreature(t.HeroId);

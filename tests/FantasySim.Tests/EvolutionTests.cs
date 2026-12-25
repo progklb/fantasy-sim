@@ -117,7 +117,7 @@ public class EvolutionTests
     public void IsolatedVillages_BecomePeoplesOfTheirOwn()
     {
         var cfg = SimulationConfig.Default(2);
-        cfg.EvolutionSpeed = 2f;
+        cfg.Tuning.Evolution.Speed = 2f;
         var sim = Sim.Create(cfg);
         KindAroseEvent? arose = null;
         sim.Events.Subscribe<KindAroseEvent>(e => { if (e.Homeland != null) arose ??= e; });
@@ -147,7 +147,7 @@ public class EvolutionTests
         var cfg = SimulationConfig.Default(3);
         cfg.World.Width = 64;
         cfg.World.Height = 32;
-        cfg.EvolutionSpeed = 0f;
+        cfg.Tuning.Evolution.Speed = 0f;
         var sim = Sim.Create(cfg);
         sim.RunYears(6);
         Assert.Empty(sim.Evolution.NewKinds);

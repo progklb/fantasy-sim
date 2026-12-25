@@ -17,13 +17,10 @@ namespace FantasySim.Simulation.Trade
     /// Sends caravans between villages that each have what the other lacks, moves them there and back, and keeps the history
     /// of every route. Trade builds trust, wears paths into roads, and can save a hungry neighbour.
     /// </summary>
-    public sealed class CaravanSystem
+    public sealed class CaravanSystem : WorldSystem
     {
-        private const float PackSize = 9f;
-        private const int LargestCaravan = 7;
-        private const float LeastGain = 4f;
+        private TradeTuning Tuning => _sim.Config.Tuning.Trade;
 
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly List<Caravan> _caravans = new List<Caravan>();
         private readonly Dictionary<(int, int), TradeRoute> _routes = new Dictionary<(int, int), TradeRoute>();
@@ -32,7 +29,7 @@ namespace FantasySim.Simulation.Trade
         public IReadOnlyList<Caravan> Caravans => _caravans;
         public IEnumerable<TradeRoute> Routes => _routes.Values;
 
-        internal CaravanSystem(Simulation sim, Rng rng) { _sim = sim; _rng = rng; }
+        internal CaravanSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Trade) { _rng = rng; }
 
         internal Caravan? CaravanOf(Creature c)
         {
@@ -62,7 +59,7 @@ namespace FantasySim.Simulation.Trade
 
         // ---------------- Setting out ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var r in _routes.Values) { r.Danger *= 0.985f; r.Traffic *= 0.97f; }
             ForgetOldRoads();
@@ -71,8 +68,8 @@ namespace FantasySim.Simulation.Trade
                 if (s.Population < 8 || _caravans.Any(c => c.HomeId == s.Id)) continue;
                 var village = _sim.Trade.Of(s.Id);
                 if (village == null || _sim.Clock.Tick < village.NextCaravanTick) continue;
-                if (_rng.Chance(0.25f) && SendRelief(s)) continue;
-                if (_sim.Clock.Season != Season.Winter && _rng.Chance(0.35f)) SendTraders(s, village);
+                if (_rng.Chance(Tuning.ReliefChance) && SendRelief(s)) continue;
+                if (_sim.Clock.Season != Season.Winter && _rng.Chance(Tuning.CaravanChance)) SendTraders(s, village);
             }
         }
 
@@ -82,8 +79,8 @@ namespace FantasySim.Simulation.Trade
             Settlement? best = null; Bargain? deal = null; float bestScore = 0f;
             foreach (var other in Partners(s))
             {
-                var plan = Barter.Plan(village.Market, _sim.Trade.Of(other.Id)?.Market ?? village.Market, PackSize * 3f);
-                if (!plan.IsWorthwhile || plan.Gain < LeastGain) continue;
+                var plan = Barter.Plan(village.Market, _sim.Trade.Of(other.Id)?.Market ?? village.Market, Tuning.PackSize * 3f);
+                if (!plan.IsWorthwhile || plan.Gain < Tuning.LeastGain) continue;
                 var route = RouteBetween(s.Id, other.Id);
                 float score = plan.Gain / (12f + s.Center.StepsTo(other.Center)) / (1f + route.Danger * 0.4f);
                 if (score > bestScore) { bestScore = score; best = other; deal = plan; }
@@ -110,7 +107,7 @@ namespace FantasySim.Simulation.Trade
                 {
                     var crew = Crew(s, 3);
                     if (crew.Count < 2) return false;
-                    float grain = Math.Min(PackSize * 3f, s.StoredFood * 0.3f);
+                    float grain = Math.Min(Tuning.PackSize * 3f, s.StoredFood * 0.3f);
                     SetOut(s, other, Bargain.Gift(new[] { new Lot(StandardGoods.Food, grain, 1f) }), RouteBetween(s.Id, other.Id), crew, relief: true);
                     return true;
                 }
@@ -124,7 +121,7 @@ namespace FantasySim.Simulation.Trade
         {
             var able = _sim.Diplomacy.AbleBodied(s.Id).Where(c => c.IsAlive && c.WarbandId == 0 && c.CaravanId == 0 && c.QuestArtifactId == 0
                 && c.Id != s.LeaderId && c.Position.StepsTo(s.Center) <= 20 && c.Needs.Wellbeing > 0.4f && !HasLittleOnes(c)).ToList();
-            size = Math.Min(Math.Min(size, LargestCaravan), able.Count / 2);
+            size = Math.Min(Math.Min(size, Tuning.LargestCaravan), able.Count / 2);
             if (size < 2) return new List<Creature>();
             var master = able.OrderByDescending(c => c.Skills.Bonus(Skill.Persuasion, c.Abilities) + c.CaravansLed * 2f + c.Personality.Curiosity * 3f).First();
             var crew = new List<Creature> { master };
@@ -157,7 +154,7 @@ namespace FantasySim.Simulation.Trade
         // ---------------- On the road ----------------
 
         /// <summary>Called every hour.</summary>
-        internal void Update()
+        internal override void HourlyUpdate()
         {
             for (int i = _caravans.Count - 1; i >= 0; i--)
             {
@@ -227,7 +224,7 @@ namespace FantasySim.Simulation.Trade
             }
             if (given.Count == 0) return;
 
-            var received = x.IsRelief ? new List<Lot>() : Barter.Repay(value, x.Plan, homeMarket, hostMarket, PackSize * members.Count);
+            var received = x.IsRelief ? new List<Lot>() : Barter.Repay(value, x.Plan, homeMarket, hostMarket, Tuning.PackSize * members.Count);
             foreach (var lot in received) x.Pack(lot.Good, _sim.Trade.Withdraw(host, lot.Good, lot.Amount));
             foreach (var c in members) Provision(host, c);
 

@@ -87,7 +87,7 @@ namespace FantasySim.Simulation.Behaviours
             _hours++;
             var tile = c.Map[_site.Value];
             float rich = c.Sim.Trade.Richness(info.Kind, tile);
-            float amount = info.Yield * rich * Effort(c, info);
+            float amount = info.Yield * rich * Effort(c, info) * c.Sim.Config.Tuning.Trade.WorkYield;
             switch (info.Kind)
             {
                 case Livelihood.Fishing: amount = tile.HarvestFish(amount); break;
@@ -97,7 +97,7 @@ namespace FantasySim.Simulation.Behaviours
                     if (amount > 0f && tile.Ore <= 0f) c.Sim.Trade.OnTileMinedOut(c.Self, tile.Position);
                     break;
             }
-            c.Sim.Trade.Use(c.Self, info.Use, _site.Value);
+            c.Sim.Land.Use(c.Self, info.Use, _site.Value);
             Take(c, info.Product, amount);
             // Worked out: carry home what there is.
             if (rich < 0.1f) _hours = LongestShift;
@@ -112,7 +112,7 @@ namespace FantasySim.Simulation.Behaviours
             if (r != MoveResult.Arrived) return Moving(r);
             var market = c.Sim.Trade.Of(village.Id)!.Market;
             // Without a proper smithy, half the heat is lost to the wind.
-            float amount = _job!.Info.Yield * Effort(c, _job.Info) * (smithy == null ? 0.5f : 1f);
+            float amount = _job!.Info.Yield * Effort(c, _job.Info) * (smithy == null ? 0.5f : 1f) * c.Sim.Config.Tuning.Trade.WorkYield;
             amount = Math.Min(amount, Math.Min(market.Stock(StandardGoods.Ore) / TradeSystem.OrePerTool, market.Stock(StandardGoods.Timber) / TradeSystem.TimberPerTool));
             if (amount < 0.02f) { _hours = LongestShift; return c.Self.Burden == null ? ActionStatus.Failed : ActionStatus.Running; }
             market.Take(StandardGoods.Ore, amount * TradeSystem.OrePerTool);

@@ -119,8 +119,8 @@ public class EconomyTests
             quarrels++;
             var uses = new[] { LandUse.Water, LandUse.Fishing, LandUse.Forage, LandUse.Hunting, LandUse.Timber, LandUse.Mining, LandUse.Herbs };
             string use = uses.Single(u => e.Cause.StartsWith(LandUse.PlaceName(u)));
-            Assert.True(sim.Trade.Commons.UseBy(e.A.Id, use, e.Place) >= 1f);
-            Assert.True(sim.Trade.Commons.UseBy(e.B.Id, use, e.Place) >= 1f);
+            Assert.True(sim.Land.Commons.UseBy(e.A.Id, use, e.Place) >= 1f);
+            Assert.True(sim.Land.Commons.UseBy(e.B.Id, use, e.Place) >= 1f);
         });
         sim.RunYears(3);
 

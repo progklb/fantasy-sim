@@ -17,18 +17,17 @@ namespace FantasySim.Simulation.Social
     /// Detects villages forming as homes cluster together, tracks residents, elects leaders, tends farms,
     /// passes homes to heirs, and records abandonment.
     /// </summary>
-    public sealed class SettlementSystem
+    public sealed class SettlementSystem : WorldSystem
     {
         internal const int Radius = 8;
         private readonly NameBook _names = new NameBook();
 
-        private readonly Simulation _sim;
         private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
         private int _nextId = 1;
 
         private readonly HouseholdSystem _households;
 
-        internal SettlementSystem(Simulation sim) { _sim = sim; _households = new HouseholdSystem(sim, this); }
+        internal SettlementSystem(Simulation sim) : base(sim) { _households = new HouseholdSystem(sim, this); }
 
         public IEnumerable<Settlement> All => _settlements.Values.Where(s => !s.IsAbandoned);
         public IEnumerable<Settlement> History => _settlements.Values;
@@ -163,7 +162,7 @@ namespace FantasySim.Simulation.Social
         private bool IsBuilding(Settlement s)
             => _sim.Creatures.All.Any(c => c.IsAlive && c.SettlementId == s.Id && _sim.World.Structures.Get(c.HomeId) is { IsComplete: false });
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             TendFarms();
             _households.DailyUpdate();

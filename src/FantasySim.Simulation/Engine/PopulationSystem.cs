@@ -17,19 +17,18 @@ namespace FantasySim.Simulation.Engine
     /// Places the first inhabitants, keeps packs organised, brings migrants when a species dwindles,
     /// notices extinctions and occasionally lets plague loose in crowded places.
     /// </summary>
-    public sealed class PopulationSystem
+    public sealed class PopulationSystem : WorldSystem
     {
-        private readonly Simulation _sim;
         private readonly List<string> _extinct = new List<string>();
         private readonly Dictionary<string, long> _mourned = new Dictionary<string, long>();
 
-        internal PopulationSystem(Simulation sim) { _sim = sim; }
+        internal PopulationSystem(Simulation sim) : base(sim) { }
 
         internal void SeedInitialPopulation()
         {
             foreach (var species in _sim.Species.All.ToList())
             {
-                int count = (int)Math.Round(species.InitialPopulation * _sim.Config.PopulationScale);
+                int count = (int)Math.Round(species.InitialPopulation * _sim.Config.Tuning.People.StartingNumbers);
                 if (species.PopulationCap > 0) count = Math.Min(count, species.PopulationCap);
                 if (count <= 0) continue;
                 if (species.IsSapient) SeedClans(species, count);
@@ -107,7 +106,7 @@ namespace FantasySim.Simulation.Engine
                         child.FamilyName = mother.FamilyName;
                     }
                 }
-                FoundingCustoms.Teach(clan, rng);
+                if (_sim.Culture.IsOn) FoundingCustoms.Teach(clan, rng);
                 foreach (var c in clan) _sim.Spawn(c);
             }
         }
@@ -157,7 +156,7 @@ namespace FantasySim.Simulation.Engine
             return p;
         }
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             var counts = new Dictionary<string, int>();
             foreach (var c in _sim.Creatures.All) counts[c.Species.Id] = counts.TryGetValue(c.Species.Id, out var n) ? n + 1 : 1;
@@ -177,7 +176,7 @@ namespace FantasySim.Simulation.Engine
                 }
                 if (n > 0) _extinct.Remove(s.Id);
 
-                if (_sim.Config.EnableMigration && s.MinViablePopulation > 0 && line < s.MinViablePopulation && _sim.Rng.Chance(0.08f))
+                if (_sim.Systems.Includes(WorldSystems.Migration) && s.MinViablePopulation > 0 && line < s.MinViablePopulation && _sim.Rng.Chance(_sim.Config.Tuning.Migration.Chance))
                     Migrate(s);
             }
 
@@ -228,7 +227,7 @@ namespace FantasySim.Simulation.Engine
                 _sim.Spawn(c);
                 if (i == 0) _sim.Events.Publish(new CreatureArrivedEvent(_sim.Clock.Tick, c, $"a band of {NumberWords.Of(group)} {s.Plural.ToLowerInvariant()} migrated into the land"));
             }
-            if (s.IsSapient) FoundingCustoms.Teach(band, rng);
+            if (s.IsSapient && _sim.Culture.IsOn) FoundingCustoms.Teach(band, rng);
         }
 
         private void OrganisePacks()
@@ -248,7 +247,7 @@ namespace FantasySim.Simulation.Engine
 
         private void MaybePlague()
         {
-            if (!_sim.Rng.Chance(_sim.Config.PlagueChancePerDay)) return;
+            if (!_sim.Systems.Includes(WorldSystems.Plagues) || !_sim.Rng.Chance(_sim.Config.Tuning.Plagues.Chance)) return;
             var crowded = _sim.Settlements.All.Where(s => s.Population >= 10).ToList();
             if (crowded.Count == 0) return;
             var town = _sim.Rng.Pick(crowded);

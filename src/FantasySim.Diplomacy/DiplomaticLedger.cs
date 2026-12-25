@@ -14,6 +14,11 @@ namespace FantasySim.Diplomacy
         private readonly OrderedMap<(int, int), Relation> _relations = new OrderedMap<(int, int), Relation>();
         private readonly List<War> _wars = new List<War>();
 
+        private readonly bool _isBlank;
+
+        /// <param name="isBlank">Nothing is ever written down, so everyone is a stranger every time. For a world without diplomacy.</param>
+        public DiplomaticLedger(bool isBlank = false) { _isBlank = isBlank; }
+
         public IEnumerable<Relation> Relations => _relations.Values;
         /// <summary>Every war ever fought, oldest first.</summary>
         public IReadOnlyList<War> History => _wars;
@@ -25,6 +30,7 @@ namespace FantasySim.Diplomacy
 
         public Relation Between(int a, int b)
         {
+            if (_isBlank) return new Relation(a, b);
             if (!_relations.TryGetValue(Key(a, b), out var r)) _relations[Key(a, b)] = r = new Relation(a, b);
             return r;
         }

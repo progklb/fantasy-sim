@@ -61,6 +61,7 @@ namespace FantasySim.Simulation.Social
             // Large villages feel the strain too, long before they split.
             var village = _sim.Settlements.Get(mother.SettlementId);
             if (village != null) fertility /= 1f + (float)Math.Pow(village.Population / 45f, 2);
+            if (mother.Species.IsSapient) fertility *= _sim.Config.Tuning.People.Fertility;
             if (!_sim.Rng.Chance(fertility)) return;
 
             float gestationDays = childSpecies.GestationDays * _sim.Rng.Range(0.9f, 1.1f);
@@ -162,7 +163,7 @@ namespace FantasySim.Simulation.Social
             mother.Status.Apply(StatusKind.Recovering, now + (long)(species.BirthRecoveryDays * _sim.Clock.TicksPerDay));
 
             // Childbirth carries risk for sapients, less so when a healer is close.
-            if (species.IsSapient && _sim.Rng.Chance(0.015f)) _sim.Kill(mother, "childbirth");
+            if (species.IsSapient && _sim.Rng.Chance(_sim.Config.Tuning.People.ChildbirthRisk)) _sim.Kill(mother, "childbirth");
         }
     }
 }

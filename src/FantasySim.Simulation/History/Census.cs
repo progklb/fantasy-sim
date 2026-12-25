@@ -18,9 +18,8 @@ namespace FantasySim.Simulation.History
     }
 
     /// <summary>Population statistics over time, for graphs, balancing and the curious.</summary>
-    public sealed class Census
+    public sealed class Census : WorldSystem
     {
-        private readonly Simulation _sim;
         private readonly List<YearRecord> _years = new List<YearRecord>();
         private YearRecord _current;
 
@@ -29,19 +28,18 @@ namespace FantasySim.Simulation.History
         public long TotalBirths { get; private set; }
         public long TotalDeaths { get; private set; }
 
-        internal Census(Simulation sim)
+        internal Census(Simulation sim) : base(sim)
         {
-            _sim = sim;
             _current = new YearRecord(sim.Clock.Year);
             _years.Add(_current);
-            sim.Events.Subscribe<CreatureBornEvent>(e => { Inc(_current.Births, e.Child.Species.Id); TotalBirths++; });
-            sim.Events.Subscribe<CreatureDiedEvent>(e =>
+            Listen<CreatureBornEvent>(e => { Inc(_current.Births, e.Child.Species.Id); TotalBirths++; });
+            Listen<CreatureDiedEvent>(e =>
             {
                 Inc(_current.Deaths, e.Creature.Species.Id);
                 Inc(_current.CausesOfDeath, e.Cause.StartsWith("slain") ? "killed" : e.Cause.StartsWith("burned") ? "burned" : e.Cause.StartsWith("drained") ? "magic" : e.Cause);
                 TotalDeaths++;
             });
-            sim.Events.Subscribe<NewYearEvent>(e =>
+            Listen<NewYearEvent>(e =>
             {
                 Snapshot(_current);
                 _current = new YearRecord(e.Year);
@@ -51,7 +49,7 @@ namespace FantasySim.Simulation.History
 
         private static void Inc(Dictionary<string, int> d, string key) => d[key] = d.TryGetValue(key, out var n) ? n + 1 : 1;
 
-        internal void DailyUpdate() => Snapshot(_current);
+        internal override void DailyUpdate() => Snapshot(_current);
 
         private void Snapshot(YearRecord r)
         {

@@ -17,7 +17,7 @@ namespace FantasySim.Simulation.Trade
     /// and get better at what they do often. So a village in the hills drifts into mining and one by the water into fishing,
     /// without anyone deciding it.
     /// </summary>
-    public sealed class TradeSystem
+    public sealed class TradeSystem : WorldSystem
     {
         /// <summary>How far from the middle of the village people go to work.</summary>
         internal const int WorkRange = 16;
@@ -29,31 +29,21 @@ namespace FantasySim.Simulation.Trade
         /// <summary>Ore and timber that go into one unit of tools.</summary>
         internal const float OrePerTool = 2f, TimberPerTool = 0.5f;
 
-        private readonly Simulation _sim;
         private readonly Rng _rng;
         private readonly OrderedMap<int, VillageEconomy> _villages = new OrderedMap<int, VillageEconomy>();
 
-        /// <summary>Who has lately been living from which land.</summary>
-        public Commons Commons { get; } = new Commons();
         public IEnumerable<VillageEconomy> Villages => _villages.Values;
 
-        internal TradeSystem(Simulation sim, Rng rng)
+        internal TradeSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Trade)
         {
-            _sim = sim;
             _rng = rng;
-            sim.Events.Subscribe<SettlementAbandonedEvent>(e => { _villages.Remove(e.Settlement.Id); Commons.Remove(e.Settlement.Id); });
+            Listen<SettlementAbandonedEvent>(e => { _villages.Remove(e.Settlement.Id); });
         }
 
         public VillageEconomy? Of(int villageId) => _villages.TryGetValue(villageId, out var v) ? v : null;
 
         /// <summary>How much faster this person works thanks to the village's tools.</summary>
         internal float ToolBonus(Creature c) => Of(c.SettlementId)?.ToolBonus ?? 1f;
-
-        /// <summary>Records that someone made use of a place for their village.</summary>
-        internal void Use(Creature c, string use, GridPoint place, float amount = 1f)
-        {
-            if (c.SettlementId != 0 && c.Species.IsSapient) Commons.Visit(c.SettlementId, use, place, amount);
-        }
 
         /// <summary>Where goods are kept and swapped.</summary>
         internal GridPoint StoreOf(Settlement s)
@@ -79,9 +69,8 @@ namespace FantasySim.Simulation.Trade
 
         // ---------------- The village day ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
-            Commons.Fade(0.06f);
             foreach (var s in _sim.Settlements.All.ToList())
             {
                 if (!_villages.TryGetValue(s.Id, out var village)) _villages[s.Id] = village = new VillageEconomy(s.Id);
@@ -228,12 +217,12 @@ namespace FantasySim.Simulation.Trade
                 case Livelihood.Mining: return t.Ore <= 0f ? 0f : 0.5f + Math.Min(1f, t.Ore / 60f);
                 case Livelihood.HerbGathering:
                     if (t.IsBurning || t.Scorched > 0 || t.Terrain != Terrain.Forest && t.Terrain != Terrain.Swamp && t.LeyEnergy <= 0.1f || t.IsWater) return 0f;
-                    return (0.3f + 0.7f * t.Moisture + t.LeyEnergy) / (1f + Commons.Pressure(LandUse.Herbs, t.Position) / 40f);
+                    return (0.3f + 0.7f * t.Moisture + t.LeyEnergy) / (1f + _sim.Land.Pressure(LandUse.Herbs, t.Position) / 40f);
                 case Livelihood.Trapping:
                     if (t.IsBurning || t.Scorched > 0) return 0f;
                     float wild = t.Terrain == Terrain.Tundra ? 1.2f : t.Terrain == Terrain.Forest ? 0.9f : t.Terrain == Terrain.Hills ? 0.8f : t.Terrain == Terrain.Swamp ? 0.5f : 0f;
                     // Animals in cold country grow thicker coats.
-                    return wild * MathUtil.Clamp((26f - t.BaseTemperature) / 16f, 0.4f, 1.3f) / (1f + Commons.Pressure(LandUse.Hunting, t.Position) / 40f);
+                    return wild * MathUtil.Clamp((26f - t.BaseTemperature) / 16f, 0.4f, 1.3f) / (1f + _sim.Land.Pressure(LandUse.Hunting, t.Position) / 40f);
                 default: return 0f;
             }
         }

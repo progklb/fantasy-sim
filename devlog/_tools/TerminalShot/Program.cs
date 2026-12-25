@@ -8,13 +8,20 @@ using FantasySim.Simulation;
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
 //   page    none, lore, trade, kinds, life or village: the side page to open
 //   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines
-// For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
+// To play the world with other settings, put --settings FILE first. For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var runnerType = Assembly.Load("fantasysim").GetType("FantasySim.Cli.LiveRunner")!;
 var constructor = runnerType.GetConstructors(Hidden)[0];
 
 // The live view collects news from the moment it opens, so it has to be there from the start.
-var sim = Simulation.Create(SimulationConfig.Default(42));
+var config = SimulationConfig.Default(42);
+if (args.Length > 1 && args[0] == "--settings")
+{
+    using var settings = File.OpenText(args[1]);
+    SettingsFile.Read(config, settings);
+    args = args[2..];
+}
+var sim = Simulation.Create(config);
 var runner = constructor.Invoke(constructor.GetParameters().Select((_, k) => k == 0 ? (object?)sim : null).ToArray());
 sim.Run(11 * 672 + 7 * 24 + 3 * 24 + 6);
 

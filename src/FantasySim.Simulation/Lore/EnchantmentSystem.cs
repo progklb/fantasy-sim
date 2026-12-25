@@ -17,20 +17,19 @@ namespace FantasySim.Simulation.Lore
     /// Gifts last as long as the artifact is held, and are paid for when it is lost. Some artifacts take hold of the mind
     /// instead, and do not let go of it easily.
     /// </summary>
-    public sealed partial class EnchantmentSystem
+    public sealed partial class EnchantmentSystem : WorldSystem
     {
         /// <summary>Chances and amounts are per day. A year has 28 days unless the settings say otherwise.</summary>
-        private const float BorrowedDays = 0.75f, Splendour = 0.3f, SlipIntoMadness = 0.02f, LettingGo = 0.006f;
+        private const float BorrowedDays = 0.75f, Splendour = 0.3f, LettingGo = 0.006f;
         private const float Uneasy = 0.35f, Troubled = 0.7f;
 
-        private readonly Simulation _sim;
+        private EnchantmentTuning Tuning => _sim.Config.Tuning.Enchantments;
         private readonly Rng _rng;
 
-        internal EnchantmentSystem(Simulation sim, Rng rng)
+        internal EnchantmentSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Enchantments)
         {
-            _sim = sim;
             _rng = rng;
-            sim.Events.Subscribe<CreatureDiedEvent>(OnDied);
+            Listen<CreatureDiedEvent>(OnDied);
         }
 
         private long Now => _sim.Clock.Tick;
@@ -38,14 +37,14 @@ namespace FantasySim.Simulation.Lore
         /// <summary>About half of all named things are magical, the finest most often. No two are alike until every kind has been seen.</summary>
         internal Enchantment Choose(int quality)
         {
-            if (!_rng.Chance(0.3f + 0.1f * quality)) return Enchantment.None;
+            if (!IsOn || !_rng.Chance(Tuning.Chance + Tuning.ChancePerQuality * quality)) return Enchantment.None;
             var kinds = Enum.GetValues(typeof(Enchantment)).Cast<Enchantment>().Where(e => e != Enchantment.None).ToList();
             int Known(Enchantment e) => _sim.Artifacts.Registry.All.Count(a => a.Magic == e);
             int fewest = kinds.Min(Known);
             return _rng.Pick(kinds.Where(e => Known(e) == fewest).ToList());
         }
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var a in _sim.Artifacts.Registry.All.ToList())
             {
@@ -248,7 +247,7 @@ namespace FantasySim.Simulation.Lore
         {
             if (c.ObsessionId != a.Id) { c.ObsessionId = a.Id; c.Obsession = 0f; }
             float before = c.Obsession;
-            c.Obsession = Math.Min(1f, before + SlipIntoMadness * MathUtil.Clamp(1f - 0.15f * c.Abilities.Modifier(Ability.Wisdom), 0.4f, 1.6f));
+            c.Obsession = Math.Min(1f, before + Tuning.Madness * MathUtil.Clamp(1f - 0.15f * c.Abilities.Modifier(Ability.Wisdom), 0.4f, 1.6f));
             bool lapsed = c.MaddenedById == a.Id; // they have been through all this before
             if (!lapsed && before < Uneasy && c.Obsession >= Uneasy) Rave(a, c, 1, a.Magic switch
             {
@@ -291,7 +290,7 @@ namespace FantasySim.Simulation.Lore
                 Discover(a);
                 Rave(a, c, 2, story);
             }
-            if (Now < c.NextMadActTick || !_rng.Chance(0.06f) || c.WarbandId != 0 || c.CaravanId != 0) return;
+            if (Now < c.NextMadActTick || !_rng.Chance(Tuning.MadActChance) || c.WarbandId != 0 || c.CaravanId != 0) return;
             c.NextMadActTick = Now + _sim.Clock.TicksPerYear / 2;
             switch (a.Magic)
             {

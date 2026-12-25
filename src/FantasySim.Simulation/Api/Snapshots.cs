@@ -84,7 +84,7 @@ namespace FantasySim.Simulation.Api
                     Worship = s.Worship,
                     Defiance = s.Defiance,
                     Trouble = s.Trouble?.ToString(),
-                    ShapedBy = sim.Evolution.PressuresOn(s.Id)?.Strongest(2, 0.2f).Select(p => p.Key).ToList() ?? new List<string>(),
+                    ShapedBy = (sim.Evolution.IsOn ? sim.Evolution.PressuresOn(s.Id) : null)?.Strongest(2, 0.2f).Select(p => p.Key).ToList() ?? new List<string>(),
                     Economy = sim.Trade.Of(s.Id) is VillageEconomy economy ? new EconomySnapshot(economy) : null,
                     Rite = s.Gathering != null && s.Gathering.IsOn(clock.Tick) ? s.Gathering.Rite.Subject : null,
                 }).ToList(),

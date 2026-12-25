@@ -37,25 +37,24 @@ namespace FantasySim.Simulation.Social
     /// and gather into cults around prophets who love or loathe the divine. The gods can earn worship by answering
     /// prayers, but every act is judged by whoever it helped or hurt.
     /// </summary>
-    public sealed class ReligionSystem
+    public sealed class ReligionSystem : WorldSystem
     {
         private const int WitnessRadius = 10;
         private const int ProtectionRadius = 20;
 
-        private readonly Simulation _sim;
+        private ReligionTuning Tuning => _sim.Config.Tuning.Religion;
         private readonly Rng _rng;
         private readonly List<Cult> _cults = new List<Cult>();
         private readonly List<Prayer> _prayers = new List<Prayer>();
         private int _nextCult = 1, _nextPrayer = 1;
         private string? _lastSign;
 
-        internal ReligionSystem(Simulation sim, Rng rng)
+        internal ReligionSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Religion)
         {
-            _sim = sim;
             _rng = rng;
-            sim.Events.Subscribe<CreatureBornEvent>(OnBorn);
-            sim.Events.Subscribe<CreatureDiedEvent>(OnDied);
-            sim.Events.Subscribe<OutbreakEvent>(OnOutbreak);
+            Listen<CreatureBornEvent>(OnBorn);
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<OutbreakEvent>(OnOutbreak);
         }
 
         /// <summary>Cults with living members.</summary>
@@ -71,6 +70,7 @@ namespace FantasySim.Simulation.Social
 
         internal void Witness(DivineSign sign)
         {
+            if (!IsOn) return;
             _lastSign = sign.Symbol;
             var targetVillage = sign.Target?.SettlementId ?? 0;
             foreach (var c in _sim.Creatures.All)
@@ -138,7 +138,7 @@ namespace FantasySim.Simulation.Social
         }
 
         private bool IsFoe(Settlement village, Creature c)
-            => _sim.Species.TryGet(village.SpeciesId) is Species.SpeciesDefinition s && _sim.Species.Relation(s, c.Species) < -0.3f;
+            => _sim.Species.TryGet(village.SpeciesId) is Species.SpeciesDefinition s && Disposition.Between(_sim, s, c.Species) < -0.3f;
 
         private void Close(Prayer p, Settlement village, PrayerOutcome outcome)
         {
@@ -215,6 +215,7 @@ namespace FantasySim.Simulation.Social
         /// <summary>Two people talk, and beliefs rub off.</summary>
         internal void Discuss(Creature a, Creature b)
         {
+            if (!IsOn) return;
             a.Belief.Hear(b.Belief, 0.04f);
             b.Belief.Hear(a.Belief, 0.04f + 0.01f * Math.Max(0, a.Abilities.Modifier(Ability.Charisma)));
             if (a.CultId == b.CultId) return;
@@ -241,13 +242,13 @@ namespace FantasySim.Simulation.Social
                 o.Belief.Hear(speaker.Belief, power);
                 if (cult == null) continue;
                 if (o.CultId == 0) TryConvert(o, cult, 0.3f);
-                if (o.CultId == cult.Id) o.Customs.Adjust(cult.Tenet, 0.03f);
+                if (o.CultId == cult.Id) _sim.Culture.Impress(o, cult.Tenet, 0.03f);
             }
         }
 
         private void TryConvert(Creature c, Cult cult, float chance)
         {
-            if (c.CultId != 0 || !c.IsAdult(_sim.Clock) || !cult.Appeals(c.Belief) || !_rng.Chance(chance)) return;
+            if (c.CultId != 0 || !c.IsAdult(_sim.Clock) || !cult.Appeals(c.Belief) || !_rng.Chance(chance * Tuning.Conversion)) return;
             Join(c, cult);
         }
 
@@ -260,13 +261,13 @@ namespace FantasySim.Simulation.Social
 
         // ---------------- Daily life of faith ----------------
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
             foreach (var cult in _cults) cult.Members = 0;
             foreach (var c in _sim.Creatures.All)
             {
                 if (!c.IsAlive || !c.Species.IsSapient) continue;
-                c.Belief.Fade(0.0025f, 0.0025f);
+                c.Belief.Fade(Tuning.FadingFaith, Tuning.FadingFaith);
                 var cult = Find(c.CultId);
                 if (cult == null) continue;
                 if (c.Id != cult.ProphetId && !cult.Appeals(c.Belief, 0.04f)) { c.CultId = 0; continue; }
@@ -315,7 +316,7 @@ namespace FantasySim.Simulation.Social
 
         private void MaybeProphet(Settlement s, List<Creature> residents)
         {
-            if (residents.Count < 6 || !_rng.Chance(0.06f)) return;
+            if (residents.Count < 6 || !_rng.Chance(Tuning.ProphetChance)) return;
             Creature? best = null; float bestScore = 0f;
             foreach (var c in residents)
             {
@@ -341,7 +342,7 @@ namespace FantasySim.Simulation.Social
             _cults.Add(cult);
             Join(prophet, cult);
             prophet.Belief.Experience(0.3f, stance == Stance.Worship ? 0.4f : -0.4f);
-            prophet.Customs.Adjust(cult.Tenet, 0.6f);
+            _sim.Culture.Impress(prophet, cult.Tenet, 0.6f);
             prophet.Renown += 5f;
             village.Culture.Explain(cult.Tenet, "as " + prophet.FullName + " taught");
             _sim.Events.Publish(new CultFoundedEvent(_sim.Clock.Tick, cult, prophet));
@@ -369,7 +370,7 @@ namespace FantasySim.Simulation.Social
                 var cult = Find(party.Key)!;
                 bool opposed = parties.Any(o => Find(o.Key)!.Stance != cult.Stance && o.Count() >= 3)
                     || (cult.Stance == Stance.Defiance ? s.Worship > 0.2f : s.Defiance > 0.2f);
-                if (!opposed || party.Count() < 4 || party.Count() * 2 > residents.Count || party.Any(c => c.Id == s.LeaderId) || !_rng.Chance(0.35f)) continue;
+                if (!opposed || party.Count() < 4 || party.Count() * 2 > residents.Count || party.Any(c => c.Id == s.LeaderId) || !_rng.Chance(Tuning.SchismChance)) continue;
                 var leavers = party.ToList();
                 foreach (var c in party)
                 {

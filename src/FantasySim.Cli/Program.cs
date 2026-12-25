@@ -12,6 +12,7 @@ if (options.ShowHelp) { Console.WriteLine(Options.Usage); return 0; }
 
 var store = options.SaveFolder == null ? WorldSave.DefaultStore() : new SaveStore(options.SaveFolder, WorldSave.Game);
 if (options.ListSaves) { ListSaves(store); return 0; }
+if (options.NewSettingsFile != null) return WriteSettings(options.NewSettingsFile);
 
 try
 {
@@ -20,13 +21,16 @@ try
     {
         sim = store.Load(options.LoadName, out bool fromBackup);
         if (fromBackup) Console.WriteLine($"The save \"{options.LoadName}\" is damaged, so the one before it was loaded.");
+        // The knobs work in a running world. The systems were chosen when it was made.
+        if (options.SettingsFile != null) ReadSettings(new SimulationConfig { Tuning = sim.Config.Tuning }, options.SettingsFile);
     }
     else
     {
         var config = SimulationConfig.Default(options.Seed);
         config.World.Width = options.Width;
         config.World.Height = options.Height;
-        config.Stories = options.Stories;
+        if (options.SettingsFile != null) ReadSettings(config, options.SettingsFile);
+        config.Systems &= ~options.Without;
         sim = Simulation.Create(config);
     }
 
@@ -67,6 +71,23 @@ try
     return 0;
 }
 catch (SaveException e) { Console.Error.WriteLine(e.Message); return 1; }
+catch (FormatException e) { Console.Error.WriteLine($"{options.SettingsFile}: {e.Message}"); return 1; }
+catch (System.IO.IOException e) { Console.Error.WriteLine(e.Message); return 1; }
+
+static void ReadSettings(SimulationConfig config, string file)
+{
+    using var from = System.IO.File.OpenText(file);
+    SettingsFile.Read(config, from);
+}
+
+static int WriteSettings(string file)
+{
+    if (System.IO.File.Exists(file)) { Console.Error.WriteLine($"{file} is already there. Choose another name, so that your settings are not lost."); return 1; }
+    using var to = System.IO.File.CreateText(file);
+    SettingsFile.Write(new SimulationConfig(), to);
+    Console.WriteLine($"Settings written to {file}");
+    return 0;
+}
 
 static void ListSaves(SaveStore store)
 {

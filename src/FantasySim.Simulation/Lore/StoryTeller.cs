@@ -15,24 +15,13 @@ namespace FantasySim.Simulation.Lore
     /// Chooses what is worth telling and tells it: from everything that could happen today it picks one, avoids what this world has
     /// heard before, and remembers it. What could happen is up to those who derive from it, such as <see cref="FamilyStories"/>.
     /// </summary>
-    public abstract class StoryTeller
+    public abstract class StoryTeller : WorldSystem
     {
-        private const float DetailChance = 0.35f;
-
-        private protected readonly Simulation _sim;
         private protected readonly Rng _rng;
         private protected readonly HashSet<string> _told = new HashSet<string>();
         private protected readonly Dictionary<string, int> _timesTold = new Dictionary<string, int>();
 
-        /// <summary>False if <see cref="SimulationConfig.Stories"/> leaves this one out. Then it hears nothing and changes nothing.</summary>
-        public bool IsOn { get; }
-
-        private protected StoryTeller(Simulation sim, Rng rng, StorySystems kind)
-        {
-            IsOn = (sim.Config.Stories & kind) != 0;
-            _sim = sim;
-            _rng = rng;
-        }
+        private protected StoryTeller(Simulation sim, Rng rng, WorldSystems kind) : base(sim, kind) { _rng = rng; }
 
         private protected long Now => _sim.Clock.Tick;
         private protected int Day => _sim.Clock.TicksPerDay;
@@ -58,7 +47,7 @@ namespace FantasySim.Simulation.Lore
         private protected string? Tell(Creature who, Moments possible) => Tell(possible.Select(m => (who, m)));
 
         /// <summary>The first few times something happens in a world it is always a story. After that it slowly becomes ordinary.</summary>
-        private protected bool IsStillNews(string key) => _rng.Chance(3f / (1f + TimesTold(key)));
+        private protected bool IsStillNews(string key) => _rng.Chance(_sim.Config.Tuning.Telling.StaysNews / (1f + TimesTold(key)));
 
         private protected void Happen(Creature who, Moment what)
         {
@@ -82,7 +71,7 @@ namespace FantasySim.Simulation.Lore
         private protected string Detail(string story)
         {
             if (story.IndexOf('[') < 0) return story;
-            return Regex.Replace(story, @"\[([^\[\]]*)\]", _rng.Chance(DetailChance) ? "$1" : "");
+            return Regex.Replace(story, @"\[([^\[\]]*)\]", _rng.Chance(_sim.Config.Tuning.Telling.ExtraDetail) ? "$1" : "");
         }
 
         /// <summary>One of several ways to tell something, avoiding those this world has already heard.</summary>

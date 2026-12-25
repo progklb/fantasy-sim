@@ -111,6 +111,7 @@ namespace FantasySim.Simulation.Engine
                 if (d == StandardNeeds.Hunger)
                 {
                     if (hibernating) return 0.12f;
+                    m *= _sim.Config.Tuning.People.Hunger;
                     if (c.IsSleeping) m *= 0.6f;
                     if (c.Pregnancy != null) m *= 1.3f;
                     if (infant) m *= 0.6f;

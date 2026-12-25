@@ -1,23 +1,8 @@
-using System;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 
 namespace FantasySim.Simulation
 {
-    /// <summary>The story systems that can be switched off with <see cref="SimulationConfig.Stories"/>.</summary>
-    [Flags]
-    public enum StorySystems
-    {
-        None = 0,
-        /// <summary>Births, marriages, affairs and deaths.</summary>
-        Families = 1,
-        /// <summary>What wars do to the people in them.</summary>
-        Wars = 2,
-        /// <summary>Leaders, hunger, feasts and buildings.</summary>
-        Villages = 4,
-        All = Families | Wars | Villages,
-    }
-
     /// <summary>
     /// Everything the core of the simulation asks of the stories. The core announces what happens as events, and this is the only way
     /// in which the past of people and villages reaches back into what it decides. <see cref="NoStories"/> has the plain answers.

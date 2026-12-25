@@ -46,13 +46,13 @@ namespace FantasySim.Simulation.Lore
 
         // ---------------- Listening ----------------
 
-        private void HearAboutDepartures(EventBus bus)
+        private void HearAboutDepartures()
         {
-            bus.Subscribe<LeaderChangedEvent>(e => BringOldGrudge(e.Leader, e.Settlement));
-            bus.Subscribe<CreatureDiedEvent>(OnDeath);
-            bus.Subscribe<LarderTheftEvent>(e => Remember(e.Thief, e.Village, OffenceKind.Theft));
-            bus.Subscribe<TabooBrokenEvent>(e => Remember(e.Eater, e.Village, OffenceKind.Taboo, null, e.Animal));
-            bus.Subscribe<GangFormedEvent>(OnGang);
+            Listen<LeaderChangedEvent>(e => BringOldGrudge(e.Leader, e.Settlement));
+            Listen<CreatureDiedEvent>(OnDeath);
+            Listen<LarderTheftEvent>(e => Remember(e.Thief, e.Village, OffenceKind.Theft));
+            Listen<TabooBrokenEvent>(e => Remember(e.Eater, e.Village, OffenceKind.Taboo, null, e.Animal));
+            Listen<GangFormedEvent>(OnGang);
         }
 
         private void Remember(Creature who, Settlement? village, OffenceKind kind, Creature? victim = null, string? animal = null)

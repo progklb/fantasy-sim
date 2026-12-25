@@ -199,8 +199,12 @@ namespace FantasySim.Simulation.Creatures
             }
         }
 
+        /// <summary>False in a world without spells.</summary>
+        internal bool TeachesSpells { get; set; } = true;
+
         public void LearnSpells(Creature c)
         {
+            if (!TeachesSpells) return;
             foreach (var s in SpellCatalog.SpellsFor(c.Calling, c.Level)) c.Spells.Learn(s);
         }
     }

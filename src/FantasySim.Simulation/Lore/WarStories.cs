@@ -18,7 +18,7 @@ namespace FantasySim.Simulation.Lore
     /// </summary>
     public sealed partial class WarStories : StoryTeller
     {
-        private const float QuietDayChance = 0.12f, RoadChance = 0.25f, WeightOfNews = 5f;
+        private const float WeightOfNews = 5f;
         private const int MaxBattles = 60, MaxBargains = 80;
 
         private readonly List<BattleRecord> _battles = new List<BattleRecord>();
@@ -27,19 +27,18 @@ namespace FantasySim.Simulation.Lore
 
         internal IReadOnlyList<BattleRecord> Battles => _battles;
 
-        internal WarStories(Simulation sim, Rng rng) : base(sim, rng, StorySystems.Wars)
+        internal WarStories(Simulation sim, Rng rng) : base(sim, rng, WorldSystems.WarStories)
         {
             if (!IsOn) return;
-            var bus = sim.Events;
-            bus.Subscribe<CaravanTradedEvent>(OnTraded);
-            bus.Subscribe<WarDeclaredEvent>(OnDeclared);
-            bus.Subscribe<WarbandMarchedEvent>(OnMarched);
-            bus.Subscribe<BattleBeganEvent>(OnBegan);
-            bus.Subscribe<CreatureDiedEvent>(OnDied);
-            bus.Subscribe<BattleEvent>(OnBattle);
-            bus.Subscribe<WarbandHomeEvent>(OnHome);
-            bus.Subscribe<PeaceEvent>(OnPeace);
-            bus.Subscribe<PartnershipEvent>(OnPartners);
+            Listen<CaravanTradedEvent>(OnTraded);
+            Listen<WarDeclaredEvent>(OnDeclared);
+            Listen<WarbandMarchedEvent>(OnMarched);
+            Listen<BattleBeganEvent>(OnBegan);
+            Listen<CreatureDiedEvent>(OnDied);
+            Listen<BattleEvent>(OnBattle);
+            Listen<WarbandHomeEvent>(OnHome);
+            Listen<PeaceEvent>(OnPeace);
+            Listen<PartnershipEvent>(OnPartners);
         }
 
         private protected override void Publish(string key, Creature about, string story, int importance)
@@ -56,7 +55,7 @@ namespace FantasySim.Simulation.Lore
         }
 
         /// <summary>Called every hour: sees who runs while nobody has touched them.</summary>
-        internal void Update()
+        internal override void HourlyUpdate()
         {
             foreach (var battle in _battles)
             {
@@ -69,18 +68,17 @@ namespace FantasySim.Simulation.Lore
             }
         }
 
-        internal void DailyUpdate()
+        internal override void DailyUpdate()
         {
-            if (!IsOn) return;
             foreach (var village in _sim.Settlements.All.ToList())
             {
-                if (!_rng.Chance(QuietDayChance)) continue;
+                if (!_rng.Chance(_sim.Config.Tuning.WarStories.Chance)) continue;
                 var possible = _sim.Artifacts.Residents(village).Where(c => c.WarbandId == 0 && c.CaravanId == 0).SelectMany(c => MomentsFor(c, village).Select(m => (Who: c, What: m))).ToList();
                 // On a day when there is only something small to tell, it usually goes untold.
                 if (possible.Count > 0 && _rng.Chance(possible.Max(p => p.What.Weight) / WeightOfNews)) Tell(possible);
             }
             foreach (var band in _sim.War.Warbands.ToList())
-                if (band.Phase == WarbandPhase.Marching && _rng.Chance(RoadChance)) Tell(OnTheRoad(band));
+                if (band.Phase == WarbandPhase.Marching && _rng.Chance(_sim.Config.Tuning.WarStories.RoadChance)) Tell(OnTheRoad(band));
         }
 
         // ---------------- Keeping track ----------------

@@ -188,9 +188,36 @@ flowchart TD
 ```
 
 The core announces what happens and knows nothing about the stories. When the past should have a say in what it decides, it asks
-`IStoryInfluence`, and `NoStories` has the plain answer to each question. `SimulationConfig.Stories` switches families, wars or villages
-off. To let stories influence something new, add a question to the interface: `StoryBoundaryTests` fails if the core calls a story class.
+`IStoryInfluence`, and `NoStories` has the plain answer to each question. They can be switched off like any other
+system. To let stories influence something new, add a question to the interface: `StoryBoundaryTests` fails if the core calls a story class.
 Treasures are things in the world, so the core does use `Artifacts`.
+
+## Switching systems off, and tuning them
+
+A world can leave out any of these: culture, religion, diplomacy, war, trade, bandits, artifacts, enchantments, spells, tales, evolution,
+plagues, migration, and the stories about families, wars and villages. The rest carries on without it. A system that needs another one is
+left out with it: without trade there are no robbers. Each system also has a few knobs, the numbers that are most worth changing.
+
+```
+dotnet run --project src/FantasySim.Cli -c Release -- --seed 42 --without war,plagues
+dotnet run --project src/FantasySim.Cli -c Release -- --write-settings my-world.txt
+dotnet run --project src/FantasySim.Cli -c Release -- --seed 42 --settings my-world.txt
+```
+
+The file explains itself, and only needs the lines you want to change:
+
+```
+[war]
+on = no
+
+[enchantments]
+# The chance that a new treasure is magical. (0 to 1)
+chance = 1
+```
+
+In code, these are `SimulationConfig.Systems` and `SimulationConfig.Tuning`, and `SettingsFile` reads and writes the file. The systems are
+chosen when a world is made, so changing them means starting a new one. The knobs also work in a world that is already running. A world
+with other settings is a different world, also with the same seed.
 
 ## How stories are told
 
@@ -268,9 +295,19 @@ var sim = Simulation.Create(new SimulationConfig { Seed = 1, Species = catalog }
 Add a behaviour by subclassing `CreatureBehaviour` (considerations in the constructor, `IsAvailable` and `Run`)
 and registering it in `BrainFactory`. Add a spell in `SpellCatalog` with an effect in `SpellEffects`.
 
+Add a system by deriving from `WorldSystem`:
+
+1. Give it a flag in `WorldSystems`, with an `[About]` that says what it is, and add what it needs to `ThatCanWork`.
+2. Hear events through `Listen` and do the rest in `HourlyUpdate` or `DailyUpdate`, so that it does nothing when it is off. Whatever other
+   code calls directly has to check `IsOn`.
+3. Create it in `Simulation`, and put it in the list of systems there.
+4. Put the few numbers worth changing in `WorldTuning`, in a group with the name of the flag. The settings file picks them up by itself.
+5. Add it to `WorldSystemsTests`, which runs a world without each system. A test fails if you forget.
+
 ## Tuning notes
 
-Probe runs during development showed the main levers: need decay rates in `StandardNeeds`, species
+The knobs are in `WorldTuning` (see "Switching systems off, and tuning them"). Beyond those, probe runs during development
+showed the main levers: need decay rates in `StandardNeeds`, species
 fertility, litter size, recovery and caps in `SpeciesCatalog`, behaviour weights, and the hostility thresholds
 in `Disposition`. A 96×48 world runs about a year per 2–4 seconds headless on a laptop core.
 
