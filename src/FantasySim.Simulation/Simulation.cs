@@ -83,6 +83,8 @@ namespace FantasySim.Simulation
         public VillageStories Villages { get; }
         /// <summary>Tells the life of one person.</summary>
         public Biographer Lives { get; }
+        /// <summary>Finds the names in a text, and says whom or what they mean.</summary>
+        public NameFinder Names { get; }
         /// <summary>Knows who resents whom, and why.</summary>
         public GrudgeReader Grudges { get; }
         /// <summary>The stories people tell.</summary>
@@ -126,6 +128,7 @@ namespace FantasySim.Simulation
             Population = new PopulationSystem(this);
             Settlements = new SettlementSystem(this);
             Phrases = new Phrasebook(config.Seed);
+            Names = new NameFinder(this);
             Fights = new FightRecorder(this); // before the chronicle, which asks it what a fight was about
             Motives = new MotiveFinder(this);
             Chronicle = new Chronicle(this, config.ChronicleCapacity);
@@ -176,6 +179,9 @@ namespace FantasySim.Simulation
         /// <summary>Any creature, alive or dead (the dead are kept for family trees and history).</summary>
         public Creature? FindCreature(EntityId id)
             => Creatures.Get(id) ?? (_graveyard.TryGetValue(id, out var c) ? c : null) ?? _pendingAdd.FirstOrDefault(p => p.Id == id);
+
+        /// <summary>Everyone and every beast there has ever been, also those who are only being born in this hour.</summary>
+        internal IEnumerable<Creature> Everyone => Creatures.All.Concat(_pendingAdd).Concat(_graveyard.Values);
 
         public IEnumerable<Creature> Dead => _graveyard.Values;
 

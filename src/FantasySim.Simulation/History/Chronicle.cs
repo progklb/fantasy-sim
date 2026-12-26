@@ -87,7 +87,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
             bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
             bus.Subscribe<PactEvent>(OnPact);
-            bus.Subscribe<AmbitionFormedEvent>(e => Tell(e, _ambitions.Formed(e.Person, e.Ambition), 2, e.Person.Position, e.Person, _sim.FindCreature(e.Ambition.AboutId)).Why = _ambitions.Why(e.Person, e.Ambition));
+            bus.Subscribe<AmbitionFormedEvent>(e => Tell(e, _ambitions.Formed(e.Person, e.Ambition), 2, e.Person.Position, e.Person, _sim.FindCreature(e.Ambition.AboutId)).Explain(_sim, _ambitions.Why(e.Person, e.Ambition)));
             bus.Subscribe<PlanStepEvent>(OnPlanStep);
             bus.Subscribe<AmbitionEndedEvent>(OnAmbitionEnded);
             bus.Subscribe<WarDeclaredEvent>(e => Tell(e, e.War.WasBetrayal
@@ -157,7 +157,7 @@ namespace FantasySim.Simulation.History
         private void Retell(ChronicleEntry entry, string text, int importance, string? topic = null)
         {
             entry.Retell(text, importance, topic ?? entry.Topic);
-            entry.Cast(Casting.Read(_sim, entry.Tick, text, entry.People.ToList()));
+            entry.Cast(_sim, entry.People);
         }
 
         private void OnEpithet(EpithetEvent e)
@@ -299,6 +299,16 @@ namespace FantasySim.Simulation.History
             return true;
         }
 
+        /// <summary>Works out whom and what each line is about in a world from before the chronicle wrote that down.</summary>
+        internal void Recall()
+        {
+            foreach (var e in _entries.Where(e => !e.IsCast).ToList())
+            {
+                e.Cast(_sim, e.People);
+                e.Explain(_sim, e.Why);
+            }
+        }
+
         /// <summary>Adds a free-form entry (stories and divine commands use this, the core publishes a <see cref="NewsEvent"/>).</summary>
         public void Note(long tick, string text, int importance, GridPoint? location) => Add(new ChronicleEntry(tick, DateOf(tick), text, importance, location), Array.Empty<ChronicleRole>());
 
@@ -310,7 +320,7 @@ namespace FantasySim.Simulation.History
 
         private ChronicleEntry Add(ChronicleEntry entry, IEnumerable<ChronicleRole> who)
         {
-            entry.Cast(Casting.Read(_sim, entry.Tick, entry.Text, who));
+            entry.Cast(_sim, who);
             _entries.AddLast(entry);
             while (_entries.Count > _capacity) _entries.RemoveFirst();
             EntryAdded?.Invoke(entry);
@@ -398,12 +408,16 @@ namespace FantasySim.Simulation.History
             var death = e.Step.Kind == PlanStepKind.Duel && e.Other?.IsAlive == false ? JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.Involves(e.Other.Id)) : null;
             if (choice != null) Retell(choice, $"{text} {choice.Text.Replace($"The people of {village} chose {e.Person.Label} as", $"They chose {e.Person.Name} as").Replace($"{e.Person.Label} leads {village} again", $"{e.Person.Name} leads them again")}", 3);
             else if (death != null) Retell(death, $"{death.Text} {text}", 3, "PlanStep");
-            else Tell(e, text, importance, e.Person.Position, e.Person, e.Other);
+            else Tell(e, text, importance, e.Person.Position, e.Person, e.Other).AlsoAbout(_sim, Behind(a));
         }
+
+        /// <summary>Everybody who has something to do with an ambition: whom it is about, who leads the village, and who has helped, the last one first.</summary>
+        private IEnumerable<EntityId> Behind(Ambition a)
+            => a.Steps.Reverse().Select(s => s.With).Prepend(_sim.Settlements.Find(a.VillageId)?.LeaderId ?? EntityId.None).Concat(new[] { a.AboutId, a.PreyId }).Where(id => !id.IsNone);
 
         private void OnAmbitionEnded(AmbitionEndedEvent e)
         {
-            if (_ambitions.Ended(e.Person, e.Ambition) is var (text, importance)) { Tell(e, text, importance, e.Person.Position, e.Person); return; }
+            if (_ambitions.Ended(e.Person, e.Ambition) is var (text, importance)) { Tell(e, text, importance, e.Person.Position, e.Person).AlsoAbout(_sim, Behind(e.Ambition)); return; }
             var dead = e.Ambition.State == AmbitionState.Died ? e.Person : _sim.FindCreature(e.Ambition.PreyId);
             if (dead == null) return;
             var death = JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.People.Count > 0 && x.People[0].Who == dead.Id);
@@ -419,7 +433,7 @@ namespace FantasySim.Simulation.History
             death.Retell($"{death.Text} {text}", 2, death.Topic);
             var people = death.People.ToList();
             if (!death.Involves(person.Id)) people.Add(new ChronicleRole(person.Id));
-            death.Cast(Casting.Read(_sim, death.Tick, death.Text, people));
+            death.Cast(_sim, people);
         }
 
         /// <summary>What the fight was about, as a sentence of its own.</summary>

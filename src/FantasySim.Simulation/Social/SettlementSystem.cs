@@ -35,6 +35,8 @@ namespace FantasySim.Simulation.Social
         public Settlement? Get(int id) => id != 0 && _settlements.TryGetValue(id, out var s) && !s.IsAbandoned ? s : null;
 
         /// <summary>Any village that ever existed, including abandoned ones.</summary>
+        /// <summary>Every village there has ever been, also those that nobody lives in any more.</summary>
+        internal IEnumerable<Settlement> Everywhere => _settlements.Values;
         public Settlement? Find(int id) => _settlements.TryGetValue(id, out var s) ? s : null;
 
         public Settlement? NearestOfSpecies(GridPoint p, SpeciesDefinition species, int radius)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.23.0 (2026-12-26)
+
+Every line of history says exactly whom and what its names mean, so that a front end can highlight them and show a popup. The same seeds
+give the same worlds as in 0.22.0, word for word.
+
+- **Names with an id.** Each name in the chronicle, in a life and in a "why" is known as a person, beast, village, artifact, road, gang
+  or cult, with its place in the text.
+- **Colours in the terminal.** In the chronicle, the lives and the village pages, people are blue, villages green, treasures gold and beasts
+  orange. Files and other programs still get plain text, and `NO_COLOR` turns the colours off for `--life`
+  and `--village`.
+- **Namesakes are told apart.** When a child is named after its dead father, the line knows which of the two is which.
+- **Lives start earlier.** What is told about the night someone was born is now a part of their own life, too.
+- **For developers:** `ChronicleEntry.Mentions`, `LifeEvent.Mentions`, `WhyMentions` on both, and `sim.Names.In(text)` for any other text.
+- **Older saves** still load, and find the names in their old lines again.
+
 ## 0.22.0 (2026-12-26)
 
 Villains have a reason for the village they march on, every ambition says why, and the same event is told in more ways. The same seeds

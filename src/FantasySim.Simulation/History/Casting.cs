@@ -23,7 +23,7 @@ namespace FantasySim.Simulation.History
             }
             foreach (var role in known) Add(role);
 
-            foreach (var namesakes in sim.Creatures.All.Concat(sim.Dead).Where(c => c.Species.IsSapient && c.BirthTick <= tick && IsNamedIn(text, FullName(c))).GroupBy(FullName).ToList())
+            foreach (var namesakes in sim.Everyone.Where(c => c.Species.IsSapient && c.BirthTick <= tick && IsNamedIn(text, FullName(c))).GroupBy(FullName).ToList())
             {
                 // Children can have the name of someone the family lost. Most lines are about the living one.
                 if (people.Any(p => FullName(p) == namesakes.Key)) continue;

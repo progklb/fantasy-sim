@@ -160,6 +160,11 @@ dragon sleeps in the mountains until it is hungry.
 **Lives.** Every line of the chronicle knows who had a part in it. The `Biographer` turns that into the story of one person, from
 childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `sim.Lives.Find("Celndil")` to look for someone.
 
+**Names.** Every line also knows what the names in it stand for: `entry.Mentions` has the place of each name in the text, its kind (person,
+beast, village, artifact, road, gang or cult) and its id, so a front end can highlight it and explain it. `LifeEvent.Mentions` does the
+same for a life, `WhyMentions` for the reasons, and `sim.Names.In(text)` for any other text. Two people can share a name, and then the one
+that the line is about is meant.
+
 **Grudges.** Everyone remembers the worst that somebody has done to them (`Relationship.Worst`). The `GrudgeReader` puts that together with
 the loose ends and the chronicle, and says who resents whom in a village, why, who would lead it next, and what somebody there does not
 know yet: `sim.Grudges.Of(villageId)`.

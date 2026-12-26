@@ -2,7 +2,7 @@
 
 What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.22.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.23.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -106,7 +106,7 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 
 - The game will be built in **Godot**, in the style of old isometric city builders, where you can inspect the world, its villages and its people.
 - **Proposed:** three zoom levels (world, village, person), map overlays for faith, food, peoples and diplomacy, and the chronicle as a book that you can open at any time.
-- The names of people, villages and artefacts stand out in every line, each kind in its own way. Players can hover over a name to see who or what it is, and over an unusual word to see what it means.
+- The names of people, villages and artefacts stand out in every line, each kind in its own way. The terminal version does this with colours since 0.23.0. In Godot, players can hover over a name to see who or what it is, and over an unusual word to see what it means.
 
 ## What to build next
 

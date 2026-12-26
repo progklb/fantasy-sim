@@ -55,6 +55,9 @@ namespace FantasySim.Simulation.Trade
         private int _nextId = 1;
 
         public IReadOnlyList<Gang> Gangs => _gangs;
+        private readonly List<Gang> _broken = new List<Gang>();
+        /// <summary>Those that have gone their separate ways. People still talk about them.</summary>
+        internal IReadOnlyList<Gang> Broken => _broken;
 
         internal BanditSystem(Simulation sim, Rng rng) : base(sim, WorldSystems.Bandits) { _rng = rng; }
 
@@ -277,6 +280,7 @@ namespace FantasySim.Simulation.Trade
         {
             foreach (var id in g.MemberIds) { var c = _sim.Creatures.Get(id); if (c != null) c.GangId = 0; }
             _gangs.Remove(g);
+            _broken.Add(g);
             _sim.Events.Publish(new GangBrokenEvent(_sim.Clock.Tick, g, beaten));
         }
     }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using FantasySim.Core;
 using FantasySim.Simulation.History;
 using FantasySim.Simulation.Social;
 
@@ -9,11 +8,11 @@ namespace FantasySim.Cli
     /// <summary>Writes who resents whom in a village as lines of text.</summary>
     internal static class VillageText
     {
-        public static List<string> Wrapped(VillageGrudges page, SimClock clock, int width)
+        public static List<string> Wrapped(VillageGrudges page, NameFinder names, int width)
         {
             var village = page.Village;
             var lines = new List<string> { village.Name };
-            void Say(string text, string indent = "  ") => lines.AddRange(LifeText.Wrap(text, width, indent));
+            void Say(string text, string indent = "  ") => lines.AddRange(LifeText.Wrap(NameColours.Mark(text, names.In(text, about: page.Leader == null ? null : new[] { page.Leader.Id })), width, indent));
 
             Say($"{village.Population} people, {page.Standings.Count} of them grown up.");
             if (page.Leader == null) Say("Nobody leads the village.");
@@ -32,10 +31,10 @@ namespace FantasySim.Cli
                 }
             }
 
-            Section(lines, "Who resents whom", page.Inside, page, width);
+            Section(lines, "Who resents whom", page.Inside, page, names, width);
             if (page.Inside.Count == 0) Say("Nobody. They get on with each other.");
-            Section(lines, "Against people elsewhere", page.Outward, page, width);
-            Section(lines, "People elsewhere, against them", page.Inward, page, width);
+            Section(lines, "Against people elsewhere", page.Outward, page, names, width);
+            Section(lines, "People elsewhere, against them", page.Inward, page, names, width);
             if (page.Secrets.Count > 0)
             {
                 lines.Add("");
@@ -45,15 +44,16 @@ namespace FantasySim.Cli
             return lines;
         }
 
-        private static void Section(List<string> lines, string title, IReadOnlyList<Grudge> grudges, VillageGrudges page, int width)
+        private static void Section(List<string> lines, string title, IReadOnlyList<Grudge> grudges, VillageGrudges page, NameFinder names, int width)
         {
             if (grudges.Count == 0 && grudges != page.Inside) return;
             lines.Add("");
             lines.Add(title);
             foreach (var g in grudges)
             {
-                lines.AddRange(LifeText.Wrap($"{g.Who.FullName} {g.Feeling} {g.Whom.FullName}{(g.Whom == page.Leader ? ", the leader" : "")} ({g.Opinion:0})", width, "  "));
-                foreach (var r in g.Reasons) lines.AddRange(LifeText.Wrap(r, width, "    "));
+                string Mark(string text) => NameColours.Mark(text, names.In(text, about: new[] { g.Who.Id, g.Whom.Id }));
+                lines.AddRange(LifeText.Wrap(Mark($"{g.Who.FullName} {g.Feeling} {g.Whom.FullName}{(g.Whom == page.Leader ? ", the leader" : "")} ({g.Opinion:0})"), width, "  "));
+                foreach (var r in g.Reasons) lines.AddRange(LifeText.Wrap(Mark(r), width, "    "));
             }
         }
 

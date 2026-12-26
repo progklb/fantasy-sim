@@ -54,7 +54,7 @@ namespace FantasySim.Simulation.History
         public IReadOnlyList<LifeStory> All(int atLeast = 5)
         {
             var lines = new Dictionary<EntityId, int>();
-            foreach (var e in Entries()) foreach (var p in e.People) lines[p.Who] = (lines.TryGetValue(p.Who, out int n) ? n : 0) + 1;
+            foreach (var e in _sim.Chronicle.Entries) foreach (var p in e.People) lines[p.Who] = (lines.TryGetValue(p.Who, out int n) ? n : 0) + 1;
             return lines.Where(l => l.Value >= atLeast).Select(l => _sim.FindCreature(l.Key)).OfType<Creature>().Where(c => c.Species.IsSapient)
                 .Select(c => Of(c)).Where(s => s.Events.Count() >= atLeast)
                 .OrderByDescending(s => s.Events.Sum(e => e.Importance)).ThenBy(s => s.Id).ToList();
@@ -81,24 +81,14 @@ namespace FantasySim.Simulation.History
             return new LifeStory(c.Id, c.FullName, Summary(c) + quiet, Family(c), chapters, Now(c));
         }
 
-        /// <summary>The chronicle, with the people filled in for worlds from before it kept track of them.</summary>
-        private IEnumerable<ChronicleEntry> Entries()
-        {
-            foreach (var e in _sim.Chronicle.Entries)
-            {
-                if (!e.IsCast) e.Cast(Casting.Read(_sim, e.Tick, e.Text, Array.Empty<ChronicleRole>()));
-                yield return e;
-            }
-        }
-
-        private LifeEvent Event(Creature c, long tick, string date, string text, int importance, bool isAfterwards = false, string? why = null)
-            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance, why);
+        private LifeEvent Event(Creature c, long tick, string date, string text, int importance, ChronicleEntry? entry = null, bool isAfterwards = false, string? why = null)
+            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance, t => _sim.Names.In(t, tick, (entry?.Mentions.Where(m => m.Kind <= MentionKind.Beast).Select(m => new EntityId(m.Id)).Concat(entry.People.Select(p => p.Who)) ?? Enumerable.Empty<EntityId>()).Prepend(c.Id)), why);
 
         private int AgeAt(Creature c, long tick) => (int)Math.Max(0, (tick - c.BirthTick) / _sim.Clock.TicksPerYear);
 
         private IEnumerable<LifeEvent> Happened(Creature c)
         {
-            var lines = Entries().Where(e => e.Involves(c.Id)).ToList();
+            var lines = _sim.Chronicle.Entries.Where(e => e.Involves(c.Id)).ToList();
             var trips = lines.Where(IsTrip).GroupBy(e => YearOf(e.Tick)).ToDictionary(g => g.Key, g => g.ToList());
             var hunts = lines.Where(e => IsHunt(e, c)).GroupBy(e => YearOf(e.Tick)).ToDictionary(g => g.Key, g => g.ToList());
             var robberies = lines.Where(e => IsRobbery(e, c)).GroupBy(e => (YearOf(e.Tick), e.Place)).ToDictionary(g => g.Key, g => g.ToList());
@@ -133,7 +123,7 @@ namespace FantasySim.Simulation.History
                 }
                 // How the battle went is only known when it is over, but whoever fell in it was still there when it began.
                 bool fellInIt = e.Topic == "Battle" && c.DeathTick is long died && died <= e.Tick && e.Tick - died <= 3 * Day && _sim.FindCreature(c.KilledBy) is Creature killer && e.Involves(killer.Id);
-                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance) : Event(c, e.Tick, e.Date, text, e.Importance, isDead, IsTheirWish(e, c) ? e.Why : null);
+                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance, e) : Event(c, e.Tick, e.Date, text, e.Importance, e, isDead, IsTheirWish(e, c) ? e.Why : null);
                 isDead |= e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
             }
         }
@@ -189,7 +179,7 @@ namespace FantasySim.Simulation.History
                 var to = _sim.Settlements.Find(stays[i].Village);
                 if (from == null || to == null || from == to) continue;
                 long when = stays[i].Since;
-                if (Entries().Any(e => e.Involves(c.Id) && Math.Abs(e.Tick - when) <= 2 * Day && Casting.IsNamedIn(e.Text, to.Name))) continue; // already told
+                if (_sim.Chronicle.Entries.Any(e => e.Involves(c.Id) && Math.Abs(e.Tick - when) <= 2 * Day && Casting.IsNamedIn(e.Text, to.Name))) continue; // already told
                 bool isChild = when < c.BirthTick + (long)(c.Species.MaturityYears * _sim.Clock.TicksPerYear);
                 yield return Event(c, when, _sim.Chronicle.DateOf(when), isChild ? $"The family moved from {from.Name} to {to.Name}, and took {c.Name} along." : $"{c.Name} moved from {from.Name} to {to.Name}.", 1);
             }
@@ -216,7 +206,7 @@ namespace FantasySim.Simulation.History
             var family = new List<string>();
             var parents = new[] { c.MotherId, c.FatherId }.Select(id => _sim.FindCreature(id)).OfType<Creature>().ToList();
             if (parents.Count > 0) family.Add("Parents: " + List(parents.Select(p => p.FullName).ToList()));
-            var partners = Entries().Where(e => e.Topic == "Partnership").Select(e => e.People.Take(2).Select(p => p.Who).ToList()).Where(couple => couple.Contains(c.Id)).SelectMany(couple => couple) // also those they have left
+            var partners = _sim.Chronicle.Entries.Where(e => e.Topic == "Partnership").Select(e => e.People.Take(2).Select(p => p.Who).ToList()).Where(couple => couple.Contains(c.Id)).SelectMany(couple => couple) // also those they have left
                 .Concat(c.Relationships.All.Where(r => r.Bond == Bond.Partner).Select(r => r.Other)).Where(id => id != c.Id).Distinct()
                 .Select(id => _sim.FindCreature(id)).OfType<Creature>().Where(p => p.Species.IsSapient).ToList();
             if (partners.Count > 0) family.Add((partners.Count == 1 ? "Partner: " : "Partners: ") + List(partners.Select(p => p.FullName).ToList()));

@@ -123,6 +123,7 @@ namespace FantasySim.Simulation.Saving
             var sim = new Simulation(config);
             GraphReader.Fill(from, sim, Settings.Value);
             GrowUpLater(sim);
+            sim.Chronicle.Recall();
             sim.Factory.KeepNames(sim.Creatures.All.Concat(sim.Dead));
             return sim;
         }

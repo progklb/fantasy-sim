@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FantasySim.Core;
@@ -44,7 +45,14 @@ namespace FantasySim.Simulation.History
         public int Importance { get; }
         /// <summary>What led to it, in a few sentences, if this was the moment when they found out what they want from life. Null for everything else.</summary>
         public string? Why { get; }
-        internal LifeEvent(long tick, string date, int? age, string text, int importance, string? why = null)
-        { Tick = tick; Date = date; Age = age; Text = text; Importance = importance; Why = why; }
+        /// <summary>Every name in <see cref="Text"/>, and whom or what it means, in the order in which they stand there.</summary>
+        public IReadOnlyList<Mention> Mentions => _names(Text);
+        /// <summary>The same for <see cref="Why"/>.</summary>
+        public IReadOnlyList<Mention> WhyMentions => Why == null ? Array.Empty<Mention>() : _names(Why);
+
+        private readonly Func<string, IReadOnlyList<Mention>> _names;
+
+        internal LifeEvent(long tick, string date, int? age, string text, int importance, Func<string, IReadOnlyList<Mention>> names, string? why = null)
+        { Tick = tick; Date = date; Age = age; Text = text; Importance = importance; _names = names; Why = why; }
     }
 }

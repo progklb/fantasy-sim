@@ -252,8 +252,7 @@ namespace FantasySim.Cli
                 if (y < map.Length) sb.Append(map[y]); else sb.Append(' ', snap.Width);
                 sb.Append(' ');
                 string text = y < panel.Count ? panel[y] : "";
-                if (text.Length > panelWidth) text = text.Substring(0, panelWidth);
-                sb.Append(text.PadRight(panelWidth));
+                sb.Append(NameColours.Show(text, true, panelWidth)).Append(' ', Math.Max(0, panelWidth - NameColours.Length(text)));
                 sb.Append("\u001b[K\n");
             }
             Console.Write(sb.ToString());
@@ -274,7 +273,7 @@ namespace FantasySim.Cli
         {
             var life = _sim.Lives.Of(new EntityId(_followed));
             if (life == null) { _life = false; return new List<string>(); }
-            return Page(LifeText.Wrapped(life, width), rows, "h closes the book.");
+            return Page(LifeText.Wrapped(life, _sim.Names, width), rows, "h closes the book.");
         }
 
         /// <summary>Who leads a village, and who resents whom there.</summary>
@@ -282,7 +281,7 @@ namespace FantasySim.Cli
         {
             var page = _sim.Grudges.Of(_villageId);
             if (page == null) { _village = false; _status = "That village is gone."; return new List<string>(); }
-            return Page(VillageText.Wrapped(page, _sim.Clock, width), rows, "Left, right: next village. i: close.");
+            return Page(VillageText.Wrapped(page, _sim.Names, width), rows, "Left, right: next village. i: close.");
         }
 
         private List<string> Page(List<string> lines, int rows, string keys)
@@ -339,7 +338,7 @@ namespace FantasySim.Cli
             p.Add(new string('─', 36));
             p.Add(_status);
             p.Add("Chronicle:");
-            foreach (var line in _log.Select(e => e.ToString()).Reverse().Take(Math.Max(3, snap.Height - p.Count)))
+            foreach (var line in _log.Select(e => $"[{e.Date}] {NameColours.Mark(e.Text, e.Mentions)}").Reverse().Take(Math.Max(3, snap.Height - p.Count)))
                 p.Add(" " + line);
             return p;
         }

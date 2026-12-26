@@ -8,12 +8,13 @@ namespace FantasySim.Cli
     /// <summary>Writes the life of one person as lines of text.</summary>
     internal static class LifeText
     {
-        /// <summary>For the terminal, wrapped to this width.</summary>
-        public static List<string> Wrapped(LifeStory life, int width)
+        /// <summary>For the terminal, wrapped to this width, with the names marked for <see cref="NameColours"/>.</summary>
+        public static List<string> Wrapped(LifeStory life, NameFinder names, int width)
         {
+            string Mark(string text) => NameColours.Mark(text, names.In(text, about: new[] { life.Id }), life.Id.Value);
             var lines = new List<string> { life.Name };
-            lines.AddRange(Wrap(life.Summary, width, "  "));
-            foreach (var f in life.Family) lines.AddRange(Wrap(f, width, "  "));
+            lines.AddRange(Wrap(Mark(life.Summary), width, "  "));
+            foreach (var f in life.Family) lines.AddRange(Wrap(Mark(f), width, "  "));
             foreach (var chapter in life.Chapters)
             {
                 lines.Add("");
@@ -24,15 +25,15 @@ namespace FantasySim.Cli
                     string when = When(e);
                     if (when != last) lines.Add("  " + when);
                     last = when;
-                    lines.AddRange(Wrap(e.Text, width, "    "));
-                    if (e.Why != null) lines.AddRange(Wrap("Why: " + e.Why, width, "      "));
+                    lines.AddRange(Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    "));
+                    if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, life.Id.Value), width, "      "));
                 }
             }
             if (life.Now.Count > 0)
             {
                 lines.Add("");
                 lines.Add("Today");
-                foreach (var n in life.Now) lines.AddRange(Wrap(n, width, "    "));
+                foreach (var n in life.Now) lines.AddRange(Wrap(Mark(n), width, "    "));
             }
             return lines;
         }
@@ -73,7 +74,13 @@ namespace FantasySim.Cli
             string line = indent;
             foreach (var word in text.Split(' '))
             {
-                if (line.Length > indent.Length && line.Length + 1 + word.Length > width) { yield return line; line = indent; }
+                if (line.Length > indent.Length && NameColours.Length(line) + 1 + NameColours.Length(word) > width)
+                {
+                    yield return line;
+                    line = indent + NameColours.Open(line); // a name can go on in the next line
+                    line += word;
+                    continue;
+                }
                 line += line.Length == indent.Length ? word : " " + word;
             }
             if (line.Length > indent.Length) yield return line;

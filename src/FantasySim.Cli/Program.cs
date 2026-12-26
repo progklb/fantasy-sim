@@ -55,7 +55,7 @@ try
         var found = sim.Lives.Find(options.LifeOf);
         Console.WriteLine();
         if (found.Count == 0) Console.WriteLine($"Nobody called {options.LifeOf} ever lived here.");
-        else foreach (var line in LifeText.Wrapped(sim.Lives.Of(found[0].Id)!, 100)) Console.WriteLine(line);
+        else foreach (var line in LifeText.Wrapped(sim.Lives.Of(found[0].Id)!, sim.Names, 100)) NameColours.Write(line);
         if (found.Count > 1) Console.WriteLine($"\nThere were others: {string.Join(", ", found.Skip(1).Take(8).Select(c => c.FullName))}{(found.Count > 9 ? $" and {found.Count - 9} more" : "")}.");
     }
     if (options.VillagePage != null)
@@ -65,7 +65,7 @@ try
         foreach (var s in found)
         {
             Console.WriteLine();
-            foreach (var line in VillageText.Wrapped(sim.Grudges.Of(s.Id)!, sim.Clock, 100)) Console.WriteLine(line);
+            foreach (var line in VillageText.Wrapped(sim.Grudges.Of(s.Id)!, sim.Names, 100)) NameColours.Write(line);
         }
     }
     return 0;
