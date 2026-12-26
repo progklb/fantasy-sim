@@ -26,6 +26,7 @@ for (const name of fs.readdirSync(file('_entries')).sort()) {
   const front = fs.readFileSync(file('_entries', name), 'utf8').split('---')[1];
   const field = k => front.match(new RegExp(`^${k}: *"?(.*?)"?$`, 'm'))?.[1];
   const version = field('version'), title = field('title');
+  if (!version) continue; // an entry about something else than a version brings its own pictures
   if (only.length && !only.includes(version)) continue;
   const [cx, cy, z = 34] = field('view').replace(/[[\]]/g, '').split(',').map(Number);
   const world = JSON.parse(fs.readFileSync(file('_worlds', version + '.json')));

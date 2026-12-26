@@ -109,3 +109,9 @@ article .screen:not(.close){width:min(1200px,100vw - 2*var(--gut));margin-left:5
 .gallery section>p{margin:4px 0 0;color:var(--soft)}
 .gallery .screen{margin:18px 0 26px}
 @media(max-width:760px){.looks{grid-template-columns:minmax(0,1fr)}.looks img{height:150px}.looks>span{padding:20px var(--gut) 26px}header{gap:0 12px}header nav{gap:14px;font-size:17px}.name{font-size:26px}}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;width:min(1200px,100vw - 2*var(--gut));margin:2em 0 2.2em 50%;transform:translateX(-50%)}
+article .pair .screen:not(.close),.pair .screen{width:auto;margin:0;transform:none}
+.try{display:inline-flex;align-items:center;min-height:52px;padding:10px 22px;border-radius:4px;background:var(--wheat);color:#10313d;font:600 25px/1.1 Grenze,Georgia,serif;text-decoration:none}
+.try:hover{background:#ffdf7d}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}}

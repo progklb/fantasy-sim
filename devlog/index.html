@@ -2,7 +2,9 @@
 layout: default
 ---
 {%- assign entries = site.entries | sort: "date" | reverse -%}
-{%- assign latest = entries | first -%}
+{%- assign newest = entries | first -%}
+{%- assign worlds = entries | where_exp: "e", "e.version" -%}
+{%- assign latest = worlds | first -%}
 <main>
   <section class="hero">
     <div class="top">
@@ -12,7 +14,7 @@ layout: default
     <div class="map"><img id="world" src="{{ '/assets/worlds/' | append: latest.version | append: '.webp' | relative_url }}" width="2400" height="1180" alt="The whole island after twelve years, seen from above at an angle, with its villages named"></div>
     <div class="versions">
       <div class="steps" role="group" aria-label="Version of the simulation">
-        {%- assign oldest = entries | reverse -%}
+        {%- assign oldest = worlds | reverse -%}
         {%- for e in oldest -%}
         {%- assign n = site.data.worlds[e.version] %}
         <button type="button" aria-pressed="{% if e.version == latest.version %}true{% else %}false{% endif %}" data-img="{{ '/assets/worlds/' | append: e.version | append: '.webp' | relative_url }}" data-url="{{ e.url | relative_url }}" data-title="{{ e.title | escape }}" data-people="{{ n.people }}" data-villages="{{ n.villages }}" data-buildings="{{ n.buildings }}" data-roads="{{ n.roads }}">{{ e.version }}</button>
@@ -28,17 +30,18 @@ layout: default
       <a id="read" href="{{ latest.url | relative_url }}">{{ latest.title }}</a>
     </div>
   </section>
-  <a class="looks" href="{{ '/looks/' | relative_url }}"><img src="{{ '/assets/screens/' | append: latest.screens.first.image | relative_url }}" alt="" loading="lazy"><span><strong>How the game has looked</strong><span>The pictures on this site are drawn for the devlog. See what the game itself looks like, from the first screenshot to the latest.</span></span></a>
+  <a class="looks" href="{{ '/looks/' | relative_url }}"><img src="{{ '/assets/screens/' | append: newest.screens.first.image | relative_url }}" alt="" loading="lazy"><span><strong>How the game has looked</strong><span>The pictures on this site are drawn for the devlog. See what the game itself looks like, from the first screenshot to the latest.</span></span></a>
   <section id="entries">
     <h2>Version history</h2>
     <ol>
       {%- for e in entries %}
-      {%- assign emblem = '/assets/emblems/' | append: e.version | append: '.svg' %}
+      {%- assign key = e.version | default: e.slug %}
+      {%- assign emblem = '/assets/emblems/' | append: key | append: '.svg' %}
       {%- assign drawn = site.static_files | where: "path", emblem | first %}
       {%- unless drawn %}{% assign emblem = '/assets/worlds/' | append: e.version | append: '-close.webp' %}{% endunless %}
       <li><a class="row" href="{{ e.url | relative_url }}">
         <img src="{{ emblem | relative_url }}" width="88" height="88" alt="" {% if forloop.index > 6 %}loading="lazy"{% endif %}>
-        <b>{{ e.version }}</b>
+        <b>{{ e.version | default: e.label }}</b>
         <span class="text"><strong>{{ e.title }}</strong><span>{{ e.summary }}</span></span>
         <time datetime="{{ e.date | date: "%Y-%m-%d" }}">{{ e.date | date: "%-d %b %Y" }}</time>
       </a></li>

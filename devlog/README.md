@@ -3,8 +3,18 @@
 The site at https://progklb.github.io/fantasy-sim/. Every push to `main` that touches this folder publishes it
 (`.github/workflows/devlog.yml`). It is a plain [Jekyll](https://jekyllrb.com) site: entries are Markdown files in `_entries/`.
 
-Every entry is about one version, and shows the same world in it: seed 42, at midsummer of year 12. That way readers can
+Nearly every entry is about one version, and shows the same world in it: seed 42, at midsummer of year 12. That way readers can
 compare versions, and every picture and quote is real.
+
+## Entries that are not about a version
+
+A look at a tool or a sketch of the front end is an entry too, without a `version` and without a world. Give it these instead:
+
+- `label`: one short word for the front page, where the others have their version, and `kind`, the line under the title.
+- `cover` and `cover_alt`: the wide picture at the top, 2000 by 960, in `assets/screens/`.
+- `assets/share/<slug>.jpg`, 1200 by 630, for social media, and `assets/emblems/<slug>.svg`, the thumbnail.
+
+`2026-12-26-one-village-ten-looks.md` is an example. Steps 4 to 6 below apply to it as well.
 
 ## Adding an entry
 

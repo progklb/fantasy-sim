@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{%- assign latest = site.entries | sort: "date" | last -%}
-{%- assign card = page.version | default: latest.version %}
+{%- assign latest = site.entries | where_exp: "e", "e.version" | sort: "date" | last -%}
+{%- assign card = page.version | default: latest.version -%}
+{%- if page.cover %}{% assign card = page.slug %}{% endif %}
 <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title }}</title>
 <meta name="description" content="{{ page.summary | default: site.description | escape }}">
 <link rel="canonical" href="{{ page.url | absolute_url }}">
 <meta property="og:site_name" content="{{ site.title }}">
-<meta property="og:type" content="{% if page.version %}article{% else %}website{% endif %}">
+<meta property="og:type" content="{% if page.collection == 'entries' %}article{% else %}website{% endif %}">
 <meta property="og:title" content="{{ page.title | default: site.title | escape }}">
 <meta property="og:description" content="{{ page.summary | default: site.description | escape }}">
 <meta property="og:url" content="{{ page.url | absolute_url }}">
 <meta property="og:image" content="{{ '/assets/share/' | append: card | append: '.jpg' | absolute_url }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An isometric picture of the simulated world in version {{ card }}">
+<meta property="og:image:alt" content="{% if page.cover %}{{ page.cover_alt | escape }}{% else %}An isometric picture of the simulated world in version {{ card }}{% endif %}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14566e">
 <link rel="icon" href="{{ '/assets/icon.svg' | relative_url }}" type="image/svg+xml">

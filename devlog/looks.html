@@ -13,7 +13,7 @@ permalink: /looks/
   {%- for e in entries %}
   <section>
     <h2><a href="{{ e.url | relative_url }}">{{ e.title }}</a></h2>
-    <p>Version {{ e.version }}, {{ e.date | date: "%-d %B %Y" }}</p>
+    <p>{% if e.version %}Version {{ e.version }}{% else %}{{ e.kind }}{% endif %}, {{ e.date | date: "%-d %B %Y" }}</p>
     {%- for shot in e.screens -%}{%- unless shot.close -%}{% include screen.html shot=shot %}{%- endunless -%}{%- endfor %}
   </section>
   {%- endfor %}
