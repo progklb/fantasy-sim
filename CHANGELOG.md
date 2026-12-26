@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0 (2026-12-26)
+
+News travels from village to village, but only with somebody who makes the trip. Villages act on what they hear, so a villain can no longer
+start again next door as if nothing had happened.
+
+- **What people talk about:** who led the dead against a village, killed someone, stole a treasure, robbed a caravan or broke an oath, and who
+  killed a dragon or a troll or brought food to a starving village. Only what really happened, and what somebody saw.
+- **Who brings it:** traders, settlers, and people who move house. News is lost with a caravan that never comes home.
+- **What comes of it.** Neighbours trust someone less. A village sends a villain away, or refuses to let them live there, and someone
+  who is known everywhere may have nowhere to go. A leader can protect their own family, and pays for it in trust. A leader's deeds make other
+  villages wary of the whole village. Heroes are welcome where they have never been. It counts when a village chooses its leader, too.
+- **Grudges travel.** The family of someone who was killed far away only learns who did it when somebody tells them, and hates the killer from then on.
+- **Friends keep quiet,** and the neighbours trust them less if it comes out.
+- **News is nearly always right.** Very rarely, someone mixes up two similar names. The reader is told, and people say sorry when they find out.
+- **The village page** has a new part, "What they have heard", and says from whom.
+- **Settings:** `Rumours.Talk`, `Rumours.Mistakes` and `Rumours.Memory`. `--without rumours` gives the same worlds as 0.25.0, word for word.
+- **For developers:** `sim.Rumours.KnownIn(village)`, `ReputationOf(who, village)` and `All`, and the `RumourEvent`. Saves from before this
+  version load, and people there start to hear news from then on.
+
 ## 0.25.0 (2026-12-26)
 
 Every artefact has a page of its own: what it is, who had it and for how long, what happened around it, and where it is today.

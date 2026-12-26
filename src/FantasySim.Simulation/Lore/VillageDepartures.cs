@@ -228,7 +228,7 @@ namespace FantasySim.Simulation.Lore
         }
 
         /// <summary>Sends someone away for good, with their partner. Returns the village that takes them in, or null if none will.</summary>
-        private Settlement? Banish(Creature c, Creature leader, Settlement village, string reason)
+        internal Settlement? Banish(Creature c, Creature leader, Settlement village, string reason)
         {
             var end = Ends.Add(LooseEndKind.Banished, c, leader, null, Now);
             (end.Thing, end.Reason) = (village.Name, reason);

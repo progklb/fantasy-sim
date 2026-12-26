@@ -49,7 +49,7 @@ namespace FantasySim.Simulation.Social
             if (near != null)
             {
                 // An outcast may put up a hut outside the village, but that does not make it their village.
-                if (s.Kind == StructureKind.Hut && (_sim.Influence.WontLiveIn(builder, near) || _sim.Ambitions.IsShunnedBy(builder, near))) return;
+                if (s.Kind == StructureKind.Hut && (_sim.Influence.WontLiveIn(builder, near) || _sim.Ambitions.IsShunnedBy(builder, near) || _sim.Rumours.Refuses(builder, near))) return;
                 Attach(near, s);
                 if (s.Kind == StructureKind.Hut && builder.HomeId == s.Id) builder.SettlementId = near.Id;
                 return;
@@ -151,7 +151,7 @@ namespace FantasySim.Simulation.Social
             var vacant = _sim.World.Structures.Nearest(c.Position, 20, s => s.Kind == StructureKind.Hut && s.IsComplete
                 && (s.OwnerId.IsNone || _sim.Creatures.Get(s.OwnerId) == null)
                 && (own != null ? s.SettlementId == own.Id || s.SettlementId == 0 && own.Center.StepsTo(s.Position) <= Radius
-                    : (Get(s.SettlementId) is Settlement village ? _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) && !_sim.Influence.WontLiveIn(c, village) && !_sim.Ambitions.IsShunnedBy(c, village) : s.SettlementId == 0)));
+                    : (Get(s.SettlementId) is Settlement village ? _sim.Species.AreRelated(village.SpeciesId, c.Species.Id) && !_sim.Influence.WontLiveIn(c, village) && !_sim.Ambitions.IsShunnedBy(c, village) && !_sim.Rumours.Refuses(c, village) : s.SettlementId == 0)));
             if (vacant == null) return null;
             vacant.OwnerId = c.Id;
             c.HomeId = vacant.Id;
@@ -224,7 +224,7 @@ namespace FantasySim.Simulation.Social
         /// <summary>What the people of a village think of one of them, and what for.</summary>
         public Standing StandingOf(Settlement s, Creature c)
             => new Standing(c, c.Renown, c.Level * 2f, c.Abilities.Modifier(Ability.Charisma) * 3f, c.AgeYears(_sim.Clock) * 0.05f, CultureSystem.Esteem(s, c), c.Treasure?.Majesty ?? 0f, _sim.Ambitions.SupportFor(c, s),
-                c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear ? 15f : 0f);
+                c.MovedTick > 0 && _sim.Clock.Tick - c.MovedTick < 2 * _sim.Clock.TicksPerYear ? 15f : 0f, _sim.Rumours.StandingOf(c, s));
 
         /// <summary>Everyone who could lead the village, whoever would be chosen today first.</summary>
         public IReadOnlyList<Standing> Standings(Settlement s)

@@ -39,11 +39,14 @@ namespace FantasySim.Simulation.History
         /// <summary>What someone here does not know yet, and would not like.</summary>
         public IReadOnlyList<string> Secrets { get; }
 
+        /// <summary>What people here have heard about people elsewhere, or about newcomers, and from whom. The latest first.</summary>
+        public IReadOnlyList<string> Heard { get; }
+
         internal VillageGrudges(Settlement village, Creature? leader, IReadOnlyList<Standing> standings, int forTheLeader, int againstTheLeader,
-            IReadOnlyList<Grudge> inside, IReadOnlyList<Grudge> outward, IReadOnlyList<Grudge> inward, IReadOnlyList<string> secrets)
+            IReadOnlyList<Grudge> inside, IReadOnlyList<Grudge> outward, IReadOnlyList<Grudge> inward, IReadOnlyList<string> secrets, IReadOnlyList<string> heard)
         {
             Village = village; Leader = leader; Standings = standings; ForTheLeader = forTheLeader; AgainstTheLeader = againstTheLeader;
-            Inside = inside; Outward = outward; Inward = inward; Secrets = secrets;
+            Inside = inside; Outward = outward; Inward = inward; Secrets = secrets; Heard = heard;
         }
     }
 }

@@ -42,7 +42,7 @@ namespace FantasySim.Simulation.History
             return new VillageGrudges(village, leader, _sim.Settlements.Standings(village),
                 leader == null ? 0 : others.Count(c => c.Relationships.Get(leader.Id)?.IsFriend == true),
                 leader == null ? 0 : others.Count(c => c.Relationships.Opinion(leader.Id) <= Wary),
-                Between(here, here), Between(here, elsewhere), Between(elsewhere, here), Secrets(here));
+                Between(here, here), Between(here, elsewhere), Between(elsewhere, here), Secrets(here), _sim.Chronicle.Rumours.HeardIn(village));
         }
 
         // ---------------- What someone has against someone ----------------
@@ -92,6 +92,7 @@ namespace FantasySim.Simulation.History
                 Hurt.Shrine => $"Saw {whom.Name} tear at the shrine {ago}.",
                 Hurt.Taboo => $"Saw {whom.Name} eat what is forbidden there {ago}.",
                 Hurt.Necromancy => $"Saw {whom.Name} raise the dead {ago}.",
+                Hurt.Rumour when _sim.Rumours.All.FirstOrDefault(r => r.Id == bond.HurtAbout.Value) is Rumours.Rumour r => $"Heard {ago} that {whom.Name} had {_sim.Rumours.Deed(r)}.",
                 Hurt.Story or Hurt.Treasure => Told(who, whom, bond.HurtTick),
                 _ => null,
             };
@@ -147,6 +148,7 @@ namespace FantasySim.Simulation.History
                 Hurt.Killing when !bond.HurtAbout.IsNone => $"{they} had killed {Dead(bond.HurtAbout)}{when}.",
                 Hurt.Theft => $"They had caught {they} stealing food{when}.",
                 Hurt.Treasure when _sim.Artifacts.Registry.Get(bond.HurtAbout.Value) is Legends.Artifact a => $"{they} had stolen {a.Name} from them{when}.",
+                Hurt.Rumour when _sim.Rumours.All.FirstOrDefault(r => r.Id == bond.HurtAbout.Value) is Rumours.Rumour r => $"They had heard{when} that {they} had {_sim.Rumours.Deed(r)}.",
                 Hurt.Quarrel => $"The two had quarrelled{when}.",
                 Hurt.Belief => $"They did not agree with {they} about the gods.",
                 Hurt.Shrine => $"They had seen {they} tear at the shrine{when}.",

@@ -60,6 +60,7 @@ public class WorldSystemsTests
             On<OutbreakEvent>(WorldSystems.Plagues);
             On<AmbitionFormedEvent>(WorldSystems.Ambitions);
             On<PlanStepEvent>(WorldSystems.Ambitions);
+            On<RumourEvent>(WorldSystems.Rumours);
             On<FamilyMomentEvent>(WorldSystems.FamilyStories);
             On<WarMomentEvent>(WorldSystems.WarStories);
             On<VillageMomentEvent>(WorldSystems.VillageStories);
@@ -105,6 +106,7 @@ public class WorldSystemsTests
     [InlineData(WorldSystems.Plagues)]
     [InlineData(WorldSystems.Migration)]
     [InlineData(WorldSystems.Ambitions)]
+    [InlineData(WorldSystems.Rumours)]
     [InlineData(WorldSystems.All)]
     public void AWorldWithoutASystem_GoesOn_WithNoTraceOfIt(WorldSystems without)
     {

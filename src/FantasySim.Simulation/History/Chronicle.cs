@@ -34,6 +34,9 @@ namespace FantasySim.Simulation.History
         /// <summary>For the life stories and the snapshots, which describe ambitions in the same words.</summary>
         internal AmbitionTeller Ambitions => _ambitions;
 
+        private readonly RumourTeller _rumours;
+        internal RumourTeller Rumours => _rumours;
+
         /// <summary>A new line. If more comes of it within the same hour, the same entry gets a new text.</summary>
         public event Action<ChronicleEntry>? EntryAdded;
 
@@ -44,6 +47,7 @@ namespace FantasySim.Simulation.History
         {
             _sim = sim;
             _ambitions = new AmbitionTeller(sim);
+            _rumours = new RumourTeller(sim);
             _capacity = capacity;
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
@@ -113,6 +117,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<RobberyEvent>(OnRobbery);
             bus.Subscribe<GangBrokenEvent>(e => Tell(e, e.Beaten ? $"{Capitalise(e.Gang.Name)} {OnRoute(e.Gang.Route)} were broken for good."
                 : $"{Capitalise(e.Gang.Name)} went their separate ways{(e.Gang.Robberies == 0 ? " without robbing a single caravan" : "")}.", e.Beaten || e.Gang.Robberies > 1 ? 3 : e.Gang.Robberies == 1 ? 2 : 1, e.Gang.Hideout, Were(e.Gang.Members, "was one of them")));
+            bus.Subscribe<RumourEvent>(e => { if (_rumours.IsNews(e)) Tell(e, _rumours.Tell(e), RumourTeller.Importance(e), e.Village.Center, e.Person, e.Teller, e.Silent, e.Mourner); });
             bus.Subscribe<NewsEvent>(e => Note(e.Tick, e.Text, e.Importance, e.Place));
             bus.Subscribe<LarderTheftEvent>(e => CaughtStealing(e.Thief, e.Story));
             bus.Subscribe<TabooBrokenEvent>(e => BrokenTaboo(e.Eater, e.Village, e.Animal));

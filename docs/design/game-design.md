@@ -2,7 +2,7 @@
 
 What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.25.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.26.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -62,6 +62,15 @@ flowchart LR
 
 There are five so far: lead the village, be the greatest wizard alive, raise an army of the dead, kill a beast that kills people, and find a lost treasure.
 
+### News
+
+A village only knows what somebody has told it. Traders, settlers and people who move house carry news of killings, thefts, robberies and armies of the dead, and of good deeds. If a caravan is lost, so is its news.
+
+- **Villains are found out.** A village turns them away or sends them off, and sooner or later they may have nowhere to go.
+- **Grudges travel.** A family learns who killed one of them when somebody brings the news.
+- **Friends keep quiet,** and lose trust when it comes out.
+- **News is almost always right.** Tales of heroes grow in the telling. News does not, because people act on it.
+
 ### Abilities that grow
 
 Everyone is born with six abilities. Training can add up to four points to each, and a treasure made for it can lend up to three more.
@@ -118,7 +127,6 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 **To do,** from reading sixty test worlds:
 
 - **Dragons are too quiet.** They killed people in only six worlds, and nobody ever killed a dragon.
-- **Villains are forgiven too easily.** The village they attacked never takes them back, but any other village will.
 - **Heroes have one kind of plan.** They go after a beast or a killer. Nobody sets out to rescue someone, end a war or feed a starving village.
 - **Leading is the most common wish,** 13 of the 30 ambitions in a typical world. More kinds of ambition would add more variety than more wording.
 - **Systems could use each other more.** A villain who has to cross the map could travel with a caravan. More examples are on the Ideas sheet.

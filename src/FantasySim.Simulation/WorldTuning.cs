@@ -32,6 +32,7 @@ namespace FantasySim.Simulation
         public PlagueTuning Plagues { get; set; } = new PlagueTuning();
         public MigrationTuning Migration { get; set; } = new MigrationTuning();
         public AmbitionTuning Ambitions { get; set; } = new AmbitionTuning();
+        public RumourTuning Rumours { get; set; } = new RumourTuning();
         public FamilyStoryTuning FamilyStories { get; set; } = new FamilyStoryTuning();
         public WarStoryTuning WarStories { get; set; } = new WarStoryTuning();
         public VillageStoryTuning VillageStories { get; set; } = new VillageStoryTuning();
@@ -278,6 +279,19 @@ namespace FantasySim.Simulation
 
         [Knob("How many treasures from before the first year lie hidden in a new world.", 0, 30)]
         public int ForgottenTreasures { get; set; } = 4;
+    }
+
+    /// <summary>News that travels from village to village.</summary>
+    public sealed class RumourTuning
+    {
+        [Knob("The chance that somebody who knows a piece of news tells it when they come to another village.", 0, 1)]
+        public float Talk { get; set; } = 0.75f;
+
+        [Knob("The chance that someone gets the name wrong when they pass on what they were told themselves.", 0, 1)]
+        public float Mistakes { get; set; } = 0.02f;
+
+        [Knob("How many years it takes before nobody minds any more.", 1, 100)]
+        public float Memory { get; set; } = 12f;
     }
 
     /// <summary>Stories in families.</summary>

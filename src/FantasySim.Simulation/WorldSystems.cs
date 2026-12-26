@@ -46,10 +46,12 @@ namespace FantasySim.Simulation
         VillageStories = 1 << 15,
         [About("What a few people want from life, and their plans to get it. Without it nobody trains or schemes.")]
         Ambitions = 1 << 16,
+        [About("What villages hear about people elsewhere, from traders, settlers and newcomers. Without it nobody is known beyond where they live.")]
+        Rumours = 1 << 17,
 
         /// <summary>The three that tell stories.</summary>
         Stories = FamilyStories | WarStories | VillageStories,
-        All = (1 << 17) - 1,
+        All = (1 << 18) - 1,
     }
 
     /// <summary>What goes with what.</summary>

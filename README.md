@@ -117,6 +117,11 @@ it, too. Those who were refused food are less willing to send any, even years la
 or a lost leadership can make someone move away with their friends, or found a village of their own. A village can also send someone away
 for a killing, for stealing again and again, or for breaking a taboo. `VillageDepartures` tells both, and what comes of them years later.
 
+**News.** A village only knows what somebody has told it. Traders, settlers and people who move house bring news of killings, thefts, robberies and
+armies of the dead, and of those who killed a troll or fed a starving village. A village sends a villain away or refuses to take them in, welcomes a hero, and
+is wary of a neighbour with a murderer for a leader. Friends keep quiet, and it costs them when it comes out. The `RumourSystem` keeps what each village has heard,
+from whom and how often it was passed on: `sim.Rumours.KnownIn(village)`. News is nearly always right, unlike tales, which are meant to grow.
+
 **Evolving species.** Newborns inherit their parents' genes, and the land pulls those genes a little: cold favours thick blood,
 hills favour strong backs, years of war favour hot tempers. Where people stay and marry among themselves the changes add up,
 and after a generation or so the village may be a people of its own, such as the Frost Goblins, with a name, stats and a place in
@@ -220,7 +225,7 @@ Treasures are things in the world, so the core does use `Artifacts`.
 ## Switching systems off, and tuning them
 
 A world can leave out any of these: culture, religion, diplomacy, war, trade, bandits, artifacts, enchantments, spells, tales, evolution,
-plagues, migration, ambitions, and the stories about families, wars and villages. The rest carries on without it. A system that needs another one is
+plagues, migration, ambitions, rumours, and the stories about families, wars and villages. The rest carries on without it. A system that needs another one is
 left out with it: without trade there are no robbers. Each system also has a few knobs, the numbers that are most worth changing.
 
 ```

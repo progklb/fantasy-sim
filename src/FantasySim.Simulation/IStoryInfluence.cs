@@ -46,6 +46,15 @@ namespace FantasySim.Simulation
         /// <summary>A village keeps its food from a hungry neighbour. Returns how that is told, without the full stop.</summary>
         string RefuseFood(Settlement hungry, Settlement hoarder);
 
+        /// <summary>
+        /// A village sends someone away for good. <paramref name="reason"/> follows the word "because". Returns false if nothing was done, and otherwise
+        /// also the village that took them in, or null if none would.
+        /// </summary>
+        bool Banish(Creature c, Creature leader, Settlement village, string reason, out Settlement? refuge);
+
+        /// <summary>A village no longer minds if someone comes back whom it had sent away.</summary>
+        void Pardon(Creature c, Settlement village);
+
         // ---------------- Families ----------------
 
         /// <summary>Someone has been with a person who is not their partner.</summary>
@@ -73,6 +82,8 @@ namespace FantasySim.Simulation
         public virtual IEnumerable<Harm> HarmsDoneTo(Creature c) => Array.Empty<Harm>();
         public virtual float Goodwill(Settlement giver, Settlement hungry) => 0f;
         public virtual string RefuseFood(Settlement hungry, Settlement hoarder) => $"{hungry.Name} is starving, and {hoarder.Name} will not share its full larders";
+        public virtual bool Banish(Creature c, Creature leader, Settlement village, string reason, out Settlement? refuge) { refuge = null; return false; }
+        public virtual void Pardon(Creature c, Settlement village) { }
         public virtual void Betray(Creature cheat, Creature lover, Creature jilted) { }
         public virtual Creature? WhoRaises(Creature mother, Creature? father, Creature child) => father;
         public virtual Creature? Guardian(Creature child) => null;

@@ -35,6 +35,12 @@ namespace FantasySim.Cli
             if (page.Inside.Count == 0) Say("Nobody. They get on with each other.");
             Section(lines, "Against people elsewhere", page.Outward, page, names, width);
             Section(lines, "People elsewhere, against them", page.Inward, page, names, width);
+            if (page.Heard.Count > 0)
+            {
+                lines.Add("");
+                lines.Add("What they have heard");
+                foreach (var h in page.Heard) Say(h);
+            }
             if (page.Secrets.Count > 0)
             {
                 lines.Add("");
@@ -65,6 +71,7 @@ namespace FantasySim.Cli
             StandingReason.Age => $", {before}age",
             StandingReason.Custom => $", {before}calling",
             StandingReason.Treasure => $", {before}treasure",
+            StandingReason.Reputation => $", {before}what people have heard about them",
             StandingReason.Support => $", {before}supporters",
             _ => "",
         };

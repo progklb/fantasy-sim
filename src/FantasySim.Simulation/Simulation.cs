@@ -13,6 +13,7 @@ using FantasySim.Simulation.Events;
 using FantasySim.Simulation.History;
 using FantasySim.Simulation.Lineages;
 using FantasySim.Simulation.Lore;
+using FantasySim.Simulation.Rumours;
 using FantasySim.Simulation.Social;
 using FantasySim.Simulation.Species;
 using FantasySim.Simulation.Trade;
@@ -77,6 +78,8 @@ namespace FantasySim.Simulation
         internal EnchantmentSystem Enchantments { get; }
         /// <summary>What a few people want from life, and their plans to get it.</summary>
         public AmbitionSystem Ambitions { get; }
+        /// <summary>What villages have heard about people elsewhere.</summary>
+        public RumourSystem Rumours { get; }
         /// <summary>What happens in families, and everything between people that is not over yet.</summary>
         public FamilyStories Families { get; }
         public WarStories Wars { get; }
@@ -150,6 +153,7 @@ namespace FantasySim.Simulation
             Artifacts = new ArtifactSystem(this, Rng.Fork(16));
             Enchantments = new EnchantmentSystem(this, Rng.Fork(22));
             Ambitions = new AmbitionSystem(this, new Rng(unchecked(config.Seed ^ (26 * 486187739)))); // not a fork of ours, so that a world without ambitions is the same as before there were any
+            Rumours = new RumourSystem(this, new Rng(unchecked(config.Seed ^ (27 * 486187739))));
             Wars = new WarStories(this, Rng.Fork(24)); // hears of a death before the family forgets what was left unfinished
             Families = new FamilyStories(this, Rng.Fork(23));
             Villages = new VillageStories(this, Rng.Fork(25));
@@ -160,7 +164,7 @@ namespace FantasySim.Simulation
             Treasures = new Antiquary(this);
             _systems = new WorldSystem[]
             {
-                Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments, Ambitions,
+                Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments, Ambitions, Rumours,
                 Families, Wars, Villages, Tales, Population, Evolution, Census, Divine, Lives,
             };
             _lastSeason = Clock.Season;

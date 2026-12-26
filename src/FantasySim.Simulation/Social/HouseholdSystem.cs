@@ -99,17 +99,18 @@ namespace FantasySim.Simulation.Social
             if (_sim.Ambitions.LivesAlone(c)) return;
             if (c.Obsession >= 1f) return; // the mad want no company but that of their treasure
             var partner = _sim.Creatures.Get(c.PartnerId);
-            if (partner != null && _settlements.Get(partner.SettlementId) is Settlement theirs && !_sim.Ambitions.IsShunnedBy(c, theirs)) { c.SettlementId = partner.SettlementId; return; }
+            if (partner != null && _settlements.Get(partner.SettlementId) is Settlement theirs && !_sim.Ambitions.IsShunnedBy(c, theirs) && !_sim.Rumours.Refuses(c, theirs)) { c.SettlementId = partner.SettlementId; return; }
 
             var home = _sim.World.Structures.Get(c.HomeId);
             if (home != null && !_sim.Rng.Chance(MoveChancePerDay)) return; // homesteaders are in less of a hurry
             var village = BestVillageFor(c, null, 2);
+            if (_sim.Rumours.IsOn && BestVillageFor(c, null, 2, whateverTheySay: true) is Settlement wanted && wanted != village) _sim.Rumours.OnTurnedAway(c, wanted, village);
             if (village == null) return;
             if (home != null) LeaveHome(c);
             c.SettlementId = village.Id;
         }
 
-        internal Settlement? BestVillageFor(Creature c, Settlement? except, int minPopulation)
+        internal Settlement? BestVillageFor(Creature c, Settlement? except, int minPopulation, bool whateverTheySay = false)
         {
             Settlement? best = null; float bestScore = 0f;
             int region = _sim.World.Map.RegionOf(c.Position);
@@ -117,7 +118,7 @@ namespace FantasySim.Simulation.Social
             {
                 if (s == except || s.Population < minPopulation || !_sim.Species.AreRelated(s.SpeciesId, c.Species.Id) && !IsHalfKin(c, s) && !Welcomes(s, c)) continue;
                 int distance = s.Center.StepsTo(c.Position);
-                if (_sim.Influence.WontLiveIn(c, s) || _sim.Ambitions.IsShunnedBy(c, s)) continue;
+                if (_sim.Influence.WontLiveIn(c, s) || _sim.Ambitions.IsShunnedBy(c, s) || !whateverTheySay && _sim.Rumours.Refuses(c, s)) continue;
                 if (distance > TravelRange || _sim.World.Map.RegionOf(s.Center) != region) continue;
                 float score = (4f + s.Population) / (20f + distance);
                 if (score > bestScore) { bestScore = score; best = s; }

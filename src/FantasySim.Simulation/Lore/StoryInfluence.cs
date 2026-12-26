@@ -32,6 +32,14 @@ namespace FantasySim.Simulation.Lore
                 if (what != null) yield return new Harm(end.Other, what, end.Since, from);
             }
         }
+        public override bool Banish(Creature c, Creature leader, Settlement village, string reason, out Settlement? refuge)
+        {
+            refuge = null;
+            if (!_sim.Villages.IsOn) return false;
+            refuge = _sim.Villages.Banish(c, leader, village, reason);
+            return true;
+        }
+        public override void Pardon(Creature c, Settlement village) { if (_sim.Villages.IsOn) _sim.Families.LooseEnds.RemoveAll(e => e.Kind == LooseEndKind.Banished && e.Who == c.Id && e.Thing == village.Name); }
         public override float Goodwill(Settlement giver, Settlement hungry) => _sim.Villages.IsOn ? _sim.Villages.Owes(giver, hungry) : base.Goodwill(giver, hungry);
         public override string RefuseFood(Settlement hungry, Settlement hoarder) => _sim.Villages.IsOn ? _sim.Villages.Refuse(hungry, hoarder) : base.RefuseFood(hungry, hoarder);
 

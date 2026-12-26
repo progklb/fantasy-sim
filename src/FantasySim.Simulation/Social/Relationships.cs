@@ -26,6 +26,8 @@ namespace FantasySim.Simulation.Social
         Necromancy,
         /// <summary>They stole a treasure. The number of <see cref="Relationship.HurtAbout"/> is that of the artifact.</summary>
         Treasure,
+        /// <summary>People heard what they had done elsewhere. The number of <see cref="Relationship.HurtAbout"/> is that of the rumour.</summary>
+        Rumour,
     }
 
     public sealed class Relationship

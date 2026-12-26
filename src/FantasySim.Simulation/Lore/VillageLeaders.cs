@@ -87,6 +87,8 @@ namespace FantasySim.Simulation.Lore
                 StandingReason.Experience when now.Calling > Calling.Commoner && before?.Calling == now.Calling => $", because they are the better {calling} of the two",
                 StandingReason.Experience when now.Calling > Calling.Commoner && before?.Calling <= Calling.Commoner => $", because they are a {calling}, and {before.Name} is not",
                 StandingReason.Experience when now.Calling > Calling.Commoner => $", because they are a better {calling} than {(before == null ? "anyone else" : before.Name + " is a " + before.Calling.ToString().ToLowerInvariant())}",
+                StandingReason.Reputation when before != null && standing.Reputation <= 0f => $", because of what people had heard about {before.Name}",
+                StandingReason.Reputation => ", because of what people had heard about them",
                 StandingReason.Age => ", because of their age",
                 _ => "",
             };
