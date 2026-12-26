@@ -30,16 +30,20 @@ layout: default
   </section>
   <a class="looks" href="{{ '/looks/' | relative_url }}"><img src="{{ '/assets/screens/' | append: latest.screens.first.image | relative_url }}" alt="" loading="lazy"><span><strong>How the game has looked</strong><span>The pictures on this site are drawn for the devlog. See what the game itself looks like, from the first screenshot to the latest.</span></span></a>
   <section id="entries">
-    {%- for e in entries %}
-    <a class="card" href="{{ e.url | relative_url }}">
-      <img src="{{ '/assets/worlds/' | append: e.version | append: '-close.webp' | relative_url }}" width="2000" height="960" alt="" {% unless forloop.first %}loading="lazy"{% endunless %}>
-      <span class="text">
-        <strong>{{ e.title }}</strong>
-        <span>{{ e.summary }}</span>
-        <small>Version {{ e.version }}, {{ e.date | date: "%-d %B %Y" }}</small>
-      </span>
-    </a>
-    {%- endfor %}
+    <h2>Version history</h2>
+    <ol>
+      {%- for e in entries %}
+      {%- assign emblem = '/assets/emblems/' | append: e.version | append: '.svg' %}
+      {%- assign drawn = site.static_files | where: "path", emblem | first %}
+      {%- unless drawn %}{% assign emblem = '/assets/worlds/' | append: e.version | append: '-close.webp' %}{% endunless %}
+      <li><a class="row" href="{{ e.url | relative_url }}">
+        <img src="{{ emblem | relative_url }}" width="88" height="88" alt="" {% if forloop.index > 6 %}loading="lazy"{% endif %}>
+        <b>{{ e.version }}</b>
+        <span class="text"><strong>{{ e.title }}</strong><span>{{ e.summary }}</span></span>
+        <time datetime="{{ e.date | date: "%Y-%m-%d" }}">{{ e.date | date: "%-d %b %Y" }}</time>
+      </a></li>
+      {%- endfor %}
+    </ol>
   </section>
 </main>
 <script>

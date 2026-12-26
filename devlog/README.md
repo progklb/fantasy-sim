@@ -44,6 +44,10 @@ Do this once the version is finished, tagged or about to be.
    node devlog/_tools/screens.mjs screen.ansi 0.8.0-terminal
    ```
 
-5. **Look at it**: `gem install jekyll -v 4.4.1`, then `jekyll serve -s devlog -d _site` and open http://localhost:4000/fantasy-sim/.
+5. **Draw the thumbnail** for the version history on the front page: `assets/emblems/0.8.0.svg`, a 96 by 96 picture of one
+   object from the entry's story (0.8.0 has the dagger). Flat shapes on a coloured background, no text, and clear at 64 pixels.
+   Pick an object and background that the entries next to it don't have. Without a file, the row shows the close-up of the island.
+
+6. **Look at it**: `gem install jekyll -v 4.4.1`, then `jekyll serve -s devlog -d _site` and open http://localhost:4000/fantasy-sim/.
 
 Fixes don't need an entry of their own. Mention them in the next one if they changed the world.
