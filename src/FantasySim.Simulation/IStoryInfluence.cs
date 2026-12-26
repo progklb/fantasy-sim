@@ -1,8 +1,23 @@
+using System;
+using System.Collections.Generic;
+using FantasySim.Core;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 
 namespace FantasySim.Simulation
 {
+    /// <summary>Something that someone has done to another, and that is still between them.</summary>
+    public readonly struct Harm
+    {
+        public readonly EntityId By;
+        /// <summary>The village that sent them away, if that is what happened, or 0 if it was only between two people.</summary>
+        public readonly int BanishedFrom;
+        /// <summary>What was done, to follow the name of whoever did it ("gave them a scar in battle"), or why they were sent away ("they had stolen food").</summary>
+        public readonly string What;
+        public readonly long Tick;
+        public Harm(EntityId by, string what, long tick, int banishedFrom = 0) { By = by; What = what; Tick = tick; BanishedFrom = banishedFrom; }
+    }
+
     /// <summary>
     /// Everything the core of the simulation asks of the stories. The core announces what happens as events, and this is the only way
     /// in which the past of people and villages reaches back into what it decides. <see cref="NoStories"/> has the plain answers.
@@ -21,6 +36,9 @@ namespace FantasySim.Simulation
 
         /// <summary>True if someone can't live in a village, because it sent them away or because of who lives there.</summary>
         bool WontLiveIn(Creature c, Settlement village);
+
+        /// <summary>What others have done to someone that they have neither forgotten nor settled.</summary>
+        IEnumerable<Harm> HarmsDoneTo(Creature c);
 
         /// <summary>How much more, or less, a village wants to send food to another because of the past. 0 if nothing lies between them.</summary>
         float Goodwill(Settlement giver, Settlement hungry);
@@ -52,6 +70,7 @@ namespace FantasySim.Simulation
         public virtual bool WillNotFight(Creature a, Creature b) => false;
         public virtual bool StaysAway(Creature guest, Settlement village) => false;
         public virtual bool WontLiveIn(Creature c, Settlement village) => false;
+        public virtual IEnumerable<Harm> HarmsDoneTo(Creature c) => Array.Empty<Harm>();
         public virtual float Goodwill(Settlement giver, Settlement hungry) => 0f;
         public virtual string RefuseFood(Settlement hungry, Settlement hoarder) => $"{hungry.Name} is starving, and {hoarder.Name} will not share its full larders";
         public virtual void Betray(Creature cheat, Creature lover, Creature jilted) { }

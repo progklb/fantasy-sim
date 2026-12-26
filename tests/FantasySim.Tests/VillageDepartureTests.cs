@@ -133,14 +133,14 @@ public class VillageDepartureTests
         Assert.Empty(_sim.Villages.Offences.Where(o => o.Who == killer.Id));
         Assert.True(killer.Relationships.Opinion(Leader.Id) <= -60f);
 
-        _sim.RunDays(6);
-        Assert.NotEqual(_village.Id, killer.SettlementId);
-        Assert.NotEqual(_village.Id, partner.SettlementId);
-
         var file = new MemoryStream();
         WorldSave.Write(_sim, file);
         var loaded = WorldSave.Read(new MemoryStream(file.ToArray()));
         Assert.True(loaded.Influence.WontLiveIn(loaded.FindCreature(killer.Id)!, loaded.Settlements.Get(_village.Id)!));
+
+        _sim.RunDays(6);
+        Assert.NotEqual(_village.Id, killer.SettlementId);
+        Assert.NotEqual(_village.Id, partner.SettlementId);
     }
 
     [Fact]

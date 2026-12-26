@@ -60,7 +60,8 @@ namespace FantasySim.Simulation.Lore
                 {
                     leader.Relationships.Adjust(c.Id, -20f, Now);
                     leader.Renown = Math.Max(0f, leader.Renown - 1f);
-                    say("stayed away", c, $"{c.Label} did not come to {feast}, because {leader.Label}, who had taken their place as leader, was there");
+                    say("stayed away", c, Fresh("stayed away", $"{c.Label} did not come to {feast}, because {leader.Label}, who had taken their place as leader, was there",
+                        $"{c.Label} used to open {feast}. This time {leader.Label} did, who had taken their place, and {c.Name} stayed at home", $"There was an empty seat at {feast}. {c.Label} would not sit at the same table as {leader.Label}, who had taken their place as leader"));
                 });
             }
             var grown = guests.Where(c => c.IsAdult(_sim.Clock)).ToList();
@@ -82,7 +83,8 @@ namespace FantasySim.Simulation.Lore
                         y.Damage(y.HitPoints * 0.2f);
                         Set(y, x, -70f);
                         VillageThinks(village, x, -6f);
-                        say("came to blows", x, $"At {feast}, {x.Label} hit {y.Label}, {because}, in front of everyone");
+                        say("came to blows", x, Fresh("came to blows", $"At {feast}, {x.Label} hit {y.Label}, {because}, in front of everyone", $"It took four people to hold {x.Label} back at {feast}. They had gone for {y.Label}, {because}",
+                            $"{x.Label} and {y.Label}, {because}, ended up on the ground at {feast}, and half of the food with them"));
                     });
                 }
         }
@@ -108,7 +110,8 @@ namespace FantasySim.Simulation.Lore
                     {
                         VillageThinks(village, killer, -8f);
                         killer.Renown = Math.Max(0f, killer.Renown - 2f);
-                        say("killer at home", g, $"On the day of the dead, {g.Label} spoke about {whom}, in front of all of {village.Name}. {killer.Label}, who had killed {dead.Name}, stayed at home", 3);
+                        say("killer at home", g, Fresh("killer at home", $"On the day of the dead, {g.Label} spoke about {whom}, in front of all of {village.Name}. {killer.Label}, who had killed {dead.Name}, stayed at home",
+                            $"All of {village.Name} came to the day of the dead, except for {killer.Label}. {g.Label} said out loud why: {killer.Name} had killed {whom}"), 3);
                     });
                     else if (guests.Contains(killer) && g.Personality.Altruism > 0.5f) add(g, "killer forgiven", 8f, () =>
                     {
@@ -200,7 +203,11 @@ namespace FantasySim.Simulation.Lore
             if (isBeaten && last!.Personality.Altruism < 0.45f) last.Relationships.Adjust(winner.Id, -30f, Now);
             if (!isBeaten && !IsStillNews("trial")) return false;
             _timesTold["trial"] = TimesTold("trial") + 1;
-            say("trial", winner, $"{winner.Label} won the trial of youth in {village.Name}" + (last == winner ? " again" : isBeaten ? $", and beat {last!.Label}, who had won it the last time" : $", ahead of {second.Label}"));
+            say("trial", winner, last == winner
+                ? Fresh("trial again", $"{winner.Label} won the trial of youth in {village.Name} again", $"Nobody in {village.Name} could beat {winner.Label} at the trial of youth this time, either", $"{winner.Label} is still the one to beat at the trial of youth in {village.Name}. {second.Label} came closest")
+                : isBeaten ? Fresh("trial beaten", $"{winner.Label} won the trial of youth in {village.Name}, and beat {last!.Label}, who had won it the last time", $"{last!.Label} had won the last trial of youth in {village.Name}. This time it was {winner.Label}",
+                    $"{last!.Label} wanted to win the trial of youth in {village.Name} once more, and lost to {winner.Label}")
+                : Fresh("trial", $"{winner.Label} won the trial of youth in {village.Name}, ahead of {second.Label}", $"It was close, but {winner.Label} beat {second.Label} at the trial of youth in {village.Name}", $"{village.Name} held its trial of youth. {winner.Label} won, and {second.Label} came second"));
             return true;
         }
     }

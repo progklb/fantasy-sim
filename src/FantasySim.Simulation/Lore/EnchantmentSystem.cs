@@ -251,30 +251,30 @@ namespace FantasySim.Simulation.Lore
             bool lapsed = c.MaddenedById == a.Id; // they have been through all this before
             if (!lapsed && before < Uneasy && c.Obsession >= Uneasy) Rave(a, c, 1, a.Magic switch
             {
-                Enchantment.Power => Fresh(a, "uneasy",
+                Enchantment.Power => Fresh("uneasy",
                     $"{c.Label} has begun to give orders to people who never asked for any, with {a.Name} always close at hand",
                     $"{c.Label} has started to sit a little higher than everyone else, with {a.Name} across their knees",
                     $"{c.Label} corrected someone who called them {c.Name}, and could not say what they would rather be called"),
-                Enchantment.Greed => Fresh(a, "uneasy",
+                Enchantment.Greed => Fresh("uneasy",
                     $"{c.Label} no longer lets anyone see {a.Name}, and sleeps with it under them",
                     $"{c.Label} gets up three times a night to make sure that {a.Name} is still there",
                     $"{c.Label} tells everyone that {a.Name} is worth nothing, and that there is no reason to ask about it again"),
-                _ => Fresh(a, "uneasy",
+                _ => Fresh("uneasy",
                     $"{c.Label} was heard talking to {a.Name}, and waiting for it to answer",
                     $"{c.Label} said good morning to {a.Name} before anyone else, and held the door open for it",
                     $"{c.Label} asked the neighbours to keep their voices down, because {a.Name} was trying to sleep"),
             });
             if (!lapsed && before < Troubled && c.Obsession >= Troubled) Rave(a, c, 1, a.Magic switch
             {
-                Enchantment.Power => Fresh(a, "troubled",
+                Enchantment.Power => Fresh("troubled",
                     $"{c.Label} says that {a.Name} has promised them a throne",
                     $"{c.Label} practises being bowed to, with only {a.Name} for company",
                     $"{c.Label} has drawn a map of the world as {a.Name} described it, on which every village has the same name"),
-                Enchantment.Greed => Fresh(a, "troubled",
+                Enchantment.Greed => Fresh("troubled",
                     $"{c.Label} counts the neighbours every night, sure that one of them is after {a.Name}",
                     $"{c.Label} has nailed the shutters closed, and asks who sent you before opening the door. It is about {a.Name}",
                     $"{c.Label} buries {a.Name} every evening, and digs it up again every morning"),
-                _ => Fresh(a, "troubled",
+                _ => Fresh("troubled",
                     $"{c.Label} no longer knows their own family by name, but knows every mark on {a.Name}",
                     $"{c.Label} was found at the edge of the fields, explaining the harvest to {a.Name}",
                     $"{c.Label} remembers things that happened before they were born, and says that {a.Name} was there"),

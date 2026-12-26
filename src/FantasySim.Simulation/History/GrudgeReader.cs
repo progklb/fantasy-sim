@@ -92,7 +92,7 @@ namespace FantasySim.Simulation.History
                 Hurt.Shrine => $"Saw {whom.Name} tear at the shrine {ago}.",
                 Hurt.Taboo => $"Saw {whom.Name} eat what is forbidden there {ago}.",
                 Hurt.Necromancy => $"Saw {whom.Name} raise the dead {ago}.",
-                Hurt.Story => Told(who, whom, bond.HurtTick),
+                Hurt.Story or Hurt.Treasure => Told(who, whom, bond.HurtTick),
                 _ => null,
             };
         }
@@ -100,8 +100,62 @@ namespace FantasySim.Simulation.History
         /// <summary>The line in the chronicle that tells what happened between two people in a certain hour.</summary>
         private string? Told(Creature who, Creature whom, long tick)
         {
-            var line = _sim.Chronicle.Entries.Where(e => e.Tick == tick && e.Involves(whom.Id)).OrderByDescending(e => e.Involves(who.Id)).FirstOrDefault();
+            var line = Line(who, whom, tick);
             return line == null ? null : $"{Capital(Ago(tick))}: {line.Text}";
+        }
+
+        private ChronicleEntry? Line(Creature who, Creature whom, long tick)
+            => _sim.Chronicle.Entries.Where(e => e.Tick == tick && e.Involves(whom.Id)).OrderByDescending(e => e.Involves(who.Id)).FirstOrDefault();
+
+        // ---------------- Looking back ----------------
+
+        /// <summary>What someone had against someone on a certain day, in the past tense, as sentences to be read years later. The latest first.</summary>
+        internal IEnumerable<string> WhatTheyDid(Creature who, Creature whom)
+        {
+            string they = whom.Name;
+            string Before(long tick) => Now - tick < _sim.Clock.TicksPerDay ? " that same day" : " " + Ago(tick).Replace(" ago", " before");
+            string Dead(EntityId id) => _sim.FindCreature(id) is Creature dead ? $"{dead.FullName}{(Disposition.IsKin(who, dead) ? $", their {Kinship.WordFor(dead, who)}," : "")}" : "someone";
+            long told = -1;
+            bool hasLeft = false;
+            foreach (var end in _sim.Families.LooseEnds.All.Where(e => e.Who == who.Id && e.Other == whom.Id && e.IsKnown).OrderByDescending(e => e.Since))
+            {
+                if (hasLeft && (end.Kind == LooseEndKind.TurnedAway || end.Kind == LooseEndKind.Ousted)) continue; // that was why they left
+                string? text = end.Kind switch
+                {
+                    LooseEndKind.Vow => $"{they} had killed {Dead(end.About).TrimEnd(',')}.",
+                    LooseEndKind.Blames => $"They blamed {they} for the death of {Dead(end.About).TrimEnd(',')}.",
+                    LooseEndKind.Taken => $"{they} had taken their {end.Thing}{Before(end.Since)}, when they were lying on the ground.",
+                    LooseEndKind.Scar => $"They had a scar from {they}, who had wounded them in battle{Before(end.Since)}.",
+                    LooseEndKind.Ousted => $"{they} had taken their place as the leader of {end.Thing}{Before(end.Since)}.",
+                    LooseEndKind.TurnedAway => $"{they} had refused them food{Before(end.Since)}, when they had nothing left to eat.",
+                    LooseEndKind.Stepchild => $"They had never accepted {they} in the place of {Dead(end.About).TrimEnd(',')}.",
+                    LooseEndKind.Parted => $"They had been married to {they} once.",
+                    LooseEndKind.Left => $"They had left {end.Thing}{Before(end.Since)}, because {end.Reason}.",
+                    _ => null,
+                };
+                if (text == null) continue;
+                hasLeft |= end.Kind == LooseEndKind.Left;
+                told = end.Since;
+                yield return text;
+            }
+            var bond = who.Relationships.Get(whom.Id);
+            if (bond == null || bond.Opinion > Wary || bond.HurtTick == told) yield break;
+            string when = Before(bond.HurtTick);
+            string? worst = bond.Worst switch
+            {
+                Hurt.Blow => $"{they} had attacked them{when}.",
+                Hurt.Killing when !bond.HurtAbout.IsNone => $"{they} had killed {Dead(bond.HurtAbout)}{when}.",
+                Hurt.Theft => $"They had caught {they} stealing food{when}.",
+                Hurt.Treasure when _sim.Artifacts.Registry.Get(bond.HurtAbout.Value) is Legends.Artifact a => $"{they} had stolen {a.Name} from them{when}.",
+                Hurt.Quarrel => $"The two had quarrelled{when}.",
+                Hurt.Belief => $"They did not agree with {they} about the gods.",
+                Hurt.Shrine => $"They had seen {they} tear at the shrine{when}.",
+                Hurt.Taboo => $"They had seen {they} eat what is forbidden there{when}.",
+                Hurt.Necromancy => $"They had seen {they} raise the dead{when}.",
+                Hurt.Story when Line(who, whom, bond.HurtTick) is ChronicleEntry line => $"This had happened{when}: {line.Text}",
+                _ => null,
+            };
+            if (worst != null) yield return worst;
         }
 
         // ---------------- Secrets ----------------

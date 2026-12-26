@@ -24,6 +24,8 @@ namespace FantasySim.Simulation.Social
         Taboo,
         /// <summary>They raised the dead.</summary>
         Necromancy,
+        /// <summary>They stole a treasure. The number of <see cref="Relationship.HurtAbout"/> is that of the artifact.</summary>
+        Treasure,
     }
 
     public sealed class Relationship

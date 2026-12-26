@@ -178,6 +178,8 @@ namespace FantasySim.Simulation.Api
         public string? Wants { get; }
         /// <summary>What they are doing about it, as a sentence, or null.</summary>
         public string? Plan { get; }
+        /// <summary>What led to it, in a few sentences, or null.</summary>
+        public string? Why { get; }
         /// <summary>How much each ability has grown by training, in the order of <see cref="Abilities"/>.</summary>
         public int[] Trained { get; }
 
@@ -227,6 +229,7 @@ namespace FantasySim.Simulation.Api
                 Ambition = ambition.Kind.ToString();
                 Wants = sim.Chronicle.Ambitions.Goal(ambition);
                 Plan = sim.Chronicle.Ambitions.Plan(c, ambition);
+                Why = sim.Chronicle.Entries.FirstOrDefault(e => e.Tick == ambition.Since && e.Topic == "AmbitionFormed" && e.People.Count > 0 && e.People[0].Who == c.Id)?.Why;
             }
         }
 

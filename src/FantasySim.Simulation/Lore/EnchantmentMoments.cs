@@ -68,14 +68,8 @@ namespace FantasySim.Simulation.Lore
             _sim.Events.Publish(new MagicMomentEvent(Now, a, c, story, importance, c.Position));
         }
 
-        /// <summary>One of several ways to tell something, avoiding those that have been used for this artifact.</summary>
-        private string Fresh(Artifact a, string what, params string[] ways)
-        {
-            var unused = Enumerable.Range(0, ways.Length).Where(i => !a.HasHappened(what + i)).ToList();
-            int pick = unused.Count > 0 ? _rng.Pick(unused) : _rng.Next(ways.Length);
-            a.Happened(what + pick);
-            return ways[pick];
-        }
+        /// <summary>One of several ways to tell something, avoiding those this world has already heard.</summary>
+        private string Fresh(string what, params string[] ways) => _sim.Phrases.Pick("magic:" + what, ways);
 
         // ---------------- Long life ----------------
 
@@ -217,7 +211,9 @@ namespace FantasySim.Simulation.Lore
             {
                 admirer.Relationships.Adjust(c.Id, 200f, Now, 0.5f);
                 partner.Relationships.Adjust(admirer.Id, -60f, Now);
-                Tell(a, c, $"{admirer.Label} leaves flowers at the door of {c.Label} every morning, and {partner.Label}, who is married to {c.Name}, throws them out every morning", 2);
+                Tell(a, c, Fresh("flowers", $"{admirer.Label} leaves flowers at the door of {c.Label} every morning, and {partner.Label}, who is married to {c.Name}, throws them out every morning",
+                    $"{admirer.Label} has written a song for {c.Label}, and sings it under their window at night. {partner.Label}, who is married to {c.Name}, has started to keep a bucket of water ready",
+                    $"{admirer.Label} always happens to be where {c.Label} is. {partner.Label}, who is married to {c.Name}, has noticed, too"), 2);
             });
         }
 
@@ -237,14 +233,18 @@ namespace FantasySim.Simulation.Lore
             {
                 pilgrim.Relationships.Adjust(c.Id, 80f, Now, 0.5f);
                 _sim.Settlements.Resettle(pilgrim, village);
-                Tell(a, c, $"{pilgrim.Label} of {home.Name} had only heard of {c.Label}, and packed everything they owned to go and live in {village.Name}", 2);
+                Tell(a, c, Fresh("pilgrim", $"{pilgrim.Label} of {home.Name} had only heard of {c.Label}, and packed everything they owned to go and live in {village.Name}",
+                    $"{pilgrim.Label} left {home.Name} and moved to {village.Name}, only to be near {c.Label}, whom they had never met",
+                    $"{pilgrim.Label} of {home.Name} heard so many stories about {c.Label} that they went to {village.Name} to see for themselves, and stayed"), 2);
             });
 
             var envious = Neighbours(c, 14).Where(o => o.IsAdult(_sim.Clock) && o != leader && o.Renown > 6f && o.Renown < c.Renown && o.Personality.Altruism < 0.5f && !Disposition.IsKin(o, c)).OrderByDescending(o => o.Renown).FirstOrDefault();
             if (envious != null && a.Lent > 3f) m.Add("envy", 1.5f, () =>
             {
                 envious.Relationships.Adjust(c.Id, -80f, Now);
-                Tell(a, c, $"{envious.Label} was the pride of {village.Name} until {c.Label} began to carry {a.Name}, and cannot stand to be in the same room as either of them", 2);
+                Tell(a, c, Fresh("envious", $"{envious.Label} was the pride of {village.Name} until {c.Label} began to carry {a.Name}, and cannot stand to be in the same room as either of them",
+                    $"People in {village.Name} used to talk about {envious.Label}. Since {c.Label} has {a.Name}, they talk about nobody else, and {envious.Name} can't bear it",
+                    $"{envious.Label} says that without {a.Name}, nobody in {village.Name} would look twice at {c.Label}"), 2);
             });
 
             if (!leads && leader != null && leader.IsAlive && a.Lent > 5f && !Disposition.IsKin(leader, c)) m.Add("acclaimed", 2f, () =>
@@ -253,7 +253,8 @@ namespace FantasySim.Simulation.Lore
                 village.LeaderId = c.Id;
                 c.Renown = Math.Max(c.Renown, leader.Renown) + 8f;
                 if (bitter) leader.Relationships.Adjust(c.Id, -120f, Now);
-                Tell(a, c, $"The people of {village.Name} carried {c.Label} to the house of {leader.Label} on their shoulders and asked {leader.Name} to step aside. " + (bitter
+                Tell(a, c, Fresh("carried to the house", $"The people of {village.Name} carried {c.Label} to the house of {leader.Label} on their shoulders and asked {leader.Name} to step aside. ",
+                    $"One morning all of {village.Name} stood in front of the house of {leader.Label} and called for {c.Label} to lead them instead. ") + (bitter
                     ? $"{leader.Name} did, and remembers every face in that crowd" : $"{leader.Name} was the first to cheer"));
                 _sim.Events.Publish(new LeaderChangedEvent(Now, village, c));
             });
@@ -271,7 +272,9 @@ namespace FantasySim.Simulation.Lore
             if (young.Count >= 2 && c.Calling > Calling.Commoner) m.Add("imitated", 1f, () =>
             {
                 foreach (var y in young) _sim.Culture.Impress(y, Custom.Honour(c.Calling.ToString()), 0.15f);
-                Tell(a, c, $"The children of {village.Name} play at being {c.Label}, and fight over who gets to hold the stick that stands for {a.Name}", 2);
+                Tell(a, c, Fresh("children play", $"The children of {village.Name} play at being {c.Label}, and fight over who gets to hold the stick that stands for {a.Name}",
+                    $"Every child in {village.Name} wants to be {c.Label} when they grow up, and most of them have made {(a.Kind == ArtifactKind.Axe ? "an axe" : "a " + a.Kind.ToString().ToLowerInvariant())} like {a.Name} out of wood",
+                    $"A crowd of children follows {c.Label} through {village.Name} wherever they go, and asks to touch {a.Name}"), 2);
             });
         }
 
@@ -287,7 +290,8 @@ namespace FantasySim.Simulation.Lore
             {
                 Create();
                 foreach (var o in near) o.Relationships.Adjust(c.Id, 15f, Now);
-                Tell(a, c, $"{c.Label} sang about {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day");
+                Tell(a, c, Fresh("no work the next day", $"{c.Label} sang about {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day",
+                    $"{c.Label} made a song for {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} in their hands. People in {village.Name} who had never known {lost.Name} cried, too"));
             });
 
             var (x, y) = WorstOfEnemies(near);
@@ -305,7 +309,9 @@ namespace FantasySim.Simulation.Lore
                 Create();
                 leader.Renown = Math.Max(0f, leader.Renown - 5f);
                 leader.Relationships.Adjust(c.Id, -60f, Now);
-                Tell(a, c, $"{c.Label} made a song about {leader.Label}. It is not a kind one, and everybody in {village.Name} knows it by heart, {leader.Name} too", 2);
+                Tell(a, c, Fresh("unkind song", $"{c.Label} made a song about {leader.Label}. It is not a kind one, and everybody in {village.Name} knows it by heart, {leader.Name} too",
+                    $"{c.Label} sang a new song in {village.Name}. It was about {leader.Label}, who did not laugh, and it was the only one who did not",
+                    $"{leader.Label} has forbidden a song that {c.Label} made about them. Now everybody in {village.Name} hums it"), 2);
             });
 
             if (c.Needs.Satisfaction(StandardNeeds.Hunger) > 0.7f) m.Add("forgot to eat", 1f, () =>
@@ -324,7 +330,9 @@ namespace FantasySim.Simulation.Lore
                 a.MarkedId = pupil.Id;
                 foreach (var skill in new[] { Skill.Building, Skill.Persuasion }) pupil.Skills.Practice(skill, 40f, pupil.Abilities);
                 pupil.Relationships.Adjust(c.Id, 60f, Now, 0.5f);
-                Tell(a, c, $"{pupil.Label}, who is {AgeOf(pupil)}, comes to {c.Label} every evening, and says that {a.Name} hums when nobody is looking", 2);
+                Tell(a, c, Fresh("pupil", $"{pupil.Label}, who is {AgeOf(pupil)}, comes to {c.Label} every evening, and says that {a.Name} hums when nobody is looking",
+                    $"{pupil.Label}, who is {AgeOf(pupil)}, sits at the feet of {c.Label} every evening and wants to learn everything, {a.Name} most of all",
+                    $"{c.Label} has begun to teach {pupil.Label}, who is {AgeOf(pupil)}, and lets them hold {a.Name} if they are careful"), 2);
             });
 
             var heir = _sim.Creatures.Get(a.MarkedId);
@@ -342,7 +350,9 @@ namespace FantasySim.Simulation.Lore
                 var tale = _sim.Tales.Sing(village, c);
                 if (tale == null) return;
                 Create();
-                Tell(a, c, $"{c.Label} painted the walls of the longhouse in {village.Name} in one night, with {a.Name} beside them. The pictures show how {tale.Told}");
+                Tell(a, c, Fresh("painted", $"{c.Label} painted the walls of the longhouse in {village.Name} in one night, with {a.Name} beside them. The pictures show how {tale.Told}",
+                    $"{c.Label} carved a picture into the great beam of the longhouse in {village.Name}, with {a.Name} in their lap. It shows how {tale.Told}",
+                    $"{c.Label} has woven a cloth as long as a house, and never let go of {a.Name} while they did it. Whoever comes to {village.Name} can see on it how {tale.Told}"));
             });
         }
 
@@ -565,14 +575,18 @@ namespace FantasySim.Simulation.Lore
             {
                 Kinship.Part(c, partner);
                 partner.Relationships.Adjust(c.Id, -80f, Now);
-                Tell(a, c, $"{partner.Label} told {c.Label} to choose between them and {a.Name}, and was gone by morning");
+                Tell(a, c, Fresh("chose", $"{partner.Label} told {c.Label} to choose between them and {a.Name}, and was gone by morning",
+                    $"{partner.Label} asked {c.Label} to give {a.Name} away. {c.Name} said no, and {partner.Name} moved out",
+                    $"{c.Label} loves {a.Name} more than {partner.Label}, and said so. {partner.Name} did not stay to hear it twice"));
             });
 
             if (a.Magic == Enchantment.Power && leads) OfPower(m, a, c, village!);
             if (a.Magic == Enchantment.Greed && c.Needs.Satisfaction(StandardNeeds.Hunger) > 0.6f) m.Add("starved", 1f, () =>
             {
                 c.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.35f);
-                Tell(a, c, $"{c.Label} would not leave the house to eat, because they would have had to either take {a.Name} outside or leave it alone", 2);
+                Tell(a, c, Fresh("would not leave it", $"{c.Label} would not leave the house to eat, because they would have had to either take {a.Name} outside or leave it alone",
+                    $"{c.Label} has stopped going out. Somebody might see {a.Name}, or take it while they are gone",
+                    $"Nobody has seen {c.Label} for days. They sit at home behind a locked door, and hold on to {a.Name}"), 2);
             });
             if (a.Magic == Enchantment.Confusion) OfConfusion(m, a, c, village);
         }
@@ -603,7 +617,9 @@ namespace FantasySim.Simulation.Lore
             if (dead != null) m.Add("table", 2f, () =>
             {
                 c.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.5f);
-                Tell(a, c, $"{c.Label} lays a place at the table for {dead.Label}, their {Kinship.WordFor(dead, c)}, who died {Ago(dead)}, and laughs at their jokes", 2);
+                Tell(a, c, Fresh("a place at the table", $"{c.Label} lays a place at the table for {dead.Label}, their {Kinship.WordFor(dead, c)}, who died {Ago(dead)}, and laughs at their jokes",
+                    $"{c.Label} waits at the gate every evening for {dead.Label}, their {Kinship.WordFor(dead, c)}, to come home. {dead.Name} died {Ago(dead)}",
+                    $"{c.Label} told the neighbours that {dead.Label}, their {Kinship.WordFor(dead, c)}, was only asleep and must not be woken. {dead.Name} died {Ago(dead)}"), 2);
             });
             var former = FormerBearers(a, c).FirstOrDefault(f => !f.IsAlive);
             if (former != null) m.Add("another name", 2.5f, () =>
@@ -640,7 +656,9 @@ namespace FantasySim.Simulation.Lore
                 {
                     a.Happened("dreamed of " + former.Id.Value);
                     c.Relationships.Adjust(killer.Id, -100f, Now);
-                    string dream = $"{c.Label} dreamed that they were {former.Label}, who once carried {a.Name}, and saw the face of {killer.Label} just before they woke";
+                    string dream = Fresh("dreamed", $"{c.Label} dreamed that they were {former.Label}, who once carried {a.Name}, and saw the face of {killer.Label} just before they woke",
+                    $"In a dream, {c.Label} was {former.Label}, who once carried {a.Name}, and {killer.Label} was standing over them with a weapon",
+                    $"{c.Label} fell asleep next to {a.Name}, and dreamed the last day of {former.Label}, who once carried it. The last thing they saw was {killer.Label}");
                     var village = _sim.Settlements.Get(c.SettlementId);
                     if (village == null || c.Personality.Sociability < 0.45f) { Tell(a, c, dream + $". {c.Name} has told nobody, and locks the door at night"); return; }
                     foreach (var o in _sim.Artifacts.Residents(village)) if (o != killer && o != c) o.Relationships.Adjust(killer.Id, -25f, Now);
@@ -660,7 +678,9 @@ namespace FantasySim.Simulation.Lore
                 else if (Disposition.IsKin(former, c) || c.Relationships.Get(former.Id)?.Bond == Bond.Partner) m.Add("heard " + former.Id.Value, 1.5f, () =>
                 {
                     c.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.4f);
-                    Tell(a, c, $"{c.Label} holds {a.Name} to their ear when it is quiet, and says they can hear {former.Label}, their {Kinship.WordFor(former, c)}, breathing", 2);
+                    Tell(a, c, Fresh("breathing", $"{c.Label} holds {a.Name} to their ear when it is quiet, and says they can hear {former.Label}, their {Kinship.WordFor(former, c)}, breathing",
+                    $"{c.Label} talks to {a.Name} in the evening, as if it were still in the hands of {former.Label}, their {Kinship.WordFor(former, c)}",
+                    $"{c.Label} says that {a.Name} is still warm in the mornings, as if {former.Label}, their {Kinship.WordFor(former, c)}, had only just put it down"), 2);
                 });
             }
         }

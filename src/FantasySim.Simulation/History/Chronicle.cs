@@ -87,7 +87,7 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
             bus.Subscribe<TaleTwistedEvent>(OnTaleTwisted);
             bus.Subscribe<PactEvent>(OnPact);
-            bus.Subscribe<AmbitionFormedEvent>(e => Tell(e, _ambitions.Formed(e.Person, e.Ambition), 2, e.Person.Position, e.Person, _sim.FindCreature(e.Ambition.AboutId)));
+            bus.Subscribe<AmbitionFormedEvent>(e => Tell(e, _ambitions.Formed(e.Person, e.Ambition), 2, e.Person.Position, e.Person, _sim.FindCreature(e.Ambition.AboutId)).Why = _ambitions.Why(e.Person, e.Ambition));
             bus.Subscribe<PlanStepEvent>(OnPlanStep);
             bus.Subscribe<AmbitionEndedEvent>(OnAmbitionEnded);
             bus.Subscribe<WarDeclaredEvent>(e => Tell(e, e.War.WasBetrayal
@@ -537,14 +537,18 @@ namespace FantasySim.Simulation.History
             string home = e.Home.Name, host = e.Host.Name, given = List(e.Given), got = List(e.Received);
             if (e.Caravan.IsRelief) Tell(e, $"{e.Master.Label} brought food from {home} to {host}, where people were starving.", 2, e.Host.Center, Led(e.Master).Concat(Were(e.Caravan.Members.Where(id => id != e.Master.Id), "helped to bring it")), null, host);
             else if (e.ShortChanged) Tell(e, $"Traders from {home} brought {given} to {host} and were sent away with {(e.Received.Count == 0 ? "nothing" : "far less than it was worth")}.", 2, e.Host.Center, Were(e.Caravan.Members, "was one of them"));
-            else if (e.IsFirst) Tell(e, $"The first caravan from {home} came to {host}, led by {e.Master.Label}. It swapped {given} for {got}.", 3, e.Host.Center, Led(e.Master), null, host);
+            else if (e.IsFirst) Tell(e, _sim.Phrases.Pick("first caravan", $"The first caravan from {home} came to {host}, led by {e.Master.Label}. It swapped {given} for {got}.",
+                $"{e.Master.Label} led the first caravan that ever went from {home} to {host}. It took {given} there and brought back {got}.",
+                $"People in {host} came out of their houses to look at the first caravan from {home}. {e.Master.Label} swapped {given} for {got}.",
+                $"{home} sent its first caravan to {host}, with {e.Master.Label} in front. They gave {given} and got {got} for it."), 3, e.Host.Center, Led(e.Master), null, host);
             else Tell(e, $"{e.Master.Label} of {home} swapped {given} for {got} in {host}.", 1, e.Host.Center, Led(e.Master), null, host);
         }
 
         private void OnRoad(RoadEvent e)
         {
             string between = $"between {e.A?.Name ?? "a ruined village"} and {e.B?.Name ?? "a ruined village"}";
-            Tell(e, e.Opened ? $"So many caravans have passed {between} that they have worn a road. People call it {e.Route.Name}."
+            Tell(e, e.Opened ? _sim.Phrases.Pick("road", $"So many caravans have passed {between} that they have worn a road. People call it {e.Route.Name}.",
+                    $"There is a road {between} now. Nobody built it, the caravans did, and people call it {e.Route.Name}.", $"The path {between} has become a road, from all the caravans that use it. It is called {e.Route.Name}.")
                 : $"Nobody travels {e.Route.Name} {between} any more, and grass has grown over it.", 3, e.A?.Center);
         }
 
@@ -554,7 +558,8 @@ namespace FantasySim.Simulation.History
             int dead = e.CaravanDead + e.BanditDead;
             string cost = dead == 0 ? "" : $" {(dead == 1 ? "One person" : Capitalise(NumberWords.Of(dead)) + " people")} died.";
             var there = Were(e.Gang.Members, "was one of the robbers").Concat(Were(e.Caravan.Members, "was with the caravan"));
-            if (!e.Fought) Tell(e, $"{gang} stopped {who} {where} and took everything it carried. Nobody dared to resist.", 2, e.Place, there, null, e.Gang.Name);
+            if (!e.Fought) Tell(e, _sim.Phrases.Pick("robbery", $"{gang} stopped {who} {where} and took everything it carried. Nobody dared to resist.", $"{Capitalise(who)} met {e.Gang.Name} {where}, and handed over everything without a fight.",
+                $"{gang} were waiting for {who} {where}. Nobody was hurt, but the goods are gone."), 2, e.Place, there, null, e.Gang.Name);
             else if (e.Succeeded) Tell(e, $"{gang} overpowered {who} {where} and made off with its goods.{cost}", 3, e.Place, there);
             else Tell(e, $"{Capitalise(who)} fought off {e.Gang.Name} {where}.{cost}", 3, e.Place, there);
         }

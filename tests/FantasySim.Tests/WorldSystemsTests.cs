@@ -17,7 +17,7 @@ public class WorldSystemsTests
     /// <summary>A restless world, in which everything that can happen does so within two years.</summary>
     private static SimulationConfig Restless(WorldSystems systems)
     {
-        var config = new SimulationConfig { Seed = 3, Systems = systems };
+        var config = new SimulationConfig { Seed = 5, Systems = systems };
         var t = config.Tuning;
         t.Diplomacy.Quarrelsomeness = 5f;
         t.Diplomacy.AllianceHaste = t.War.Haste = 1f;

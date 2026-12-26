@@ -107,7 +107,7 @@ public class VillageStoryTests
         var (old, now) = Replace();
 
         Assert.Contains($"{old.Label}", Story("chosen"));
-        Assert.Contains($"has not forgiven {now.Name}", Story("chosen"));
+        Assert.Matches($"has not forgiven {now.Name}|did not shake hands|not a fair choice|has not said a word to {now.Name}|took it badly", Story("chosen"));
         Assert.True(old.Relationships.Opinion(now.Id) < -20f);
         var end = Ends.Find(LooseEndKind.Ousted, old, now)!;
         Assert.Equal(_village.Name, end.Thing);

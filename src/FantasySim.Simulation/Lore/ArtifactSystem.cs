@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FantasySim.Core;
 using FantasySim.Diplomacy;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
@@ -128,7 +129,7 @@ namespace FantasySim.Simulation.Lore
             a.AddFame(12f);
             var home = _sim.Settlements.Get(village);
             if (home == null) return;
-            string story = $"{a.Name} came home to {home.Name}";
+            string story = _sim.Phrases.Pick("came home", $"{a.Name} came home to {home.Name}", $"{a.Name} is back in {home.Name}, where it belongs", $"{home.Name} has {a.Name} back", $"The people of {home.Name} have {a.Name} again, and do not mean to lose it a second time");
             a.Record(_sim.Clock.Tick, story);
             Announce(a, ArtifactChange.Returned, bearer, story, home.Center);
         }
@@ -212,8 +213,15 @@ namespace FantasySim.Simulation.Lore
             };
             string name = ArtifactNames.ForWork(kind, _rng, Registry.IsNameTaken);
             string noun = name.EndsWith(kind.ToString()) ? "" : $", {A(kind.ToString().ToLowerInvariant())}";
-            string work = $"{patron.FullName}, who had worked for them to pay for it";
-            string story = keeps ? $"{maker.FullName} made {name}{noun} for {work}, and then would not give it away" : $"{maker.FullName} made {name}{noun} for {work}";
+            string thing = kind.ToString().ToLowerInvariant(), made = $"{name}{noun}{(noun == "" ? "" : ",")}";
+            string story = keeps
+                ? _sim.Phrases.Pick("kept", $"{maker.FullName} made {name}{noun} for {patron.FullName}, who had worked for them to pay for it, and then would not give it away",
+                    $"{patron.FullName} had worked for {maker.FullName} until {made} was paid for. When it was finished, {maker.Name} could not part with it, and kept it")
+                : _sim.Phrases.Pick("made to order", $"{maker.FullName} made {name}{noun} for {patron.FullName}, who had worked for them to pay for it",
+                    $"{patron.FullName} had asked {maker.FullName} for {A(thing)}, and had worked for it. It is finished now, and is called {name}",
+                    $"{patron.FullName} worked for {maker.FullName} until they had earned {name}{noun} that {maker.Name} had made for them",
+                    $"{maker.FullName} gave {made} to {patron.FullName}, who had paid for it with many days of work",
+                    $"After many days in the workshop of {maker.FullName}, {patron.FullName} went home with {name}{noun}, made for them alone");
             return Make(name, kind, story, quality, keeps ? maker : patron, ability);
         }
 
@@ -247,7 +255,9 @@ namespace FantasySim.Simulation.Lore
             // The proud keep their masterpiece. Others offer it to whoever leads them.
             var owner = leader != null && leader != smith && leader.Treasure == null && smith.Personality.Altruism > 0.4f ? leader : smith;
             string noun = name.EndsWith(kind.ToString()) ? "" : $", {A(kind.ToString().ToLowerInvariant())} of rare beauty";
-            string story = $"{smith.FullName} of {s.Name} made {name}{noun}{(owner != smith ? $", and gave it to {owner.FullName}" : "")}";
+            string story = owner != smith
+                ? _sim.Phrases.Pick("made for", $"{smith.FullName} of {s.Name} made {name}{noun}, and gave it to {owner.FullName}", $"{owner.FullName}, who leads {s.Name}, was given {name}{noun}, by {smith.FullName}, who had made it")
+                : _sim.Phrases.Pick("made", $"{smith.FullName} of {s.Name} made {name}{noun}", $"{smith.FullName} of {s.Name} has finished {name}{noun}, and will not sell it", $"{smith.FullName} of {s.Name} made {name}{noun}, and kept it");
             Make(name, kind, story, quality, owner);
         }
 
@@ -269,7 +279,8 @@ namespace FantasySim.Simulation.Lore
             {
                 bool hoard = !dead.Species.IsSapient;
                 Give(a, killer, hoard ? ArtifactChange.Found : ArtifactChange.Looted,
-                    hoard ? $"{killer.Label} took {a.Name} from the hoard of {dead.Label}" : $"{killer.Label} took {a.Name} from the body of {dead.Label}");
+                    hoard ? $"{killer.Label} took {a.Name} from the hoard of {dead.Label}" : _sim.Phrases.Pick("looted", $"{killer.Label} took {a.Name} from the body of {dead.Label}", $"{a.Name} belongs to {killer.Label} now, who killed {dead.Label} and took it",
+                        $"{killer.Label} did not leave {a.Name} with {dead.Label}, whom they had just killed", $"{dead.Label} was still lying there when {killer.Label} picked up {a.Name} and kept it"));
                 if (!hoard) { a.AddFame(6f); Claim(a, dead.SettlementId, killer.SettlementId, 20f); }
                 return;
             }
@@ -284,7 +295,7 @@ namespace FantasySim.Simulation.Lore
             var village = _sim.Settlements.Get(dead.SettlementId);
             if (!dead.Species.IsSapient || village == null || dead.Position.StepsTo(village.Center) > 14)
             {
-                Leave(a, dead.Position, false, $"{a.Name} was lost in the wilds when {dead.Label} died");
+                Leave(a, dead.Position, false, _sim.Phrases.Pick("lost", $"{a.Name} was lost in the wilds when {dead.Label} died", $"{dead.Label} died out in the wilds with {a.Name}, and nobody has found it", $"Nobody knows where {a.Name} is. It was with {dead.Label}, who died out in the wilds"));
                 return;
             }
 
@@ -292,13 +303,14 @@ namespace FantasySim.Simulation.Lore
             if (heirs.Count > 0 && !_rng.Chance(0.1f))
             {
                 var heir = heirs.FirstOrDefault(h => h.Treasure == null) ?? heirs[0];
-                Give(a, heir, ArtifactChange.Inherited, $"{heir.Label} inherited {a.Name} from {dead.Label}");
+                Give(a, heir, ArtifactChange.Inherited, _sim.Phrases.Pick("inherited", $"{heir.Label} inherited {a.Name} from {dead.Label}", $"{dead.Label} left {a.Name} to {heir.Label}, their {Kinship.WordFor(heir, dead)}", $"{a.Name} belongs to {heir.Label} now, the {Kinship.WordFor(heir, dead)} of {dead.Label}",
+                    $"{heir.Label} carries {a.Name} now, which had been {dead.Label}'s"));
                 Begrudge(a, heir, heirs, dead);
             }
             else if (_rng.Chance(0.5f)) Enshrine(a, village, $"{dead.Label} left {a.Name} to the people of {village.Name}");
             else
             {
-                Leave(a, dead.Position, true, $"{dead.Label} was buried with {a.Name} near {village.Name}");
+                Leave(a, dead.Position, true, _sim.Phrases.Pick("buried with", $"{dead.Label} was buried with {a.Name} near {village.Name}", $"The people of {village.Name} laid {a.Name} in the grave of {dead.Label}", $"{a.Name} lies in a grave near {village.Name} now, next to {dead.Label}"));
                 a.LiesInGrave = true;
             }
         }
@@ -435,9 +447,12 @@ namespace FantasySim.Simulation.Lore
         private void PickUp(Artifact a, Creature c, bool seeking)
         {
             bool hidden = a.State == ArtifactState.Buried;
-            string story = a.IsForgotten ? $"{c.Label} found {a.Name}, which nobody had seen since before the first year"
-                : hidden ? a.LiesInGrave ? $"{c.Label} opened a grave and took {a.Name} from it" : $"{c.Label} brought {a.Name} back into the light from where it had been hidden"
-                : seeking ? $"{c.Label} found {a.Name} after a long search" : $"{c.Label} stumbled upon {a.Name}, long thought lost";
+            string story = a.IsForgotten ? _sim.Phrases.Pick("found forgotten", $"{c.Label} found {a.Name}, which nobody had seen since before the first year", $"{a.Name} is not just a story. {c.Label} has found it",
+                    $"{c.Label} dug up {a.Name}, which had been lying there since before the first year", $"People had only ever sung about {a.Name}. {c.Label} came home with it")
+                : hidden ? a.LiesInGrave ? _sim.Phrases.Pick("grave robbed", $"{c.Label} opened a grave and took {a.Name} from it", $"{c.Label} went to a grave at night with a spade, and came back with {a.Name}")
+                    : _sim.Phrases.Pick("found hidden", $"{c.Label} brought {a.Name} back into the light from where it had been hidden", $"Somebody had hidden {a.Name} well, but not well enough. {c.Label} has it now", $"{c.Label} found the place where {a.Name} had been hidden, and took it")
+                : seeking ? _sim.Phrases.Pick("found sought", $"{c.Label} found {a.Name} after a long search", $"{c.Label} had gone out to look for {a.Name}, and came back with it", $"{c.Label} did not give up until they had found {a.Name}")
+                : _sim.Phrases.Pick("found by chance", $"{c.Label} stumbled upon {a.Name}, long thought lost", $"{c.Label} saw something shine in the grass. It was {a.Name}, which had been lost for a long time", $"{c.Label} was not looking for {a.Name}, and found it all the same");
             c.QuestArtifactId = 0;
             if (seeking) { a.AddFame(10f); c.Renown += 5f; }
             Give(a, c, ArtifactChange.Found, story);
@@ -556,13 +571,18 @@ namespace FantasySim.Simulation.Lore
             if (!Checks.Opposed(_rng, thief.Skills.Bonus(Skill.Stealth, thief.Abilities), wits))
             {
                 owner.Relationships.Adjust(thief.Id, -60f, now);
-                _sim.Chronicle.Note(now, $"{owner.Label} caught {thief.Label} trying to steal {a.Name}.", 2, owner.Position);
+                _sim.Chronicle.Note(now, _sim.Phrases.Pick("caught", $"{owner.Label} caught {thief.Label} trying to steal {a.Name}.", $"{thief.Label} had {a.Name} in their hands already when {owner.Label} came in. They had to run without it.",
+                    $"{owner.Label} noticed in time that {thief.Label} had come for {a.Name}, and still has it.", $"{thief.Label} tried to steal {a.Name} from {owner.Label}, and was caught at the door."), 2, owner.Position);
                 if (!sameVillage) _sim.Diplomacy.OnTheft(owner.SettlementId, thief);
                 return;
             }
-            owner.Relationships.Adjust(thief.Id, -90f, now);
+            if (returning) owner.Relationships.Adjust(thief.Id, -90f, now);
+            else owner.Relationships.Adjust(thief.Id, -90f, now, hurt: Hurt.Treasure, about: new EntityId(a.Id));
             a.AddFame(5f);
-            Give(a, thief, ArtifactChange.Stolen, $"{thief.Label} {(returning ? "took back" : "stole")} {a.Name} from {owner.Label}");
+            Give(a, thief, ArtifactChange.Stolen, returning
+                ? _sim.Phrases.Pick("took back", $"{thief.Label} took back {a.Name} from {owner.Label}", $"{thief.Label} crept into the house of {owner.Label} and left with {a.Name}, which had belonged to their own village before")
+                : _sim.Phrases.Pick("stole", $"{thief.Label} stole {a.Name} from {owner.Label}", $"{owner.Label} looked for {a.Name} in the morning, and it was gone. {thief.Label} has it now", $"{thief.Label} waited until nobody was looking, and took {a.Name} from {owner.Label}",
+                    $"{a.Name} was in the house of {owner.Label} in the evening, and in the hands of {thief.Label} by morning"));
             if (!sameVillage && !returning) Claim(a, owner.SettlementId, thief.SettlementId, 18f);
         }
 

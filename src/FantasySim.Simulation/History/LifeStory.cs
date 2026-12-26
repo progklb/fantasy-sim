@@ -42,6 +42,9 @@ namespace FantasySim.Simulation.History
         public string Text { get; }
         /// <summary>1 = minor, 2 = notable, 3 = legendary.</summary>
         public int Importance { get; }
-        internal LifeEvent(long tick, string date, int? age, string text, int importance) { Tick = tick; Date = date; Age = age; Text = text; Importance = importance; }
+        /// <summary>What led to it, in a few sentences, if this was the moment when they found out what they want from life. Null for everything else.</summary>
+        public string? Why { get; }
+        internal LifeEvent(long tick, string date, int? age, string text, int importance, string? why = null)
+        { Tick = tick; Date = date; Age = age; Text = text; Importance = importance; Why = why; }
     }
 }

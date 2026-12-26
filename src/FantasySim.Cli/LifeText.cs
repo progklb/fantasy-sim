@@ -25,6 +25,7 @@ namespace FantasySim.Cli
                     if (when != last) lines.Add("  " + when);
                     last = when;
                     lines.AddRange(Wrap(e.Text, width, "    "));
+                    if (e.Why != null) lines.AddRange(Wrap("Why: " + e.Why, width, "      "));
                 }
             }
             if (life.Now.Count > 0)
@@ -48,7 +49,7 @@ namespace FantasySim.Cli
                 yield return "";
                 yield return "### " + chapter.Title;
                 yield return "";
-                foreach (var e in chapter.Events) yield return $"- **{When(e)}.** {e.Text}";
+                foreach (var e in chapter.Events) yield return $"- **{When(e)}.** {e.Text}{(e.Why == null ? "" : $" *Why: {e.Why}*")}";
             }
             if (life.Now.Count > 0)
             {

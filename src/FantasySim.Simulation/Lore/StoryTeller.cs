@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.History;
 using FantasySim.Simulation.Social;
 using Groundwork.Dice;
 using Groundwork.Foundation;
@@ -64,24 +64,11 @@ namespace FantasySim.Simulation.Lore
         private protected abstract void Publish(string key, Creature about, string story, int importance);
         private protected abstract Moments MomentsFor(Creature c, Settlement village);
 
-        /// <summary>
-        /// Some stories have an extra detail, written [in brackets] with the punctuation in front of it. It is only told some of the
-        /// time, so that not every line ends on one.
-        /// </summary>
-        private protected string Detail(string story)
-        {
-            if (story.IndexOf('[') < 0) return story;
-            return Regex.Replace(story, @"\[([^\[\]]*)\]", _rng.Chance(_sim.Config.Tuning.Telling.ExtraDetail) ? "$1" : "");
-        }
+        /// <summary>Tells the detail [in brackets], if there is one, or leaves it out. See <see cref="Phrasebook"/>.</summary>
+        private protected string Detail(string story) => _sim.Phrases.Detail(story, _sim.Config.Tuning.Telling.ExtraDetail);
 
         /// <summary>One of several ways to tell something, avoiding those this world has already heard.</summary>
-        private protected string Fresh(string what, params string[] ways)
-        {
-            var unused = Enumerable.Range(0, ways.Length).Where(i => !_told.Contains(what + "#" + i)).ToList();
-            int pick = unused.Count > 0 ? _rng.Pick(unused) : _rng.Next(ways.Length);
-            _told.Add(what + "#" + pick);
-            return ways[pick];
-        }
+        private protected string Fresh(string what, params string[] ways) => _sim.Phrases.Pick(what, ways);
 
         /// <summary>Makes one of the moments that are possible for someone today happen, for tests. Returns false if it is not possible.</summary>
         internal bool Force(Creature c, string key)

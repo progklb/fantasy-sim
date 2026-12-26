@@ -296,7 +296,8 @@ namespace FantasySim.Simulation.Lore
                 if (leader != null && counterpart != null && lost != null) m.Add("the handshake", 7f, () =>
                 {
                     Sadden(leader, 0.3f);
-                    Say("the handshake", leader, $"{leader.Label} shook hands with {counterpart.Label}, whose people had killed {lost.Label}, {Word(lost, leader)}[. Afterwards they washed that hand for a long time]", 3);
+                    Say("the handshake", leader, Fresh("the handshake", $"{leader.Label} shook hands with {counterpart.Label}, whose people had killed {lost.Label}, {Word(lost, leader)}[. Afterwards they washed that hand for a long time]",
+                    $"To make peace, {leader.Label} had to sit across from {counterpart.Label}, whose people had killed {lost.Label}, {Word(lost, leader)}. They did it, and did not look up once"), 3);
                 });
 
                 var people = AtHome(mine).Where(c => c.IsAdult(_sim.Clock)).ToList();
@@ -333,7 +334,9 @@ namespace FantasySim.Simulation.Lore
                     if (vow != null && enemy != null && enemy.SettlementId == theirs.Id && _sim.FindCreature(vow.About) is Creature mourned && leader != c) m.Add("not my peace", 5f, () =>
                     {
                         if (leader != null) c.Relationships.Adjust(leader.Id, -25f, Now);
-                        Say("not my peace", c, $"The war between {a.Name} and {d.Name} is over. {c.Label}, who has sworn to kill {enemy.Label} for the death of {mourned.Label}, says that it is not over for them");
+                        Say("not my peace", c, Fresh("not my peace", $"The war between {a.Name} and {d.Name} is over. {c.Label}, who has sworn to kill {enemy.Label} for the death of {mourned.Label}, says that it is not over for them",
+                    $"{a.Name} and {d.Name} have made peace. {c.Label} did not come to hear about it. {enemy.Label}, who killed {mourned.Label}, is still alive",
+                    $"Everyone in the village was glad that the war between {a.Name} and {d.Name} was over, except for {c.Label}, who wants {enemy.Label} dead for killing {mourned.Label}"));
                     });
                 }
 

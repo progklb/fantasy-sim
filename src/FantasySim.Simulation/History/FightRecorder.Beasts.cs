@@ -109,17 +109,18 @@ namespace FantasySim.Simulation.History
         private string Guarded(Clash clash, Creature beast, Creature guardian)
         {
             string home = HomeOf(guardian);
-            bool other = beast.Id.Value % 2 == 0;
+            string Say(params string[] ways) => ways[beast.Id.Value % ways.Length];
             if (beast.SleepsThroughUntil >= Now)
             {
                 int hours = (int)(Now - clash.FirstTick) + 1;
                 return $"{guardian.Name} had found it asleep near {home}, and it never woke up{(hours > 2 ? $", though it took {NumberWords.Of(hours)} hours" : "")}";
             }
             if (clash.WasAsleep && Find(beast.Id, guardian.Id) != null) return $"{guardian.Name} had found it asleep near {home}, and it woke up at the first blow";
-            if (clash.WasAsleep) return other ? $"{guardian.Name} had found it asleep near {home}" : $"It had been sleeping near {home}";
-            if (clash.WasChased) return other ? $"{Capital(The(beast))} had come too close to {home}, but was already running away" : $"{guardian.Name} was chasing it away from {home}";
+            if (clash.WasAsleep) return Say($"{guardian.Name} had found it asleep near {home}", $"It had been sleeping near {home}", $"{guardian.Name} came by when it was lying asleep near {home}");
+            if (clash.WasChased) return Say($"{Capital(The(beast))} had come too close to {home}, but was already running away", $"{guardian.Name} was chasing it away from {home}",
+                $"It was running away from {home} when {guardian.Name} caught up with it", $"{guardian.Name} had seen it near {home}, and did not let it get away", $"It had turned back from {home}, but {guardian.Name} went after it");
             if (beast.Needs.Urgency(StandardNeeds.Hunger) >= Hungry) return $"{Capital(The(beast))} was hungry, and had come close to {home}";
-            return other ? $"{Capital(The(beast))} had come too close to {home}" : $"{guardian.Name} was guarding {home}";
+            return Say($"{Capital(The(beast))} had come too close to {home}", $"{guardian.Name} was guarding {home}", $"{guardian.Name} did not want it any closer to {home}", $"{home} was too near for {guardian.Name} to let it be");
         }
 
         private string? DescribeKillByBeast(Clash clash, Creature dead, Creature beast)

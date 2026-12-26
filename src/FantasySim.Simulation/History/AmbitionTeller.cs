@@ -16,12 +16,15 @@ namespace FantasySim.Simulation.History
     /// Puts ambitions and plans into words, for the chronicle, for people's lives and for whoever watches them. It only looks: it takes
     /// no random numbers and changes nothing, so the world is the same without it.
     /// </summary>
-    internal sealed class AmbitionTeller
+    internal sealed partial class AmbitionTeller
     {
         private readonly Simulation _sim;
-        private readonly Dictionary<string, int> _told = new Dictionary<string, int>();
 
-        internal AmbitionTeller(Simulation sim) { _sim = sim; }
+        internal AmbitionTeller(Simulation sim)
+        {
+            _sim = sim;
+            sim.Events.Subscribe<LeaderChangedEvent>(OnLeader);
+        }
 
         // ---------------- What they want ----------------
 
@@ -95,52 +98,94 @@ namespace FantasySim.Simulation.History
                     switch (a.Cause)
                     {
                         case AmbitionCause.Lost: return Pick("lead-lost", $"{c.Label} once led {place}, and has made up their mind to do so again. {other} is in the way.",
-                            $"{c.Label} has not got used to {other} leading {place}, which was theirs to lead before. They want it back.");
+                            $"{c.Label} has not got used to {other} leading {place}, which was theirs to lead before. They want it back.",
+                            $"{place} was led by {c.Label} once. Now it is led by {other}, and {name} means to change that.", $"{c.Label} thinks that {place} was better off when they led it themselves, and wants to take it back from {other}.");
                         case AmbitionCause.Inheritance: return Pick("lead-inheritance", $"{other} once led {place}. {c.Label}, their child, thinks that it should stay in the family.",
                             $"{c.Label} wants to lead {place}, as their {Kinship.WordFor(about!, c)} {about!.Name} did.");
                         case AmbitionCause.Dislike: return Pick("lead-dislike", $"{c.Label} has had enough of {other}, and wants to lead {place} in their place.",
-                            $"{c.Label} can't stand {other}[, and says so to anyone who will listen]. They have made up their mind to lead {place} themselves.");
+                            $"{c.Label} can't stand {other}[, and says so to anyone who will listen]. They have made up their mind to lead {place} themselves.",
+                            $"{place} deserves better than {other}, says {c.Label}, and wants to lead it instead.");
                         case AmbitionCause.Power: return Pick("lead-power", $"There is nobody in {place} who could stop {c.Label} any more. They want to lead it.",
                             $"{c.Label} is too powerful to be told what to do by {other}, and means to lead {place} themselves.");
                         default: return Pick("lead", $"{c.Label} wants to lead {place}. {other} does not know it yet.", $"{c.Label} has made up their mind: one day they will lead {place}.",
-                            $"{c.Label} believes that they would lead {place} better than {other} does.");
+                            $"{c.Label} believes that they would lead {place} better than {other} does.",
+                            $"{c.Label} has told a few friends that they want to lead {place}. {other} has not heard about it.", $"{c.Label} looks at the way {other} leads {place}, and thinks: that should be me.");
                     }
                 case AmbitionKind.GreatWizard:
                     if (a.Cause == AmbitionCause.Envy) return Pick("wizard-envy", $"{who} can't bear that {other} is the better wizard. They want to be the greatest one alive.",
                         $"Wherever {who} goes, people talk about the magic of {other}. {name} has made up their mind to become the greater of the two.");
-                    return Pick("wizard", $"{who} wants to be the greatest wizard alive.", $"{who} has made up their mind to become the greatest wizard alive[, however long it takes].");
-                case AmbitionKind.ArmyOfTheDead:
-                    switch (a.Cause)
-                    {
-                        case AmbitionCause.Bereaved: return $"Someone from {place} killed {kin}. {who} has sworn to answer that with an army of the dead.";
-                        case AmbitionCause.War: return Pick("army-war", $"{who} thinks that there is a quicker way to end the war with {place}: an army of the dead.",
-                            $"{who} has seen enough of the war with {place}. They want to end it with an army that can't be killed twice.");
-                        case AmbitionCause.Rejected: return $"{place} did not want {c.Label} to lead it. Now {name} wants to lead the dead against {place}.";
-                        case AmbitionCause.Dislike: return $"{who} hates {other} so much that they want to raise the dead against their own village.";
-                        case AmbitionCause.Power: return $"{who} has nothing left to learn from the living. They want an army of the dead, and they want to see it march on {place}.";
-                        default: return Pick("army", $"{who} dreams of an army of the dead[, and of the faces they would make in {place}].", $"{who} wants to raise the dead, and to lead them against {place}.");
-                    }
+                    return Pick("wizard", $"{who} wants to be the greatest wizard alive.", $"{who} has made up their mind to become the greatest wizard alive[, however long it takes].",
+                        $"{who} is a wizard, but that is not enough for them. They want to be the best there is.", $"One day, {who} wants every wizard alive to know their name, and to be afraid of a duel with them.");
+                case AmbitionKind.ArmyOfTheDead: return Turned(c, a, about, who, place);
                 case AmbitionKind.Slay:
                     var prey = _sim.FindCreature(a.PreyId);
                     string beast = prey?.Label ?? "the beast", deed = prey != null && prey.Species.IsSapient ? $"The dead of {beast}" : Upper(beast), whose = prey != null && prey.Species.IsSapient ? "whose dead" : "who";
                     switch (a.Cause)
                     {
                         case AmbitionCause.Bereaved: return Pick("slay-kin", $"{deed} killed {kin}. {who} has sworn to kill {(prey?.Species.IsSapient == true ? "them" : "it")}.", $"{who} will not rest until {beast}, {whose} killed {kin}, is dead.",
-                            $"At the grave of {kin}, {c.Label} swore to kill {beast}.");
+                            $"At the grave of {kin}, {c.Label} swore to kill {beast}.",
+                            $"{who} buried {kin}, and then began to sharpen their weapon. {Upper(beast)}, {whose} killed {about!.Name}, is still out there.", $"{who} has only one thing on their mind since {beast}, {whose} killed {kin}, got away: to kill {(prey?.Species.IsSapient == true ? "them" : "it")}.");
                         case AmbitionCause.Neighbour: return Pick("slay-neighbour", $"After the death of {other}, {who} promised the village that {beast} would not kill anyone else.",
                             $"Somebody has to do something about {beast}, {whose} killed {other}. {who} says that it will be them.");
                         case AmbitionCause.Calling: return Pick("slay-again", $"{who} has done this before. {deed} is next.", $"{who} has heard about {beast}, and has taken up their weapon again.");
-                        default: return Pick("slay", $"{deed} has killed people from around here. {who} wants to put an end to it.", $"{who} has made up their mind to kill {beast}, so that people can sleep again.");
+                        default: return Pick("slay", $"{deed} has killed people from around here. {who} wants to put an end to it.", $"{who} has made up their mind to kill {beast}, so that people can sleep again.",
+                            $"{who} does not want to wait until {deed.Substring(0, 1).ToLowerInvariant() + deed.Substring(1)} {(prey?.Species.IsSapient == true ? "come" : "comes")} back, and wants to go and kill {(prey?.Species.IsSapient == true ? "them" : "it")} first.");
                     }
                 default:
                     var t = _sim.Artifacts.Registry.Get(a.ArtifactId);
                     string what = t?.Name ?? "a lost treasure", kind = t == null ? "" : $", {Article(t.Kind.ToString().ToLowerInvariant())}";
                     if (a.Cause == AmbitionCause.Inheritance) return Pick("treasure-kin", $"{what} once belonged to {kin}. {who} wants to find it.", $"{who} has made up their mind to find {what}, which {kin} used to carry.");
                     if (t != null && t.IsForgotten) return Pick("treasure-old", $"{who} has heard an old song about {what}{kind} that nobody has seen since before the first year. They want to find it.",
-                        $"Most people say that {what} is only a story. {who} wants to know how much of it is true, and to find it.", $"{who} has made up their mind to find {what}{kind} from before the first year.");
+                        $"Most people say that {what} is only a story. {who} wants to know how much of it is true, and to find it.", $"{who} has made up their mind to find {what}{kind} from before the first year.",
+                        $"{who} does not believe that {what}{kind} from the old songs, is gone for good. They want to be the one who finds it.", $"Nobody has seen {what} since before the first year. {who} wants to be the next.");
                     return Pick("treasure", $"{who} wants to find {what}, which has been missing for years.", $"{who} can't stop thinking about {what}, and wants to find out where it went.");
             }
         }
+
+        /// <summary>The line for a wizard who turns to the dead. It always says what the village has done to them, or that it has done nothing.</summary>
+        private string Turned(Creature c, Ambition a, Creature? about, string who, string place)
+        {
+            string name = c.Name, other = about?.Label ?? "", kin = about == null ? "" : $"their {Kinship.WordFor(about, c)} {about.Name}", home = _sim.Settlements.Get(c.SettlementId)?.Name ?? "Their village";
+            string matter = a.Matter == null ? "" : $" over {a.Matter}";
+            switch (a.Cause)
+            {
+                case AmbitionCause.Bereaved:
+                    var killer = _sim.FindCreature(about?.KilledBy ?? EntityId.None);
+                    if (killer == null) return $"Someone from {place} killed {kin}. {who} has sworn to answer that with an army of the dead.";
+                    if (!killer.IsAlive) return Pick("army-kin-late", $"{killer.Label} of {place} killed {kin}, and is dead now, too. That is not enough for {who}, who wants to lead an army of the dead against the whole village.",
+                        $"{who} blames all of {place} for the death of {kin}, although {killer.Label}, who killed them, is dead. They want to go there with an army of the dead.",
+                        $"{killer.Label}, who killed {kin}, is dead. {who} wants {place} to pay for it all the same, and to lead an army of the dead there.");
+                    return Pick("army-kin", $"{killer.Label} of {place} killed {kin}. {who} has sworn to answer that with an army of the dead.",
+                        $"{who} wants an army of the dead, to lead it against {place}. {killer.Label}, who killed {kin}, lives there.",
+                        $"{who} has sworn that {place} will pay for the death of {kin}, whom {killer.Label} killed. They want to raise the dead to see to it.");
+                case AmbitionCause.War: return Pick("army-war", $"{who} thinks that there is a quicker way to end the war with {place}: an army of the dead.",
+                    $"{who} has seen enough of the war with {place}. They want to end it with an army that can't be killed twice.",
+                    $"{home} is at war with {place}{matter}. {who} thinks that the dead should do the fighting, and wants to lead them.");
+                case AmbitionCause.Defeat: return Pick("army-defeat", $"{home} lost its war against {place}. {who} wants to fight it again, with an army of the dead.",
+                    $"{who} can't forget that {place} won the war{matter}. They want to go back with an army of the dead.");
+                case AmbitionCause.Grievance: return Pick("army-grievance", $"There is bad blood between {home} and {place}{matter}. {who} wants to settle it with an army of the dead.",
+                    $"{c.Label} thinks that {home} has waited long enough to settle its quarrel with {place}{matter}. They want an army of the dead for it.");
+                case AmbitionCause.Banished: return Pick("army-banished", $"{place} sent {c.Label} away, because {a.Matter}. {name} wants to go back there with an army of the dead.",
+                    $"{who} has not forgotten that {place} sent them away. They want to come back at the head of an army of the dead.");
+                case AmbitionCause.Wronged: return Pick("army-wronged", $"{who} has not forgotten that {other} of {place} {a.Matter}, and wants to lead an army of the dead there.",
+                    $"{who} wants to raise the dead, and to lead them against {place}, where {other} lives, who {a.Matter}.");
+                case AmbitionCause.Rejected: return Pick("army-rejected", $"{place} did not want {c.Label} to lead it. Now {name} wants to lead the dead against {place}.",
+                    $"{c.Label} asked for {place}, and did not get it. Now they want to take it with an army of the dead.");
+                case AmbitionCause.Dislike: return Pick("army-dislike", $"{who} hates {other} so much that they want to raise the dead against their own village.",
+                    $"{who} would rather see {place} fall to an army of the dead than see {other} lead it any longer. They want to raise that army themselves.");
+                default:
+                    string near = IsNearest(c, a) ? "It is only the nearest village" : "It is only close by";
+                    return a.Cause == AmbitionCause.Power
+                        ? Pick("army-power", $"{who} has nothing left to learn from the living, and wants an army of the dead. They have nothing against {place}. {near}, and will do to try it on.",
+                            $"{who} wants to see what an army of the dead can do, and has chosen {place} for it. Nobody there has ever done them any harm. {near}.")
+                        : Pick("army", $"{who} wants to raise the dead, and to lead them against {place}. Nobody there has ever done them any harm. {near}.",
+                            $"{who} dreams of an army of the dead, and wants to see it march on {place}. They have nothing against anyone there. {near}.");
+            }
+        }
+
+        private bool IsNearest(Creature c, Ambition a)
+            => _sim.Settlements.Get(c.SettlementId) is Settlement home && _sim.Settlements.Get(a.VillageId) is Settlement target
+               && _sim.Settlements.All.All(v => v == home || v == target || v.Center.StepsTo(home.Center) >= target.Center.StepsTo(home.Center));
 
         // ---------------- On the way ----------------
 
@@ -170,7 +215,7 @@ namespace FantasySim.Simulation.History
                     return (step.Result > 1 ? $"{other} is the fourth in {place} who would rather follow {who} than {leader}." : Pick("won-over", $"{other} promised {who} to stand by them against {leader}.",
                         $"{who} has found someone who would follow them: {other} thinks, too, that {leader} should not lead {place} any longer."), 1);
                 case PlanStepKind.Challenge:
-                    if (isDone) return ($"{who} asked the people of {place} to choose who should lead them.", 2);
+                    if (isDone) return (Pick("challenge", $"{who} asked the people of {place} to choose who should lead them.", $"{who} stood up in front of everyone in {place} and said that it was time to choose a leader.", $"{who} called the people of {place} together, and asked them to choose between the two of them."), 2);
                     if (isDoing || !step.HasBegun) return null;
                     string chosen = _sim.Creatures.Get(_sim.Settlements.Get(a.VillageId)?.LeaderId ?? EntityId.None)?.Label ?? "someone else";
                     return (Pick("challenge-lost", $"{who} asked the people of {place} to choose, and they chose {chosen}.", $"{who} asked {place} to follow them instead of {chosen}. {(a.Supporters.Count == 0 ? "Nobody did." : $"{Upper(NumberWords.Of(a.Supporters.Count))} {(a.Supporters.Count == 1 ? "person" : "people")} did, and that was not enough.")}"), 2);
@@ -192,7 +237,10 @@ namespace FantasySim.Simulation.History
                     if (isDoing)
                     {
                         var along = a.Supporters.Select(_sim.Creatures.Get).OfType<Creature>().Select(s => s.Label).ToList();
-                        return ($"{who} set out to kill {Prey(a)}{(along.Count == 0 ? (a.Count(PlanStepKind.Rally, PlanStepState.Failed) > 0 ? ", alone" : "") : ", and " + List(along) + " went with them")}.", 2);
+                        if (along.Count > 0) return (Pick("hunt-party", $"{who} set out to kill {Prey(a)}, and {List(along)} went with them.", $"{who} and {List(along)} have gone to look for {Prey(a)}, and mean to kill it.",
+                            $"{who} did not have to go alone. {List(along)} came along to hunt {Prey(a)}.").Replace("kill it", _sim.FindCreature(a.PreyId)?.Species.IsSapient == true ? "kill them" : "kill it"), 2);
+                        return a.Count(PlanStepKind.Rally, PlanStepState.Failed) > 0 ? (Pick("hunt-alone", $"{who} set out to kill {Prey(a)}, alone.", $"Nobody would come along, so {who} went after {Prey(a)} alone."), 2)
+                            : (Pick("hunt-start", $"{who} set out to kill {Prey(a)}.", $"{who} has gone to look for {Prey(a)}, with a weapon and food for a week."), 2);
                     }
                     if (isDone || step.Progress <= 0f) return null;
                     return (Pick("hunt", $"{who} found {Prey(a)}, but could not kill it.", $"{who} came home hurt. {Upper(Prey(a))} is still alive.", $"{who} fought {Prey(a)} and had to run."), 1);
@@ -300,21 +348,8 @@ namespace FantasySim.Simulation.History
 
         // ---------------- Words ----------------
 
-        /// <summary>The next one of several ways to say it, now and then with the detail in brackets.</summary>
-        private string Pick(string key, params string[] ways)
-        {
-            int n = _told.TryGetValue(key, out int t) ? t : 0;
-            _told[key] = n + 1;
-            string text = ways[n % ways.Length];
-            bool isLong = n / ways.Length % 3 == 0;
-            int open;
-            while ((open = text.IndexOf('[')) >= 0)
-            {
-                int close = text.IndexOf(']', open);
-                text = text.Substring(0, open) + (isLong ? text.Substring(open + 1, close - open - 1) : "") + text.Substring(close + 1);
-            }
-            return text;
-        }
+        /// <summary>One of several ways to say it, now and then with the detail in brackets.</summary>
+        private string Pick(string key, params string[] ways) => _sim.Phrases.Detail(_sim.Phrases.Pick("ambition:" + key, ways), _sim.Config.Tuning.Telling.ExtraDetail);
 
         private string Village(int id) => _sim.Settlements.Find(id)?.Name ?? "the village";
         private string Of(Creature c) => _sim.Settlements.Get(c.SettlementId) is Settlement s ? " of " + s.Name : "";

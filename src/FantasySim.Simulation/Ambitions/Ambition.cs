@@ -46,6 +46,14 @@ namespace FantasySim.Simulation.Ambitions
         War,
         /// <summary>Their village would not have them as its leader.</summary>
         Rejected,
+        /// <summary>They were sent away from the village when About led it.</summary>
+        Banished,
+        /// <summary>About, who belongs to the village, did them harm.</summary>
+        Wronged,
+        /// <summary>Their own village lost a war against it.</summary>
+        Defeat,
+        /// <summary>Their own village has not forgiven it for something.</summary>
+        Grievance,
     }
 
     public enum AmbitionState { Pursued, Achieved, GivenUp, Overtaken, Died }
@@ -126,6 +134,9 @@ namespace FantasySim.Simulation.Ambitions
         public AmbitionCause Cause { get; }
         /// <summary>Whom the cause is about, if anyone.</summary>
         public EntityId AboutId { get; }
+        /// <summary>What it was about, as words to put in a sentence, if that needs saying: what a war was fought over, why someone was sent
+        /// away ("they had stolen food"), or what About did ("attacked them").</summary>
+        public string? Matter { get; internal set; }
         /// <summary>The village they want to lead or destroy, or 0.</summary>
         public int VillageId { get; internal set; }
         /// <summary>What they want to slay, if that is what they want.</summary>

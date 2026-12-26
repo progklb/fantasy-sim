@@ -96,6 +96,8 @@ namespace FantasySim.Simulation
         public FightRecorder Fights { get; }
         /// <summary>Works out why people did what they did when nobody was fighting.</summary>
         internal MotiveFinder Motives { get; }
+        /// <summary>Chooses between several ways to say the same thing.</summary>
+        internal Phrasebook Phrases { get; }
         public Census Census { get; }
         public DivineInterventions Divine { get; }
 
@@ -123,6 +125,7 @@ namespace FantasySim.Simulation
             Reproduction = new ReproductionSystem(this);
             Population = new PopulationSystem(this);
             Settlements = new SettlementSystem(this);
+            Phrases = new Phrasebook(config.Seed);
             Fights = new FightRecorder(this); // before the chronicle, which asks it what a fight was about
             Motives = new MotiveFinder(this);
             Chronicle = new Chronicle(this, config.ChronicleCapacity);

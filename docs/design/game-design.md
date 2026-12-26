@@ -2,7 +2,7 @@
 
 What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.21.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.22.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -53,7 +53,8 @@ flowchart LR
   E --> A
 ```
 
-- **There is always a reason:** a parent who once led the village, a daughter killed by a troll, a better wizard they can't stand.
+- **There is always a reason:** a parent who once led the village, a daughter killed by a troll, a better wizard they can't stand. A person's life shows it under each ambition, as "Why".
+- **Villains pick their target for a reason, too:** a dead partner, a lost war, a theft or a banishment. Grief counts even when the killer is dead. If someone has no grudge, the chronicle says so.
 - **There is more than one way.** A future leader can win people over, practise speeches, order a crown, or draw a knife. Character decides which.
 - **People see what they lack.** A wizard who isn't clever enough studies, looks for a teacher, or pays for a staff that lends them intelligence.
 - **Plans can fail,** and take from a season to eight years. A failure can be the reason for the next ambition.
@@ -105,11 +106,19 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 
 - The game will be built in **Godot**, in the style of old isometric city builders, where you can inspect the world, its villages and its people.
 - **Proposed:** three zoom levels (world, village, person), map overlays for faith, food, peoples and diplomacy, and the chronicle as a book that you can open at any time.
-- Players can hover over an unusual word to see what it means.
+- The names of people, villages and artefacts stand out in every line, each kind in its own way. Players can hover over a name to see who or what it is, and over an unusual word to see what it means.
 
 ## What to build next
 
 **Decided:** the core systems come first, so that several kinds of game can grow out of them. Ambitions and plans were the first step, in 0.21.0.
+
+**To do,** from reading sixty test worlds:
+
+- **Dragons are too quiet.** They killed people in only six worlds, and nobody ever killed a dragon.
+- **Villains are forgiven too easily.** The village they attacked never takes them back, but any other village will.
+- **Heroes have one kind of plan.** They go after a beast or a killer. Nobody sets out to rescue someone, end a war or feed a starving village.
+- **Leading is the most common wish,** 13 of the 30 ambitions in a typical world. More kinds of ambition would add more variety than more wording.
+- **Systems could use each other more.** A villain who has to cross the map could travel with a caravan. More examples are on the Ideas sheet.
 
 **Proposed** order from here:
 

@@ -80,7 +80,7 @@ public class AmbitionTests
         var maker = Adults(_village).First(o => o != c && o.Treasure == null);
         var work = _sim.Artifacts.MakeToOrder(maker, c, Ability.Strength, 3, true, 0);
         Assert.Same(work, maker.Treasure);
-        Assert.Contains("would not give it away", work.History[0].Text);
+        Assert.Matches("would not give it away|kept it", work.History[0].Text);
     }
 
     [Fact]

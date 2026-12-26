@@ -22,7 +22,9 @@ namespace FantasySim.Simulation.Lore
             foreach (var (a, b) in new[] { (e.A, e.B), (e.B, e.A) }) Wedding(m, a, b);
 
             var parted = _ends.Between(LooseEndKind.Parted, e.A, e.B);
-            if (parted != null) m.Add("again", 10f, () => Say("again", e.A, $"{e.A.Label} and {e.B.Label}, who left each other {Span(Now - parted.Since)} ago, are living in the same house again[. Each of them says that the other one asked]", 3));
+            if (parted != null) m.Add("again", 10f, () => Say("again", e.A, Fresh("again", $"{e.A.Label} and {e.B.Label}, who left each other {Span(Now - parted.Since)} ago, are living in the same house again[. Each of them says that the other one asked]",
+                    $"{e.A.Label} and {e.B.Label} are together again, {Span(Now - parted.Since)} after they had parted[. The neighbours had a bet on it]",
+                    $"{Capital(Span(Now - parted.Since))} after they had left each other, {e.A.Label} carried their things back to the house of {e.B.Label}"), 3));
 
             var (x, y) = (_sim.Settlements.Get(e.A.BirthVillageId), _sim.Settlements.Get(e.B.BirthVillageId));
             if (x != null && y != null && x != y && Hostile(x, y)) m.Add("across the feud", 6f, () =>
@@ -34,7 +36,8 @@ namespace FantasySim.Simulation.Lore
             if (e.A.IsElder(_sim.Clock) && e.B.IsElder(_sim.Clock)) m.Add("late love", 6f, () =>
             {
                 foreach (var c in new[] { e.A, e.B }) c.LifespanTicks += Year / 3;
-                Say("late love", e.A, $"{e.A.Label}, who is {Age(e.A)}, married {e.B.Label}, who is {Age(e.B)}. They said that they did not want to waste any more time");
+                Say("late love", e.A, Fresh("late love", $"{e.A.Label}, who is {Age(e.A)}, married {e.B.Label}, who is {Age(e.B)}. They said that they did not want to waste any more time",
+                    $"{e.A.Label}, who is {Age(e.A)}, and {e.B.Label}, who is {Age(e.B)}, had both thought that they were too old to marry. Today they did"));
             });
 
             if (_rng.Chance(WeddingStoryChance)) Tell(e.A, m);
@@ -120,7 +123,9 @@ namespace FantasySim.Simulation.Lore
             {
                 _ends.Add(LooseEndKind.Claimed, a, b, real, Now);
                 a.Relationships.Adjust(b.Id, 40f, Now);
-                Say("cradle maker", a, $"{b.Label} married {a.Label} knowing whose child {a.Name} is carrying. They have already started on the cradle, and have asked {(real.IsAlive ? real.Label : "everyone")} not to say anything");
+                Say("cradle maker", a, Fresh("cradle maker", $"{b.Label} married {a.Label} knowing whose child {a.Name} is carrying. They have already started on the cradle, and have asked {(real.IsAlive ? real.Label : "everyone")} not to say anything",
+                    $"{a.Label} is expecting a child, and it is not the child of {b.Label}, who married them all the same, and knows it",
+                    $"{b.Label} asked {a.Label} to marry them, although {a.Name} had told them that the child they are expecting is not {b.Name}'s"));
             });
         }
 
@@ -183,7 +188,9 @@ namespace FantasySim.Simulation.Lore
             {
                 own.IsKnown = true;
                 Set(c, cheat, 10f);
-                Say("affair", c, how + $". {first} was about to shout when {second} asked about {other.Label}. The two of them have agreed never to mention any of it again");
+                Say("affair", c, how + Fresh("agreed", $". {first} was about to shout when {second} asked about {other.Label}. The two of them have agreed never to mention any of it again",
+                    $". But {second} knew about {first} and {other.Label}, and said so. They looked at each other for a while, and have not talked about it since",
+                    $". It turned out that {second} had known about {first} and {other.Label} all along. Neither of them could be angry for long"));
             });
             if (lover.Position.StepsTo(c.Position) <= 14) m.Add("fists", 3f * p.Aggression, () =>
             {

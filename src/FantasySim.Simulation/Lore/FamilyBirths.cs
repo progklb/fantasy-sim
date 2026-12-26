@@ -99,7 +99,9 @@ namespace FantasySim.Simulation.Lore
             if (old != null) m.Add("first grandchild", 4f, () =>
             {
                 old.LifespanTicks += Year / 3;
-                Say("first grandchild", mother, $"{old.Label}, who is {Age(old)}, held {child.Name}, their first grandchild, and said that they were not ready to die yet");
+                Say("first grandchild", mother, Fresh("first grandchild", $"{old.Label}, who is {Age(old)}, held {child.Name}, their first grandchild, and said that they were not ready to die yet",
+                    $"{old.Label}, who is {Age(old)}, has a first grandchild, {child.Name}, and has told everyone in the village at least twice",
+                    $"{old.Label}, who is {Age(old)}, walked over in the middle of the night to see {child.Name}, their first grandchild, and could not be sent home"));
             });
 
             foreach (var parent in new[] { mother, raiser })
@@ -111,7 +113,8 @@ namespace FantasySim.Simulation.Lore
                 {
                     MakeUp(quarrel, parent!, elder, 90f);
                     elder.Relationships.Adjust(child.Id, 60f, Now);
-                    Say("cradle", mother, $"{elder.Label} had not spoken to {parent!.Label}, their {Kinship.WordFor(parent, elder)}, for {Span(Now - quarrel.Since)}. They came to see {child.Name}, and stayed until late");
+                    Say("cradle", mother, Fresh("cradle", $"{elder.Label} had not spoken to {parent!.Label}, their {Kinship.WordFor(parent, elder)}, for {Span(Now - quarrel.Since)}. They came to see {child.Name}, and stayed until late",
+                    $"{elder.Label} and {parent!.Label}, their {Kinship.WordFor(parent, elder)}, had not spoken for {Span(Now - quarrel.Since)}. Then {child.Name} was born, and {elder.Name} was at the door the same day, with a blanket"));
                 });
                 break;
             }
@@ -185,7 +188,8 @@ namespace FantasySim.Simulation.Lore
                 e.Mother.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.3f);
                 Say("named", e.Mother, $"{parent.Label} named the child {child.Name}, after {kin.Label}, their {Kinship.WordFor(kin, parent)}, who {Fate(kin)} {Ago(kin)}. " + (mourner != null
                     ? $"{mourner.Label}, the {Kinship.WordFor(mourner, kin)} of the first {kin.Name}, asked to hold them, and did not give them back until morning"
-                    : Fresh("named", $"It was strange, they said, to shout that name again", $"They hope that this {child.Name} will be luckier", $"Some of the neighbours think that it is too soon")));
+                    : Fresh("named", $"It was strange, they said, to shout that name again", $"They hope that this {child.Name} will be luckier", $"Some of the neighbours think that it is too soon",
+                        $"They still turn round when somebody calls it", $"They had agreed on another name before the birth, and changed their mind when they saw the child", $"The same name is on a gravestone outside the village")));
             });
         }
 

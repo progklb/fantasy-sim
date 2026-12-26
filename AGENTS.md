@@ -52,7 +52,8 @@ front end.
 8. **Not every line needs a flourish.** Put an extra detail [in brackets], with its punctuation in front: `was home by supper[. The
    village has not forgiven them]`. About one telling in three includes it.
 9. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one. Give a
-   line that comes often several tellings (`Fresh`).
+   line that comes often several tellings (`Fresh`). A world goes through all of them before it repeats one, and picking one takes no
+   random number, so a new telling never changes a world. Every telling has to be true whenever it can come up.
 10. **One event, one line.** When several systems have something to say about the same event, the chronicle adds it to the line that is
     already there. See "One event, one line" in `Chronicle.cs`.
 11. **Nobody under 18 marries, has children or is attacked by other people,** whatever their people. Call everyone "they".
@@ -60,7 +61,8 @@ front end.
 **How it is built**
 
 12. **Stories listen.** The core publishes events and knows nothing about stories. The only thing it may ask them is in `IStoryInfluence`,
-    and `NoStories` has the plain answers. `StoryBoundaryTests` checks this.
+    and `NoStories` has the plain answers. `StoryBoundaryTests` checks this. A new kind of harm that someone would march on a village for goes in
+    `HarmsDoneTo`.
 13. **What only explains must not change the world.** `FightRecorder`, `MotiveFinder`, `Biographer` and `GrudgeReader` take no random numbers
     and touch nothing, so the same seed gives the same world with or without them.
 14. **Say what a hurt was.** Core code that lowers an opinion passes a `Hurt` to `Relationships.Adjust`. A story that does so tells about it in

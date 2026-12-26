@@ -31,6 +31,8 @@ namespace FantasySim.Simulation.History
         public string Topic { get; private set; }
         /// <summary>The village or gang it was about, if that matters for telling it.</summary>
         public string? Place { get; }
+        /// <summary>What led to it, if that is known and the line does not say it all: what had happened before, and who they are. Null for most lines.</summary>
+        public string? Why { get; internal set; }
         /// <summary>Everyone who had a part in it, also those the text does not name, such as the fighters in a battle.</summary>
         public IReadOnlyList<ChronicleRole> People => _people ?? Array.Empty<ChronicleRole>();
 

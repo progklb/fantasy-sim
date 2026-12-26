@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Social;
 
@@ -13,6 +15,23 @@ namespace FantasySim.Simulation.Lore
 
         public override bool StaysAway(Creature guest, Settlement village) => _sim.Villages.IsOn && _sim.Villages.StaysAway(guest, village);
         public override bool WontLiveIn(Creature c, Settlement village) => _sim.Villages.IsOn && _sim.Villages.WontLiveIn(c, village);
+        public override IEnumerable<Harm> HarmsDoneTo(Creature c)
+        {
+            foreach (var end in _sim.Families.LooseEnds.All.Where(e => e.Who == c.Id && e.IsKnown))
+            {
+                int from = end.Kind == LooseEndKind.Banished ? _sim.Settlements.All.FirstOrDefault(v => v.Name == end.Thing)?.Id ?? 0 : 0;
+                string? what = end.Kind switch
+                {
+                    LooseEndKind.Banished => from == 0 ? null : end.Reason,
+                    LooseEndKind.Taken => $"took their {end.Thing} when they were lying on the ground",
+                    LooseEndKind.Scar => "gave them a scar in battle",
+                    LooseEndKind.TurnedAway => "refused them food when they had nothing to eat",
+                    LooseEndKind.Ousted => $"took their place as the leader of {end.Thing}",
+                    _ => null,
+                };
+                if (what != null) yield return new Harm(end.Other, what, end.Since, from);
+            }
+        }
         public override float Goodwill(Settlement giver, Settlement hungry) => _sim.Villages.IsOn ? _sim.Villages.Owes(giver, hungry) : base.Goodwill(giver, hungry);
         public override string RefuseFood(Settlement hungry, Settlement hoarder) => _sim.Villages.IsOn ? _sim.Villages.Refuse(hungry, hoarder) : base.RefuseFood(hungry, hoarder);
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.22.0 (2026-12-26)
+
+Villains have a reason for the village they march on, every ambition says why, and the same event is told in more ways. The same seeds
+give other worlds than in 0.21.1.
+
+- **Real targets.** Whoever wants to lead the dead looks for the worst that was done to them: a relative killed by someone from there, a
+  banishment, a stolen treasure, a scar, a refused meal, a war, a lost war, or an old wrong between the villages. That picks the village.
+  Grief counts even when the killer is dead. Someone without any grudge takes the nearest village, and the chronicle says so.
+- **Why.** Under each ambition in a person's life stands what had happened before it, and what in their character made them want it. It is
+  written down on that day, and only from what is true.
+- **More ways to say it.** About a hundred more lines, from a stolen treasure to the first caravan between two villages, have several
+  tellings. Each world goes through all of them, in its own order, before one comes back.
+- **A stolen treasure is remembered as one.** The village page and the grudges of its owner now say what was stolen.
+- **Small fixes:** nobody is a better ranger than "Roba is a commoner" any more, and children make "an axe" out of wood.
+- **For developers:** `Ambition.Matter`, `ChronicleEntry.Why`, `LifeEvent.Why` and `CreatureSnapshot.Why`. `sim.Phrases` picks the wording and
+  takes no random numbers, so adding a telling no longer changes a world. The core asks for old wrongs through
+  `IStoryInfluence.HarmsDoneTo`.
+- **Older saves** still load. Ambitions from before have no "why".
+
 ## 0.21.1 (2026-12-25)
 
 - **No two newcomers share a full name.** Founders and migrants could be called the same as somebody else who was alive, and once two of

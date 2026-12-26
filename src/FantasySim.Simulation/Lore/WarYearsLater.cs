@@ -146,7 +146,8 @@ namespace FantasySim.Simulation.Lore
             {
                 end.Thing = "a drink";
                 Both(c, o, 20f);
-                Say("who saved whom", c, $"{c.Label} and {o.Label} have a drink together every year on the day of the battle for {battle.DefenderName}, and argue about who saved whom");
+                Say("who saved whom", c, Fresh("who saved whom", $"{c.Label} and {o.Label} have a drink together every year on the day of the battle for {battle.DefenderName}, and argue about who saved whom",
+                    $"{c.Label} and {o.Label} fought side by side at {battle.DefenderName}. Every year on that day they tell the story together, and never agree on how it ended"));
             });
         }
 
@@ -265,14 +266,15 @@ namespace FantasySim.Simulation.Lore
             {
                 child.Relationships.Adjust(c.Id, 20f, Now);
                 string whose = c.Children.Contains(child.Id) ? $"{child.Name}, {Word(child, c)}," : child.Label;
-                string asked = $"{whose} asked {c.Label} how many people they had killed at {battle.DefenderName}. ";
+                string asked = Fresh("a child asked", $"{whose} asked {c.Label} how many people they had killed at {battle.DefenderName}. ", $"{whose} wanted to know from {c.Label} what the battle for {battle.DefenderName} had been like, and how many people they had killed there. ");
                 bool boasts = c.Personality.Altruism < 0.45f;
                 string truth = NumberWords.Of(killed);
                 Say("a child asked", c, asked + (boasts
                     ? killed == 0 ? Fresh("asked, none, boasts", $"{c.Name} said eleven. It was none", $"{c.Name} said that they had lost count. It was none",
-                            $"{c.Name} told them about a very big one with a red beard. It was none", $"{c.Name} asked them to guess, and then said that it was more. It was none")
+                            $"{c.Name} told them about a very big one with a red beard. It was none", $"{c.Name} asked them to guess, and then said that it was more. It was none",
+                            $"{c.Name} held up both hands and counted all the fingers twice. It was none", $"{c.Name} said that the enemy had run as soon as they saw them. It was none")
                         : Fresh("asked, some, boasts", $"{c.Name} said {NumberWords.Of(killed * 5 + 2)}. It was {truth}", $"{c.Name} told them, and made it sound much grander than it had been. It was {truth}")
-                    : Fresh("asked, some", $"{c.Name} said none. It was {truth}", $"{c.Name} did not want to say. It was {truth}", $"{c.Name} told them, and what they had looked like, too. It was {truth}. {child.Name} has not asked again")));
+                    : Fresh("asked, some", $"{c.Name} said none. It was {truth}", $"{c.Name} did not want to say. It was {truth}", $"{c.Name} sent them out to fetch wood. It was {truth}", $"{c.Name} told them, and what they had looked like, too. It was {truth}. {child.Name} has not asked again")));
             });
         }
 

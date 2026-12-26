@@ -91,8 +91,8 @@ namespace FantasySim.Simulation.History
             }
         }
 
-        private LifeEvent Event(Creature c, long tick, string date, string text, int importance, bool isAfterwards = false)
-            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance);
+        private LifeEvent Event(Creature c, long tick, string date, string text, int importance, bool isAfterwards = false, string? why = null)
+            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance, why);
 
         private int AgeAt(Creature c, long tick) => (int)Math.Max(0, (tick - c.BirthTick) / _sim.Clock.TicksPerYear);
 
@@ -133,10 +133,16 @@ namespace FantasySim.Simulation.History
                 }
                 // How the battle went is only known when it is over, but whoever fell in it was still there when it began.
                 bool fellInIt = e.Topic == "Battle" && c.DeathTick is long died && died <= e.Tick && e.Tick - died <= 3 * Day && _sim.FindCreature(c.KilledBy) is Creature killer && e.Involves(killer.Id);
-                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance) : Event(c, e.Tick, e.Date, text, e.Importance, isDead);
+                yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance) : Event(c, e.Tick, e.Date, text, e.Importance, isDead, IsTheirWish(e, c) ? e.Why : null);
                 isDead |= e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
             }
         }
+
+        /// <summary>The reasons for an ambition belong in the life of whoever has it, and not in the lives of the others it names.</summary>
+        private static bool IsTheirWish(ChronicleEntry e, Creature c) => e.Why != null && e.People.Count > 0 && e.People[0].Who == c.Id;
+
+        /// <summary>True if someone has ever lived in a village.</summary>
+        internal bool HasLivedIn(Creature c, int village) => _homes.TryGetValue(c.Id, out var stays) && stays.Any(s => s.Village == village);
 
         /// <summary>In their own story people go by their first name, except when it says who they are.</summary>
         private string Familiar(ChronicleEntry e, Creature c)

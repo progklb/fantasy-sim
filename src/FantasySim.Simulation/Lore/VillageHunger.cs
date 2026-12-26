@@ -152,14 +152,18 @@ namespace FantasySim.Simulation.Lore
                     VillageThinks(village, c, 10f);
                     poor.Relationships.Adjust(c.Id, 60f, Now);
                     Ends.Add(LooseEndKind.FedBy, poor, c, null, Now);
-                    Say("leader shares", c, $"There is hardly any food left in {village.Name}. {c.Label}, who leads the village, took half of their own and carried it to {poor.Label}, who had none", 3);
+                    Say("leader shares", c, Fresh("leader shares", $"There is hardly any food left in {village.Name}. {c.Label}, who leads the village, took half of their own and carried it to {poor.Label}, who had none",
+                    $"{village.Name} is running out of food. {c.Label}, who leads the village, went from house to house to see who had it worst. It was {poor.Label}, and {c.Name} gave them half of their own food",
+                    $"{c.Label}, who leads {village.Name}, could still have eaten well in this famine. They gave half of it to {poor.Label}, who had nothing"), 3);
                 });
                 else if (leads && p.Altruism < 0.45f && IsStarving(village)) m.Add("leader hoards", 6f, () =>
                 {
                     c.Renown = Math.Max(0f, c.Renown - 8f);
                     VillageThinks(village, c, -15f);
                     poor.Relationships.Adjust(c.Id, -50f, Now);
-                    Say("leader hoards", c, $"There is hardly any food left in {village.Name}. {poor.Label} found out that the larder of {c.Label}, who leads the village, is still full, and told everyone", 3);
+                    Say("leader hoards", c, Fresh("leader hoards", $"There is hardly any food left in {village.Name}. {poor.Label} found out that the larder of {c.Label}, who leads the village, is still full, and told everyone",
+                    $"{village.Name} is starving, but {c.Label}, who leads it, is not. {poor.Label} looked through the window, saw a full larder, and told everyone",
+                    $"{c.Label}, who leads {village.Name}, asked everyone to eat less, because the stores are nearly empty. {poor.Label} has seen what is in {c.Name}'s own larder, and the whole village knows it now"), 3);
                 });
                 else if (p.Altruism > 0.55f && Ends.Find(LooseEndKind.FedBy, poor, c) == null) m.Add("shared", 3f * p.Altruism, () =>
                 {
@@ -168,13 +172,23 @@ namespace FantasySim.Simulation.Lore
                     c.Relationships.Adjust(poor.Id, 15f, Now);
                     Ends.Add(LooseEndKind.FedBy, poor, c, null, Now);
                     Say("shared", c, Fresh("shared", $"{poor.Label} had nothing left to eat. {c.Label} gave them half of what was in their own larder", $"{c.Label} found out that {poor.Label} had not eaten properly for days, and brought them half of their own food",
-                        $"{poor.Label} had nothing left to eat, and told nobody. {c.Label} noticed, and left half of their own food at the door"));
+                        $"{poor.Label} had nothing left to eat, and told nobody. {c.Label} noticed, and left half of their own food at the door",
+                        $"{c.Label} saw {poor.Label} scrape out an empty barrel, went home, and came back with half of everything they had",
+                        $"{poor.Label} had nothing left to eat. {c.Label} asked them to supper, and sent them home with a full basket",
+                        $"{poor.Label} had been living on water and roots, because there was nothing else left. {c.Label} heard about it and carried a sack of food over",
+                        $"There was nothing left to eat in the house of {poor.Label}. {c.Label} said that they had cooked too much, which was not so, and brought them half of it"));
                 });
                 else if (p.Altruism < 0.35f && Ends.Find(LooseEndKind.TurnedAway, poor, c) == null) m.Add("turned away", 3f * (1f - p.Altruism), () =>
                 {
                     poor.Relationships.Adjust(c.Id, -55f, Now);
                     Ends.Add(LooseEndKind.TurnedAway, poor, c, null, Now);
-                    Say("turned away", poor, Fresh("turned away", $"{poor.Label} had nothing left to eat, and asked {c.Label} for food. {c.Name} has a full larder, and said no", $"{c.Label} told {poor.Label}, who had nothing left to eat, that there was no food in the house. {poor.Name} could see it from the door"));
+                    Say("turned away", poor, Fresh("turned away", $"{poor.Label} had nothing left to eat, and asked {c.Label} for food. {c.Name} has a full larder, and said no",
+                        $"{c.Label} told {poor.Label}, who had nothing left to eat, that there was no food in the house. {poor.Name} could see it from the door",
+                        $"{poor.Label}, who had nothing left to eat, knocked at the door of {c.Label}. {c.Name} looked out, saw who it was, and did not open",
+                        $"{poor.Label} was starving, and asked {c.Label} for a loaf of bread. {c.Name}, who has plenty, told them to try next door",
+                        $"{poor.Label} had nothing left to eat. {c.Label} said that they should have thought of that at harvest time, and gave them nothing",
+                        $"{poor.Label} offered to work for {c.Label} for a meal, because there was nothing left to eat at home. {c.Name} has a full larder, and sent them away",
+                        $"{c.Label} has food for a whole season. {poor.Label}, who had none at all, asked for some of it, and was told that it had been counted"));
                 });
             }
         }
@@ -188,7 +202,10 @@ namespace FantasySim.Simulation.Lore
                 Ends.Remove(fed);
                 Share(c, hungry);
                 foreach (var (x, y) in new[] { (c, hungry), (hungry, c) }) x.Relationships.Adjust(y.Id, 50f, Now);
-                Say("fed in turn", c, $"{c.Label} brought food to {hungry.Label}, who had none left, and who had fed {c.Name} {Span(Now - fed.Since)} ago");
+                string ago = Span(Now - fed.Since) + " ago";
+                Say("fed in turn", c, Fresh("fed in turn", $"{c.Label} brought food to {hungry.Label}, who had none left, and who had fed {c.Name} {ago}",
+                    $"{hungry.Label} had fed {c.Label} {ago}. Now {hungry.Name} had nothing, and {c.Name} came to the door with a full basket",
+                    $"{hungry.Label} had nothing left to eat. {c.Label} had not forgotten who had fed them {ago}, and gave {hungry.Name} half of their own food"));
             });
             var refused = Ends.Find(LooseEndKind.TurnedAway, c, hungry);
             if (refused == null) return;
@@ -198,13 +215,18 @@ namespace FantasySim.Simulation.Lore
                 Share(c, hungry);
                 Set(hungry, c, 50f);
                 Set(c, hungry, 15f);
-                Say("fed all the same", c, $"{hungry.Label} once turned {c.Label} away hungry. Now it was {hungry.Name} who had nothing left, and {c.Name} brought them half of their own food");
+                Say("fed all the same", c, Fresh("fed all the same", $"{hungry.Label} once turned {c.Label} away hungry. Now it was {hungry.Name} who had nothing left, and {c.Name} brought them half of their own food",
+                    $"{c.Label} was once sent away hungry by {hungry.Label}, who had nothing left to eat now. {c.Name} gave them half of their own food, and did not mention it",
+                    $"{hungry.Label} had nothing left to eat, but did not dare to ask {c.Label}, whom they had once turned away. {c.Name} came by with food all the same"));
             });
             else m.Add("turned away in turn", 10f, () =>
             {
                 Ends.Remove(refused);
                 hungry.Relationships.Adjust(c.Id, -40f, Now);
-                Say("turned away in turn", c, $"{hungry.Label} had nothing left to eat, and asked {c.Label} for food. {c.Name}, whom they had turned away {Span(Now - refused.Since)} ago, said no");
+                string ago = Span(Now - refused.Since) + " ago";
+                Say("turned away in turn", c, Fresh("turned away in turn", $"{hungry.Label} had nothing left to eat, and asked {c.Label} for food. {c.Name}, whom they had turned away {ago}, said no",
+                    $"{c.Label} was hungry {ago}, and {hungry.Label} sent them away. Now {hungry.Name} was the one who came to ask, and {c.Name} shut the door",
+                    $"{hungry.Label}, who had nothing left to eat, asked {c.Label} for help. {c.Name} reminded them of what they had said {ago}, when it was the other way round, and gave them nothing"));
             });
         }
     }

@@ -107,8 +107,9 @@ namespace FantasySim.Simulation.Ambitions
             public readonly float Weight;
             public readonly EntityId About, Prey;
             public readonly int Village, Artifact;
-            public Wish(Creature who, AmbitionKind kind, AmbitionCause cause, float weight, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0)
-            { Who = who; Kind = kind; Cause = cause; Weight = weight; About = about; Village = village; Prey = prey; Artifact = artifact; }
+            public readonly string? Matter;
+            public Wish(Creature who, AmbitionKind kind, AmbitionCause cause, float weight, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0, string? matter = null)
+            { Who = who; Kind = kind; Cause = cause; Weight = weight; About = about; Village = village; Prey = prey; Artifact = artifact; Matter = matter; }
         }
 
         internal override void DailyUpdate()
@@ -135,12 +136,12 @@ namespace FantasySim.Simulation.Ambitions
             => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.GangId == 0 && c.Pregnancy == null && c.Obsession < 1f && Of(c) == null
                && _all.Count(a => a.HolderId == c.Id) < MostInALife;
 
-        internal Ambition Adopt(Creature who, AmbitionKind kind, AmbitionCause cause, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0)
-            => Adopt(new Wish(who, kind, cause, 1f, about, village, prey, artifact));
+        internal Ambition Adopt(Creature who, AmbitionKind kind, AmbitionCause cause, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0, string? matter = null)
+            => Adopt(new Wish(who, kind, cause, 1f, about, village, prey, artifact, matter));
 
         private Ambition Adopt(Wish w)
         {
-            var a = new Ambition(w.Kind, w.Who.Id, Now, w.Cause, w.About) { VillageId = w.Village, PreyId = w.Prey, ArtifactId = w.Artifact };
+            var a = new Ambition(w.Kind, w.Who.Id, Now, w.Cause, w.About) { VillageId = w.Village, PreyId = w.Prey, ArtifactId = w.Artifact, Matter = w.Matter };
             _all.Add(a);
             _latest[w.Who.Id] = a;
             _sim.Events.Publish(new AmbitionFormedEvent(Now, w.Who, a));
@@ -195,25 +196,31 @@ namespace FantasySim.Simulation.Ambitions
             }
         }
 
-        /// <summary>What it takes to turn to the dead: magic, a cold heart, and somebody to blame.</summary>
+        /// <summary>What it takes to turn to the dead: magic, a cold heart, and a village to lead them against. Most have a reason to hate that village.</summary>
         private IEnumerable<Wish> DarkWishes(Creature c, Settlement s, Creature? leader, bool isMighty)
         {
             float cold = c.Calling == Calling.Necromancer ? 0.6f : 0.5f;
             if (!CallingInfo.IsCaster(c.Calling) || c.Personality.Altruism > cold || !_sim.Systems.Includes(WorldSystems.Spells)) yield break;
-            var killed = _sim.LostKin(c).Where(k => !k.KilledBy.IsNone && Now - k.DeathTick!.Value < 8 * Year).OrderByDescending(k => k.DeathTick).ThenBy(k => k.Id)
-                .Select(k => (Dead: k, Killer: _sim.Creatures.Get(k.KilledBy))).Where(k => k.Killer != null && k.Killer.IsAlive && k.Killer.Species.IsSapient && k.Killer.SettlementId != 0 && k.Killer.SettlementId != s.Id)
-                .FirstOrDefault(k => _sim.Settlements.Get(k.Killer!.SettlementId) is Settlement v && IsWithinReach(v.Center, s.Center, Reach));
-            if (killed.Dead != null) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.Bereaved, 2f, killed.Dead.Id, killed.Killer!.SettlementId);
-            else if (_all.Any(a => a.HolderId == c.Id && a.Kind == AmbitionKind.Lead && a.State == AmbitionState.GivenUp && a.VillageId == s.Id)) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.Rejected, 2f, s.LeaderId, s.Id);
-            else if (leader != null && c.Relationships.Opinion(leader.Id) < -40f) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.Dislike, 1.5f, leader.Id, s.Id);
-            else if (_sim.Settlements.All.Where(v => v != s && _sim.Diplomacy.Ledger.AtWar(v.Id, s.Id) && IsWithinReach(v.Center, s.Center, Reach)).OrderBy(v => v.Id).FirstOrDefault() is Settlement enemy)
-                yield return new Wish(c, AmbitionKind.ArmyOfTheDead, AmbitionCause.War, 1.5f, village: enemy.Id);
+            var grudges = GrudgesOf(c, s, leader);
+            if (grudges.Count > 0)
+            {
+                var worst = grudges[0];
+                yield return new Wish(c, AmbitionKind.ArmyOfTheDead, worst.Cause, worst.Weight, worst.About, worst.Village.Id, matter: worst.Matter);
+            }
             else if (isMighty || c.Calling == Calling.Necromancer)
             {
+                // They want the dead for their own sake, and any village will do.
                 var target = _sim.Settlements.All.Where(v => v != s && v.Population >= SmallestVillage && IsWithinReach(v.Center, s.Center, Reach))
                     .OrderBy(v => v.Center.StepsTo(s.Center)).ThenBy(v => v.Id).FirstOrDefault();
-                if (target != null) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, isMighty ? AmbitionCause.Power : AmbitionCause.Nature, 1.5f, village: target.Id);
+                if (target != null) yield return new Wish(c, AmbitionKind.ArmyOfTheDead, isMighty ? AmbitionCause.Power : AmbitionCause.Nature, 1.2f, village: target.Id);
             }
+        }
+
+        /// <summary>Makes someone turn to the dead today, for tests. Returns null if they are not the kind of person who would.</summary>
+        internal Ambition? TurnToTheDead(Creature c)
+        {
+            var wishes = _sim.Settlements.Get(c.SettlementId) is Settlement s ? DarkWishes(c, s, _sim.Creatures.Get(s.LeaderId), isMighty: false).ToList() : new List<Wish>();
+            return wishes.Count == 0 ? null : Adopt(wishes[0]);
         }
 
         /// <summary>True if it ever ended like this for them.</summary>
