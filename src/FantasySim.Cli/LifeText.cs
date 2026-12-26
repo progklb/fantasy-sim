@@ -25,10 +25,7 @@ namespace FantasySim.Cli
                     string when = When(e);
                     if (when != last) lines.Add("  " + when);
                     last = when;
-                    var text = Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    ").ToList();
-                    if (e.IsHighlight) text[0] = "  * " + text[0].Substring(4);
-                    lines.AddRange(text);
-                    if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, life.Id.Value), width, "      "));
+                    lines.AddRange(Moment(e, width, hasStar: true, life.Id.Value));
                 }
             }
             if (life.Now.Count > 0)
@@ -51,9 +48,17 @@ namespace FantasySim.Cli
                 string when = When(e);
                 if (when != last) lines.Add("  " + when);
                 last = when;
-                lines.AddRange(Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    "));
-                if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, life.Id.Value), width, "      "));
+                lines.AddRange(Moment(e, width, hasStar: false, life.Id.Value));
             }
+            return lines;
+        }
+
+        /// <summary>One moment, without its date. Highlights can have a star. The name of <paramref name="except"/>, whose story it is, gets no colour.</summary>
+        internal static List<string> Moment(LifeEvent e, int width, bool hasStar, int except = 0)
+        {
+            var lines = Wrap(NameColours.Mark(e.Text, e.Mentions, except), width, "    ").ToList();
+            if (hasStar && e.IsHighlight) lines[0] = "  * " + lines[0].Substring(4);
+            if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, except), width, "      "));
             return lines;
         }
 
@@ -82,7 +87,7 @@ namespace FantasySim.Cli
         }
 
         /// <summary>For example "Year 4, summer, aged 32". The day is left out, because nobody remembers it.</summary>
-        private static string When(LifeEvent e)
+        internal static string When(LifeEvent e)
         {
             var parts = e.Date.Split(' ');
             return $"Year {parts[0].Substring(1)}, {parts[1].ToLowerInvariant()}{(e.Age is int age ? age == 0 ? ", not yet one" : $", aged {age}" : "")}";

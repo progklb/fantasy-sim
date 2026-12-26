@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.0 (2026-12-26)
+
+Every artefact has a page of its own: what it is, who had it and for how long, what happened around it, and where it is today.
+
+- **In the live view,** `j` opens the artefact of whoever you follow, or else the most famous one, in short. Press it again for the whole story.
+  Left and right go to the next artefact, and `n` finds artefacts by name, just like people.
+- **On the command line,** `--artefact "Hollow Crown"` prints one story at the end, and `--artefact all` prints them all. Both work with `--load`.
+- **What a page says.** The powers it has, and whether anyone has noticed. Every owner with their years, and how they died if they still had it.
+  Every line of history with the artefact in it. Today: who has it or where it lies, who claims it back, and who is looking for it.
+- **In short,** the making, the end and the changes of hands count the most, together with what the artefact did to its owners.
+- **Fixed:** someone who had thrown an artefact into deep water, or had it buried, could set out to find it a season later. This is the only
+  change to what happens: most worlds are the same as in 0.24.0, word for word.
+- **Fixed:** an artefact carried off after a battle was said to have been taken from the body of its owner, even if they were alive and well.
+- **For developers:** `sim.Treasures.Find(name)` and `Of(id)` give an `ArtifactStory`. They only read. `ProvenanceEntry` now also
+  keeps who had the artefact after each change. In saves from before this version, the older changes give the names of the owners without the years.
+
 ## 0.24.0 (2026-12-26)
 
 Every life can be read in short: up to eight moments that tell it from its first turn to its end. A world can tell its best stories, too.

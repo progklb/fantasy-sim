@@ -13,11 +13,12 @@ dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --se
 dotnet run --project src/FantasySim.Cli -c Release -- --load old-world
 dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --life Merac
 dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --highlights 5
+dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --artefact "Hollow Crown"
 dotnet test
 ```
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
-`n` find someone by name, `h` read the life of whoever you follow in short, and `h` again for the whole of it, `k` the best stories of this world so far, `i` see who leads their village and who resents whom, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
+`n` find someone by name, `h` read the life of whoever you follow in short, and `h` again for the whole of it, `k` the best stories of this world so far, `j` the story of an artefact in short, and `j` again for the whole of it (left and right for the next one, and `n` finds them by name too), `i` see who leads their village and who resents whom, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
 loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
 `v` save, `z` go back to the last save, `?` help, `q` quit.
@@ -132,6 +133,8 @@ the gate, and what became of all that years later.
 
 **Legends and artifacts.** A weapon that does a great deed is given a name, and master smiths make things worth naming.
 Each one remembers every hand it passed through. Artifacts are inherited, looted from the dead, stolen, buried and lost.
+`sim.Treasures.Find("Hollow Crown")` and `Of(id)` tell the whole story of one (`ArtifactStory`): what it is, everyone who had it and from when to when,
+what happened around it with the highlights marked, and where it is today.
 Bold people set out to find them, thieves plot to take them, and a village never forgets what was taken from it, so a lost
 sword can start a war. Some are magical: they lend years, love or fame that must be paid back when they are lost, change their
 shape, or drive their bearer mad. The `EnchantmentSystem` holds all of that, and `EnchantmentMoments.cs` the moments when it changes

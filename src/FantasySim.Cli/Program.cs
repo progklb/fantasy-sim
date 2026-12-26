@@ -74,6 +74,16 @@ try
             foreach (var line in VillageText.Wrapped(sim.Grudges.Of(s.Id)!, sim.Names, 100)) NameColours.Write(line);
         }
     }
+    if (options.ArtefactPage != null)
+    {
+        var found = options.ArtefactPage == "all" ? sim.Artifacts.Registry.All : sim.Treasures.Find(options.ArtefactPage).Take(1);
+        if (!found.Any()) Console.WriteLine($"\nThere is no treasure called {options.ArtefactPage}.");
+        foreach (var a in found)
+        {
+            Console.WriteLine();
+            foreach (var line in ArtifactText.Wrapped(sim.Treasures.Of(a.Id)!, sim.Names, 100, inShort: false)) NameColours.Write(line);
+        }
+    }
     return 0;
 }
 catch (SaveException e) { Console.Error.WriteLine(e.Message); return 1; }

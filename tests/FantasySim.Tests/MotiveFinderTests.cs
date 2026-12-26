@@ -86,6 +86,17 @@ public class MotiveFinderTests
     }
 
     [Fact]
+    public void WhatWasCarriedOffAfterABattle_WasNotTakenFromABody_IfItsOwnerLives()
+    {
+        var (owner, captain) = (Adults(_a)[0], Adults(_b)[0]);
+        var ring = _sim.Artifacts.Registry.All.First();
+        _sim.Artifacts.Give(ring, owner, ArtifactChange.Given, "given for a test");
+        _sim.Artifacts.Give(ring, captain, ArtifactChange.Looted, "plundered for a test");
+        _sim.Events.Publish(new HeistPlannedEvent(_sim.Clock.Tick, owner, ring, _b, reclaiming: true));
+        Assert.EndsWith($"which {captain.Label} had carried off after a battle a few days before.", Last);
+    }
+
+    [Fact]
     public void ACalling_ComesFromAParent_OrFromATalent()
     {
         var youth = _sim.Creatures.All.First(c => c.Species.IsSapient && !c.MotherId.IsNone && _sim.Creatures.Get(c.MotherId) != null);

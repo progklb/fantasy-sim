@@ -188,7 +188,7 @@ namespace FantasySim.Simulation.Ambitions
                 float drive = p.Curiosity * 0.8f + p.Bravery * 0.6f;
                 foreach (var t in _sim.Artifacts.Registry.All)
                 {
-                    if (t.State != ArtifactState.Lost && t.State != ArtifactState.Buried || t.LiesInGrave && p.Altruism > 0.4f || !IsWithinReach(t.RestingPlace, s.Center, Reach + 20)) continue;
+                    if (t.State != ArtifactState.Lost && t.State != ArtifactState.Buried || t.LiesInGrave && p.Altruism > 0.4f || _sim.Artifacts.HasHidden(c, t) || !IsWithinReach(t.RestingPlace, s.Center, Reach + 20)) continue;
                     var kin = t.BearerIds.Where(id => id != c.Id).Select(id => _sim.FindCreature(id)).OfType<Creature>().FirstOrDefault(b => Disposition.IsKin(b, c));
                     if (kin != null) yield return new Wish(c, AmbitionKind.FindTreasure, AmbitionCause.Inheritance, drive * 1.3f, kin.Id, artifact: t.Id);
                     else if (drive > 0.85f) yield return new Wish(c, AmbitionKind.FindTreasure, Has(c, AmbitionKind.FindTreasure, AmbitionState.Achieved) ? AmbitionCause.Calling : AmbitionCause.Nature, drive * 0.6f, artifact: t.Id);

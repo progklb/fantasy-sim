@@ -120,7 +120,7 @@ namespace FantasySim.Simulation.Lore
             if (pastTheirTime && graves >= 2 && borrowed > 1f) m.Add("tired", 1f, () =>
             {
                 Discover(a);
-                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} had buried {NumberWords.Of(graves)} of their family. They dug one more hole, laid {a.Name} in it, and said that they were tired");
+                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} had buried {NumberWords.Of(graves)} of their family. They dug one more hole, laid {a.Name} in it, and said that they were tired", c);
             });
         }
 
@@ -400,7 +400,7 @@ namespace FantasySim.Simulation.Lore
             if (a.Toll >= 5 && c.Personality.Altruism > 0.5f) m.Add("washed", 2f, () =>
             {
                 Discover(a);
-                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} washed {a.Name} every night for a season, and every night said that it was not clean. In the end they buried it");
+                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} washed {a.Name} every night for a season, and every night said that it was not clean. In the end they buried it", c);
             });
 
             var band = village == null ? null : MarchingOn(village);
@@ -518,7 +518,7 @@ namespace FantasySim.Simulation.Lore
             if (a.IsMagicKnown && c.Personality.Altruism > 0.5f && FarFrom(village) is GridPoint far) m.Add("carried away", 3f, () =>
             {
                 c.Renown += 4f;
-                _sim.Artifacts.Leave(a, far, true, $"{c.Label} walked out of {village.Name} at dawn with {a.Name} wrapped in a blanket, and came home at dusk without the blanket");
+                _sim.Artifacts.Leave(a, far, true, $"{c.Label} walked out of {village.Name} at dawn with {a.Name} wrapped in a blanket, and came home at dusk without the blanket", c);
             });
         }
 
@@ -640,7 +640,7 @@ namespace FantasySim.Simulation.Lore
         private void Discard(Artifact a, Creature by, string how)
         {
             var water = _sim.World.Map.FindNearest(by.Position, 12, t => t.IsWater);
-            _sim.Artifacts.Leave(a, water?.Position ?? by.Position, true, how + (water == null ? " buried it under the roots of a tree" : " threw it into the deepest water they could find"));
+            _sim.Artifacts.Leave(a, water?.Position ?? by.Position, true, how + (water == null ? " buried it under the roots of a tree" : " threw it into the deepest water they could find"), by);
         }
 
         // ---------------- What it has seen ----------------

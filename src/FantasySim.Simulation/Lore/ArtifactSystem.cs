@@ -98,8 +98,14 @@ namespace FantasySim.Simulation.Lore
             CheckReturned(a, village.Id, null);
         }
 
-        internal void Leave(Artifact a, GridPoint at, bool buried, string story)
+        private static string HiddenBy(Creature c) => "hidden by " + c.Id.Value;
+
+        /// <summary>True if they once got rid of it on purpose, and so have no wish to go looking for it.</summary>
+        internal bool HasHidden(Creature c, Artifact a) => a.HasHappened(HiddenBy(c));
+
+        internal void Leave(Artifact a, GridPoint at, bool buried, string story, Creature? hiddenBy = null)
         {
+            if (hiddenBy != null) a.Happened(HiddenBy(hiddenBy));
             var former = Release(a);
             a.LeaveAt(at, buried, _sim.Clock.Tick, story);
             Announce(a, buried ? ArtifactChange.Buried : ArtifactChange.Lost, null, story, at);

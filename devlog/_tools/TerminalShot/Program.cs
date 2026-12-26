@@ -6,8 +6,8 @@ using FantasySim.Simulation;
 
 // Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
-//   page    none, lore, trade, kinds, life, short, best or village: the side page to open
-//   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines
+//   page    none, lore, trade, kinds, life, short, best, village, treasure or treasure-short: the side page to open
+//   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines. For the treasure pages, the name of the treasure
 // To play the world with other settings, put --settings FILE first. For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var runnerType = Assembly.Load("fantasysim").GetType("FantasySim.Cli.LiveRunner")!;
@@ -26,7 +26,7 @@ var runner = constructor.Invoke(constructor.GetParameters().Select((_, k) => k =
 sim.Run(11 * 672 + 7 * 24 + 3 * 24 + 6);
 
 void Set(string field, object value) => runnerType.GetField(field, Hidden)!.SetValue(runner, value);
-var pages = new[] { "_lore", "_trade", "_kinds", "_life", "_village" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
+var pages = new[] { "_lore", "_trade", "_kinds", "_life", "_village", "_treasure" }.Where(p => runnerType.GetField(p, Hidden) != null).ToList();
 
 for (int i = 0; i < args.Length; i += 3)
 {
@@ -34,8 +34,14 @@ for (int i = 0; i < args.Length; i += 3)
     int colon = person.IndexOf(':');
     Set("_scroll", colon < 0 ? 0 : int.Parse(person[(colon + 1)..]));
     if (colon >= 0) person = person[..colon];
-    foreach (var p in pages) Set(p, p == "_" + (page == "short" ? "life" : page));
-    Set("_inShort", page == "short");
+    foreach (var p in pages) Set(p, p == "_" + (page == "short" ? "life" : page.Split('-')[0]));
+    Set("_inShort", page.EndsWith("short"));
+    if (page.StartsWith("treasure"))
+    {
+        var treasure = sim.Treasures.Find(person).First();
+        Set("_treasureId", treasure.Id);
+        person = treasure.HolderId.IsNone ? "" : sim.FindCreature(treasure.HolderId)?.FullName ?? "";
+    }
     runnerType.GetField("_best", Hidden)!.SetValue(runner, page == "best" ? sim.Lives.Best(8).ToList() : null);
     var followed = person == "" ? null : sim.Lives.Find(person).FirstOrDefault();
     if (person != "" && followed == null) Console.Error.WriteLine($"{person} never lived in this world");

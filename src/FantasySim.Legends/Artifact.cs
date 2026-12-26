@@ -27,7 +27,14 @@ namespace FantasySim.Legends
     {
         public long Tick { get; }
         public string Text { get; }
-        public ProvenanceEntry(long tick, string text) { Tick = tick; Text = text; }
+        /// <summary>What became of it, if this moved it: in whose hands or keeping it was from then on. Null if it stayed where it was, or if the world was saved before this was written down.</summary>
+        public ArtifactState? Became { get; }
+        /// <summary>Whoever carried it from then on, if anyone did.</summary>
+        public EntityId HolderId { get; }
+        /// <summary>The community that kept it from then on, or 0.</summary>
+        public int KeeperId { get; }
+        public ProvenanceEntry(long tick, string text, ArtifactState? became = null, EntityId holder = default, int keeper = 0)
+        { Tick = tick; Text = text; Became = became; HolderId = holder; KeeperId = keeper; }
     }
 
     /// <summary>
@@ -120,27 +127,30 @@ namespace FantasySim.Legends
         /// <summary>Adds a line to its story without moving it.</summary>
         public void Record(long tick, string text) => _history.Add(new ProvenanceEntry(tick, text));
 
+        /// <summary>The same for a line about where it went.</summary>
+        private void RecordMove(long tick, string text) => _history.Add(new ProvenanceEntry(tick, text, State, HolderId, KeeperId));
+
         public void GiveTo(EntityId holder, long tick, string how)
         {
             Clear(ArtifactState.Held);
             HolderId = holder;
             Bearers++;
             _bearerIds.Add(holder);
-            Record(tick, how);
+            RecordMove(tick, how);
         }
 
         public void Enshrine(int community, long tick, string how)
         {
             Clear(ArtifactState.Enshrined);
             KeeperId = community;
-            Record(tick, how);
+            RecordMove(tick, how);
         }
 
         public void LeaveAt(GridPoint place, bool buried, long tick, string how)
         {
             Clear(buried ? ArtifactState.Buried : ArtifactState.Lost);
             RestingPlace = place;
-            Record(tick, how);
+            RecordMove(tick, how);
         }
 
         public void Break(GridPoint place, long tick, string how)
@@ -148,7 +158,7 @@ namespace FantasySim.Legends
             Clear(ArtifactState.Broken);
             RestingPlace = place;
             ClaimantId = 0;
-            Record(tick, how);
+            RecordMove(tick, how);
         }
 
         /// <summary>It is something else from now on, though it is still the same thing.</summary>

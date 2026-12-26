@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using FantasySim.Beliefs;
 using FantasySim.Core;
+using FantasySim.Legends;
 using FantasySim.Simulation.Api;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.History;
@@ -33,7 +34,8 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help, _lore, _trade, _kinds, _life, _village, _inShort;
+        private bool _help, _lore, _trade, _kinds, _life, _village, _treasure, _inShort;
+        private int _treasureId;
         /// <summary>The best stories of this world so far, or null while nobody reads them.</summary>
         private List<LifeStory>? _best;
         /// <summary>The village whose page is open.</summary>
@@ -116,7 +118,8 @@ namespace FantasySim.Cli
                 var key = Console.ReadKey(true);
                 if (_search != null) { Type(key); continue; }
                 if (_village && NextVillage(key.Key)) continue;
-                if ((_life || _village || _best != null) && Scroll(key.Key)) continue;
+                if (_treasure && NextTreasure(key.Key)) continue;
+                if ((_life || _village || _treasure || _best != null) && Scroll(key.Key)) continue;
                 var divine = _sim.Divine;
                 var target = _sim.FindCreature(new EntityId(_followed));
                 switch (char.ToLowerInvariant(key.KeyChar))
@@ -125,27 +128,32 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; _lore = _trade = _kinds = _life = _village = false; _best = null; break;
-                    case 'l': _lore = !_lore; _help = _trade = _kinds = _life = _village = false; _best = null; break;
-                    case 't': _trade = !_trade; _help = _lore = _kinds = _life = _village = false; _best = null; break;
-                    case 'e': _kinds = !_kinds; _help = _lore = _trade = _life = _village = false; _best = null; break;
+                    case '?': _help = !_help; _lore = _trade = _kinds = _life = _village = _treasure = false; _best = null; break;
+                    case 'l': _lore = !_lore; _help = _trade = _kinds = _life = _village = _treasure = false; _best = null; break;
+                    case 't': _trade = !_trade; _help = _lore = _kinds = _life = _village = _treasure = false; _best = null; break;
+                    case 'e': _kinds = !_kinds; _help = _lore = _trade = _life = _village = _treasure = false; _best = null; break;
                     case 'h':
                         if (_life && _inShort) _inShort = false;
                         else _life = _inShort = !_life && HasLife();
-                        _help = _lore = _trade = _kinds = _village = false;
+                        _help = _lore = _trade = _kinds = _village = _treasure = false;
                         _best = null;
                         _scroll = 0;
                         break;
                     case 'k':
                         _best = _best == null ? _sim.Lives.Best(8).ToList() : null;
-                        _help = _lore = _trade = _kinds = _life = _village = false;
+                        _help = _lore = _trade = _kinds = _life = _village = _treasure = false;
                         _scroll = 0;
                         break;
                     case 'i':
                         _village = !_village && HasVillage();
-                        _help = _lore = _trade = _kinds = _life = false;
+                        _help = _lore = _trade = _kinds = _life = _treasure = false;
                         _best = null;
                         _scroll = 0;
+                        break;
+                    case 'j':
+                        if (_treasure && _inShort) { _inShort = false; _scroll = 0; }
+                        else if (_treasure) _treasure = false;
+                        else OpenTreasure(_sim.FindCreature(new EntityId(_followed))?.Treasure ?? Treasures().FirstOrDefault());
                         break;
                     case 'n': _search = ""; break;
                     case 'v': Save(); break;
@@ -215,6 +223,29 @@ namespace FantasySim.Cli
             return true;
         }
 
+        /// <summary>The most famous first, as on the lore page.</summary>
+        private IEnumerable<Artifact> Treasures() => _sim.Artifacts.Registry.All.OrderByDescending(a => a.Fame);
+
+        private void OpenTreasure(Artifact? a)
+        {
+            _help = _lore = _trade = _kinds = _life = _village = false;
+            _best = null;
+            _treasure = _inShort = a != null;
+            _treasureId = a?.Id ?? 0;
+            _scroll = 0;
+            if (a == null) _status = "There are no treasures yet.";
+        }
+
+        private bool NextTreasure(ConsoleKey key)
+        {
+            int by = key switch { ConsoleKey.LeftArrow => -1, ConsoleKey.RightArrow => 1, _ => 0 };
+            var all = Treasures().ToList();
+            if (by == 0 || all.Count == 0) return false;
+            _treasureId = all[(all.FindIndex(a => a.Id == _treasureId) + by + all.Count) % all.Count].Id;
+            _scroll = 0;
+            return true;
+        }
+
         /// <summary>Takes a key while a name is being typed. The world waits.</summary>
         private void Type(ConsoleKeyInfo key)
         {
@@ -223,7 +254,9 @@ namespace FantasySim.Cli
             else if (key.Key == ConsoleKey.Enter)
             {
                 var found = _sim.Lives.Find(_search!).FirstOrDefault();
-                if (found != null) Follow(found); else _status = "Nobody by that name.";
+                if (found != null) Follow(found);
+                else if (_sim.Treasures.Find(_search!).FirstOrDefault() is Artifact a) OpenTreasure(a);
+                else _status = "Nobody and nothing by that name.";
                 _search = null;
             }
             else if (!char.IsControl(key.KeyChar)) _search += key.KeyChar;
@@ -253,7 +286,7 @@ namespace FantasySim.Cli
             var map = _renderer.Render(snap, _followed);
             int panelWidth = Math.Max(20, Console.WindowWidth - snap.Width - 2);
             int rows = Math.Min(Console.WindowHeight - 1, Math.Max(snap.Height, 1) + 8);
-            var panel = _search != null ? SearchPanel() : _life ? LifePanel(panelWidth, rows) : _village ? VillagePanel(panelWidth, rows) : _best != null ? BestPanel(_best, panelWidth, rows) : BuildPanel(snap);
+            var panel = _search != null ? SearchPanel() : _life ? LifePanel(panelWidth, rows) : _village ? VillagePanel(panelWidth, rows) : _treasure ? TreasurePanel(panelWidth, rows) : _best != null ? BestPanel(_best, panelWidth, rows) : BuildPanel(snap);
 
             var sb = new StringBuilder();
             sb.Append("\u001b[H");
@@ -274,7 +307,9 @@ namespace FantasySim.Cli
             var found = _sim.Lives.Find(_search!);
             p.AddRange(found.Take(20).Select(c => $"  {c.FullName}{(c.IsAlive ? $", {(int)c.AgeYears(_sim.Clock)}" : ", dead")}"));
             if (found.Count > 20) p.Add($"  and {found.Count - 20} more");
-            p.Add(_search == "" ? "Type a part of a name. The dead can be found, too." : found.Count == 0 ? "Nobody by that name." : "Enter picks the first one. Esc goes back.");
+            var treasures = _sim.Treasures.Find(_search!);
+            p.AddRange(treasures.Take(10).Select(a => $"  {a.Name}, {(a.State == ArtifactState.Broken ? "a broken " : "a treasure: ")}{a.Kind.ToString().ToLowerInvariant()}"));
+            p.Add(_search == "" ? "Type a part of a name. The dead can be found, and treasures, too." : found.Count + treasures.Count == 0 ? "Nobody and nothing by that name." : "Enter picks the first one. Esc goes back.");
             return p;
         }
 
@@ -284,6 +319,13 @@ namespace FantasySim.Cli
             var life = _sim.Lives.Of(new EntityId(_followed));
             if (life == null) { _life = false; return new List<string>(); }
             return _inShort ? Page(LifeText.InShort(life, _sim.Names, width), rows, "h: the whole life.") : Page(LifeText.Wrapped(life, _sim.Names, width), rows, "h closes the book.");
+        }
+
+        private List<string> TreasurePanel(int width, int rows)
+        {
+            var story = _sim.Treasures.Of(_treasureId);
+            if (story == null) { _treasure = false; return new List<string>(); }
+            return Page(ArtifactText.Wrapped(story, _sim.Names, width, _inShort), rows, "Left, right: next treasure. " + (_inShort ? "j: all of it." : "j: close."));
         }
 
         private List<string> BestPanel(List<LifeStory> best, int width, int rows)
@@ -422,6 +464,7 @@ namespace FantasySim.Cli
                 p.Add($"  {a.Name}: {where}{(claimant == null || a.ClaimantId == a.SettlementId ? "" : $", claimed by {claimant}")}{(a.IsMagicKnown ? " *" : "")}");
             }
             if (snap.Artifacts.Take(8).Any(a => a.IsMagicKnown)) p.Add("  (* known to be magical)");
+            if (snap.Artifacts.Count > 0) p.Add("  (j tells the story of each)");
             p.Add("Tales:");
             foreach (var t in snap.Tales.Take(6)) p.Add($"  {t.Told}{(t.Told == t.Truth ? "" : " (not quite true)")}");
         }

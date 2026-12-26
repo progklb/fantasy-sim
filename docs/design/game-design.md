@@ -2,7 +2,7 @@
 
 What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.24.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.25.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -108,6 +108,8 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 - **Proposed:** three zoom levels (world, village, person), map overlays for faith, food, peoples and diplomacy, and the chronicle as a book that you can open at any time.
 - The names of people, villages and artefacts stand out in every line, each kind in its own way. The terminal version does this with colours since 0.23.0. In Godot, players can hover over a name to see who or what it is, and over an unusual word to see what it means.
 - Every life can be read in short: at most eight moments, from what they wanted to what became of it. The game marks these moments by itself, and picks the best stories of a whole world in the same way. Since 0.24.0.
+- Every artefact has a page too: what it can do, who had it and for how long, what happened around it, and where it is now. Since 0.25.0.
+- **Decided:** everything the terminal version lets you look into, the full game has to let you look into as well.
 
 ## What to build next
 

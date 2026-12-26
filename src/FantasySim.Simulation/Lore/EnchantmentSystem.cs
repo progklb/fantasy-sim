@@ -237,7 +237,7 @@ namespace FantasySim.Simulation.Lore
             if (victim != null && victim.IsAlive && victim.Treasure == null && leader.Personality.Altruism < 0.5f)
                 _sim.Artifacts.Give(a, victim, ArtifactChange.Given, $"{leader.Label} of {village.Name} sent {a.Name} to {victim.Label} of {enemy!.Name} as a gift, and did not say what it did");
             else if (_rng.Chance(0.5f)) _sim.Artifacts.Break(a, at, $"{leader.Label} had {a.Name} thrown into the fire before all of {village.Name}, {harm}");
-            else _sim.Artifacts.Leave(a, at, true, $"{leader.Label} had {a.Name} buried where nobody would look, {harm}");
+            else _sim.Artifacts.Leave(a, at, true, $"{leader.Label} had {a.Name} buried where nobody would look, {harm}", leader);
             if (leader != c && c.Obsession > Uneasy) c.Relationships.Adjust(leader.Id, -100f, Now);
         }
 

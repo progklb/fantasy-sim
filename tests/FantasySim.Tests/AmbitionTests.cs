@@ -198,6 +198,19 @@ public class AmbitionTests
         Assert.Contains(_steps, s => s.Step.Kind == PlanStepKind.AskAround && s.Step.State == PlanStepState.Done);
     }
 
+    [Fact]
+    public void WhoeverHidATreasure_IsRememberedForIt_EvenAfterItIsFound()
+    {
+        var treasure = _sim.Artifacts.Registry.All.First();
+        var (hider, finder) = (Adults(_village).First(), Adults(_village).Last());
+        _sim.Artifacts.Give(treasure, finder, ArtifactChange.Found, "found for a test");
+        _sim.Artifacts.Leave(treasure, hider.Position, true, "hidden for a test", hider);
+        Assert.True(_sim.Artifacts.HasHidden(hider, treasure));
+        Assert.False(_sim.Artifacts.HasHidden(finder, treasure));
+        _sim.Artifacts.Give(treasure, finder, ArtifactChange.Found, "found for a test");
+        Assert.True(_sim.Artifacts.HasHidden(hider, treasure));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(5)]
@@ -212,6 +225,7 @@ public class AmbitionTests
         sim.Events.Subscribe<AmbitionFormedEvent>(e =>
         {
             Assert.True(e.Person.IsAdult(sim.Clock) && e.Person.Species.IsSapient);
+            if (sim.Artifacts.Registry.Get(e.Ambition.ArtifactId) is Artifact wanted) Assert.False(sim.Artifacts.HasHidden(e.Person, wanted));
             var about = sim.FindCreature(e.Ambition.AboutId);
             switch (e.Ambition.Cause)
             {

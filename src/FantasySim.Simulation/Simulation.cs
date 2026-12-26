@@ -87,6 +87,8 @@ namespace FantasySim.Simulation
         public NameFinder Names { get; }
         /// <summary>Knows who resents whom, and why.</summary>
         public GrudgeReader Grudges { get; }
+        /// <summary>The story of every treasure: who had it, what it did, and where it is.</summary>
+        public Antiquary Treasures { get; }
         /// <summary>The stories people tell.</summary>
         public TaleSystem Tales { get; }
         /// <summary>The history of the world, told in ages.</summary>
@@ -155,6 +157,7 @@ namespace FantasySim.Simulation
             Divine = new DivineInterventions(this);
             Lives = new Biographer(this);
             Grudges = new GrudgeReader(this);
+            Treasures = new Antiquary(this);
             _systems = new WorldSystem[]
             {
                 Settlements, Culture, Religion, Land, Trade, Diplomacy, War, Caravans, Bandits, Artifacts, Enchantments, Ambitions,

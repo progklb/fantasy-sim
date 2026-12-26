@@ -16,6 +16,8 @@ namespace FantasySim.Cli
         /// <summary>Whose life to tell at the end.</summary>
         public string? LifeOf { get; private set; }
         public string? VillagePage { get; private set; }
+        /// <summary>Which treasure to tell about at the end.</summary>
+        public string? ArtefactPage { get; private set; }
         public string? LivesFile { get; private set; }
         /// <summary>How many of the best stories to tell in short at the end.</summary>
         public int Highlights { get; private set; }
@@ -46,6 +48,7 @@ namespace FantasySim.Cli
                     case "--chronicle": o.ChronicleFile = Next(); break;
                     case "--life": o.LifeOf = Next(); break;
                     case "--village": o.VillagePage = Next(); break;
+                    case "--artefact": case "--artifact": o.ArtefactPage = Next(); break;
                     case "--lives": o.LivesFile = Next(); break;
                     case "--highlights": o.Highlights = int.Parse(Next()); break;
                     case "--without": o.Without |= ParseSystems(Next()); break;
@@ -78,6 +81,7 @@ Usage: fantasysim [options]
   --lives FILE     Write the lives of everyone with a story to FILE at the end, the most eventful first
   --highlights N   Tell the N best stories of this world in short at the end
   --village NAME   Tell who resents whom in one village at the end, and why; a part of the name will do, or all
+  --artefact NAME  Tell the story of one treasure at the end: who had it, what it did and where it is; a part of the name will do, or all
   --without LIST   Leave systems out of a new world (with commas between them): culture, religion, diplomacy, war, trade, bandits,
                    artifacts, enchantments, spells, tales, evolution, plagues, migration, ambitions, familystories, warstories,
                    villagestories, stories for the last three, or all
@@ -98,7 +102,8 @@ Live mode keys:
   a answer the loudest prayer l lore: ages, treasures and tales
   h history: the life of the one you follow in short, and h again for the whole of it (arrow keys scroll)
   k the best stories of this world so far (arrow keys scroll)
-  n find someone by name, alive or dead
+  n find someone by name, alive or dead, or a treasure
+  j the story of a treasure in short, and j again for the whole of it (arrow keys scroll, left and right for the next one)
   i inside a village: who leads it, and who resents whom (arrow keys scroll, left and right for the next village)
   v save the world            z go back to the last save
   t trade: prices, caravans, roads and robbers

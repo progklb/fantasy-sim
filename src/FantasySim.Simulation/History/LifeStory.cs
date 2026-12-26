@@ -36,18 +36,18 @@ namespace FantasySim.Simulation.History
         internal LifeChapter(string title, IReadOnlyList<LifeEvent> events) { Title = title; Events = events; }
     }
 
-    /// <summary>One thing that happened to someone.</summary>
+    /// <summary>One thing that happened to someone, or to a treasure.</summary>
     public sealed class LifeEvent
     {
         public long Tick { get; }
         /// <summary>For example "Y4 Summer 1".</summary>
         public string Date { get; }
-        /// <summary>How old they were, or null if they were dead by then.</summary>
+        /// <summary>How old they were, or null if they were dead by then, or if this is the story of a treasure.</summary>
         public int? Age { get; }
         public string Text { get; }
         /// <summary>1 = minor, 2 = notable, 3 = legendary.</summary>
         public int Importance { get; }
-        /// <summary>True for the few moments that tell this life in short. The same line can be a highlight in one life and not in another.</summary>
+        /// <summary>True for the few moments that tell this story in short. The same line can be a highlight in one life and not in another.</summary>
         public bool IsHighlight { get; internal set; }
         /// <summary>What led to it, in a few sentences, if this was the moment when they found out what they want from life. Null for everything else.</summary>
         public string? Why { get; }

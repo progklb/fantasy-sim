@@ -208,6 +208,7 @@ namespace FantasySim.Simulation.History
             if (e.IsReclaiming)
             {
                 if (!_losses.TryGetValue(e.Artifact.Id, out var loss) || !(_sim.FindCreature(loss.Taker) is Creature taker) || !(_sim.FindCreature(loss.Former) is Creature former) || former.SettlementId != e.Thief.SettlementId) return "";
+                if (loss.ByForce && (former.IsAlive || former.DeathTick > loss.Tick)) return $", which {taker.Label} had carried off after a battle{Ago(loss.Tick)}";
                 return loss.ByForce ? $", which {taker.Label} had taken from the body of {former.Label}{Ago(loss.Tick)}" : $", which {taker.Label} had stolen from {(former == e.Thief ? "them" : former.Label)}{Ago(loss.Tick)}";
             }
             if (holder != null && e.Thief.Relationships.Opinion(holder.Id) <= Dislike) return $" from {holder.Label}, whom {e.Thief.Name} could not stand";
