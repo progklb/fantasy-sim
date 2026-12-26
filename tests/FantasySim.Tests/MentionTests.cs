@@ -112,4 +112,15 @@ public class MentionTests
         Assert.Equal(_sim.Chronicle.Entries.SkipLast(1).SelectMany(e => e.Mentions).Select(m => m.ToString()).Append($"Person {c.Id.Value} at 0"),
             loaded.Chronicle.Entries.SelectMany(e => e.Mentions).Select(m => m.ToString()));
     }
+
+    [Fact]
+    public void ABeastWithTheSameFirstName_IsNotTakenForThePerson()
+    {
+        var person = Adults()[0];
+        var beast = _sim.Factory.CreateFounder(_sim.Species["troll"], person.Position, 1f);
+        Call(beast, person.Name, "");
+        _sim.Spawn(beast);
+        Assert.Equal(new[] { person.Id.Value }, Ids($"{person.Name} went home.", person));
+        Assert.Equal(new[] { beast.Id.Value }, Ids($"{person.Name} the troll went home.", person));
+    }
 }

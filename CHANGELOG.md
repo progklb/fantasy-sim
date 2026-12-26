@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.24.0 (2026-12-26)
+
+Every life can be read in short: up to eight moments that tell it from its first turn to its end. A world can tell its best stories, too.
+
+- **Highlights.** The moments that matter most in a life are marked. A moment counts for more if it is rare in this world, if it turns a
+  life around, if it was theirs and not a neighbour's, and if it shares an enemy, a partner or a treasure with the other highlights.
+- **The best stories of a world.** `--highlights 5` tells the five best at the end, and `k` shows them in the live view. Two lives that would tell
+  the same story do not both get in.
+- **In the live view,** `h` now shows a life in short first, and the whole of it when pressed again. The highlights have a star there, and in
+  the files that `--lives` writes.
+- **Fixed:** someone who had slain the dead that a wizard raised was treated as dead from then on, so the rest of their life stood under
+  "Afterwards" and without their age.
+- **Fixed:** someone who had killed their own partner could send themselves home from the day of the dead, or be told at their next wedding that
+  they had killed that partner. This is the only change to what happens: most worlds are the same as in 0.23.0, word for word.
+- **Fixed:** in a person's life their first name could be taken for that of a beast called the same, and get its colour.
+- **For developers:** `LifeEvent.IsHighlight`, `LifeStory.Highlights` and `Greatness`, and `sim.Lives.Best(count)`. They only read.
+
 ## 0.23.0 (2026-12-26)
 
 Every line of history says exactly whom and what its names mean, so that a front end can highlight them and show a popup. The same seeds

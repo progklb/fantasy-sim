@@ -50,6 +50,12 @@ try
         System.IO.File.WriteAllLines(options.LivesFile, new[] { $"# The lives of seed {sim.Config.Seed}, until year {sim.Clock.Year}", "" }.Concat(lives.SelectMany(LifeText.Markdown)));
         Console.WriteLine($"{lives.Count} lives written to {options.LivesFile}");
     }
+    if (options.Highlights > 0)
+        foreach (var life in sim.Lives.Best(options.Highlights))
+        {
+            Console.WriteLine();
+            foreach (var line in LifeText.InShort(life, sim.Names, 100)) NameColours.Write(line);
+        }
     if (options.LifeOf != null)
     {
         var found = sim.Lives.Find(options.LifeOf);

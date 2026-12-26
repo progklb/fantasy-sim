@@ -62,6 +62,7 @@ namespace FantasySim.Simulation.History
             foreach (var c in _sim.Religion.CultHistory) Add(c.Name, new Bearer(MentionKind.Cult, c.Id));
             foreach (var c in known.Concat(_sim.Everyone))
                 if (c.IsNamed && c.RaisedFrom.IsNone && c.BirthTick <= when && text.IndexOf(c.Name, StringComparison.Ordinal) >= 0) Add(NameOf(c), Of(c));
+            foreach (var c in known) if (c.Species.IsSapient && names.ContainsKey(c.Name)) Add(c.Name, Of(c)); // some beasts have the first name of a person
             Look();
 
             // Then those who are only called by their first name: whoever the text is about, their families, and last their neighbours.
@@ -99,7 +100,7 @@ namespace FantasySim.Simulation.History
                 {
                     // A sword can have the name of a wolf.
                     string kind = c.Species.Name.ToLowerInvariant();
-                    return before.EndsWith($" {kind} ", StringComparison.OrdinalIgnoreCase) || string.CompareOrdinal(text, start + length, $" the {kind}", 0, kind.Length + 5) == 0 ? 50f : known.Contains(c) ? 2f : 0f;
+                    return before.EndsWith($" {kind} ", StringComparison.OrdinalIgnoreCase) || string.CompareOrdinal(text, start + length, $" the {kind}", 0, kind.Length + 5) == 0 ? 200f : known.Contains(c) ? 2f : 0f;
                 }
                 bool isDead = c.DeathTick is long died && died <= when;
                 float likely = known.Contains(c) ? 40f - Math.Min(known.IndexOf(c), 9) * 0.1f : 0f;

@@ -6,7 +6,7 @@ using FantasySim.Simulation;
 
 // Plays a world to midsummer of year 12 and writes exactly what the terminal game shows then, colours and all.
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
-//   page    none, lore, trade, kinds, life or village: the side page to open
+//   page    none, lore, trade, kinds, life, short, best or village: the side page to open
 //   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines
 // To play the world with other settings, put --settings FILE first. For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -34,7 +34,9 @@ for (int i = 0; i < args.Length; i += 3)
     int colon = person.IndexOf(':');
     Set("_scroll", colon < 0 ? 0 : int.Parse(person[(colon + 1)..]));
     if (colon >= 0) person = person[..colon];
-    foreach (var p in pages) Set(p, p == "_" + page);
+    foreach (var p in pages) Set(p, p == "_" + (page == "short" ? "life" : page));
+    Set("_inShort", page == "short");
+    runnerType.GetField("_best", Hidden)!.SetValue(runner, page == "best" ? sim.Lives.Best(8).ToList() : null);
     var followed = person == "" ? null : sim.Lives.Find(person).FirstOrDefault();
     if (person != "" && followed == null) Console.Error.WriteLine($"{person} never lived in this world");
     if (followed != null) { Set("_followed", followed.Id.Value); Set("_status", $"Following {followed.FullName}."); }

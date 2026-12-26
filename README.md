@@ -12,11 +12,12 @@ dotnet run --project src/FantasySim.Cli -c Release              # live map
 dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 50 --seed 7 --save old-world
 dotnet run --project src/FantasySim.Cli -c Release -- --load old-world
 dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --life Merac
+dotnet run --project src/FantasySim.Cli -c Release -- --headless --years 12 --seed 42 --highlights 5
 dotnet test
 ```
 
 Live mode wants a terminal about 140×56. Keys: `space` pause, `+`/`-` speed, `f` follow the next person,
-`n` find someone by name, `h` read the whole life of whoever you follow, `i` see who leads their village and who resents whom, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
+`n` find someone by name, `h` read the life of whoever you follow in short, and `h` again for the whole of it, `k` the best stories of this world so far, `i` see who leads their village and who resents whom, `g` follow a beast, `b`/`s`/`c`/`p` bless, smite, curse or plague whoever you follow, `r` rain, `o` bounty,
 `m` famine, `w` wildfire, `x` meteor on the biggest village, `u` unicorns, `d` raise skeletons, `a` answer the
 loudest prayer, `l` lore (ages, treasures and tales), `t` trade (prices, caravans, roads and robbers), `e` evolution (the family tree of peoples and beasts),
 `v` save, `z` go back to the last save, `?` help, `q` quit.
@@ -159,6 +160,11 @@ dragon sleeps in the mountains until it is hungry.
 
 **Lives.** Every line of the chronicle knows who had a part in it. The `Biographer` turns that into the story of one person, from
 childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `sim.Lives.Find("Celndil")` to look for someone.
+
+**Highlights.** `life.Highlights` tells a life in at most eight moments, and `sim.Lives.Best(5)` picks the lives that make the best stories. The
+`HighlightFinder` weighs every moment: how rare it is in this world, whether it turns a life around, whose moment it was, and whether it has to do
+with those already picked (the same enemy, partner or treasure). A new kind of event needs no entry there, because rarity is counted. Add it to `Turns` if it
+changes the course of a life. Highlights are worked out when somebody asks, so they can change while a person lives.
 
 **Names.** Every line also knows what the names in it stand for: `entry.Mentions` has the place of each name in the text, its kind (person,
 beast, village, artifact, road, gang or cult) and its id, so a front end can highlight it and explain it. `LifeEvent.Mentions` does the

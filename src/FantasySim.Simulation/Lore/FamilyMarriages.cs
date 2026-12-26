@@ -107,7 +107,7 @@ namespace FantasySim.Simulation.Lore
                 });
             }
 
-            var slain = _sim.LostKin(a).FirstOrDefault(d => !d.KilledBy.IsNone && (d.KilledBy == b.Id || _sim.LivingKin(b).Concat(_sim.LostKin(b)).Any(k => k.Id == d.KilledBy)));
+            var slain = _sim.LostKin(a).FirstOrDefault(d => !d.KilledBy.IsNone && d.KilledBy != a.Id && (d.KilledBy == b.Id || _sim.LivingKin(b).Concat(_sim.LostKin(b)).Any(k => k.Id == d.KilledBy)));
             if (slain != null) m.Add("blood between them", 12f, () =>
             {
                 var killer = _sim.FindCreature(slain.KilledBy)!;

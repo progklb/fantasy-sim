@@ -33,7 +33,9 @@ namespace FantasySim.Cli
         private bool _paused;
         private int _followed;
         private string _status = "Press f to follow someone. Press ? for help.";
-        private bool _help, _lore, _trade, _kinds, _life, _village;
+        private bool _help, _lore, _trade, _kinds, _life, _village, _inShort;
+        /// <summary>The best stories of this world so far, or null while nobody reads them.</summary>
+        private List<LifeStory>? _best;
         /// <summary>The village whose page is open.</summary>
         private int _villageId;
         /// <summary>The first line of a life story or a village page on screen.</summary>
@@ -114,7 +116,7 @@ namespace FantasySim.Cli
                 var key = Console.ReadKey(true);
                 if (_search != null) { Type(key); continue; }
                 if (_village && NextVillage(key.Key)) continue;
-                if ((_life || _village) && Scroll(key.Key)) continue;
+                if ((_life || _village || _best != null) && Scroll(key.Key)) continue;
                 var divine = _sim.Divine;
                 var target = _sim.FindCreature(new EntityId(_followed));
                 switch (char.ToLowerInvariant(key.KeyChar))
@@ -123,18 +125,26 @@ namespace FantasySim.Cli
                     case ' ': _paused = !_paused; break;
                     case '+': case '=': _speed = Math.Min(HoursPerFrame.Length - 1, _speed + 1); break;
                     case '-': _speed = Math.Max(0, _speed - 1); break;
-                    case '?': _help = !_help; _lore = _trade = _kinds = _life = _village = false; break;
-                    case 'l': _lore = !_lore; _help = _trade = _kinds = _life = _village = false; break;
-                    case 't': _trade = !_trade; _help = _lore = _kinds = _life = _village = false; break;
-                    case 'e': _kinds = !_kinds; _help = _lore = _trade = _life = _village = false; break;
+                    case '?': _help = !_help; _lore = _trade = _kinds = _life = _village = false; _best = null; break;
+                    case 'l': _lore = !_lore; _help = _trade = _kinds = _life = _village = false; _best = null; break;
+                    case 't': _trade = !_trade; _help = _lore = _kinds = _life = _village = false; _best = null; break;
+                    case 'e': _kinds = !_kinds; _help = _lore = _trade = _life = _village = false; _best = null; break;
                     case 'h':
-                        _life = !_life && HasLife();
+                        if (_life && _inShort) _inShort = false;
+                        else _life = _inShort = !_life && HasLife();
                         _help = _lore = _trade = _kinds = _village = false;
+                        _best = null;
+                        _scroll = 0;
+                        break;
+                    case 'k':
+                        _best = _best == null ? _sim.Lives.Best(8).ToList() : null;
+                        _help = _lore = _trade = _kinds = _life = _village = false;
                         _scroll = 0;
                         break;
                     case 'i':
                         _village = !_village && HasVillage();
                         _help = _lore = _trade = _kinds = _life = false;
+                        _best = null;
                         _scroll = 0;
                         break;
                     case 'n': _search = ""; break;
@@ -243,7 +253,7 @@ namespace FantasySim.Cli
             var map = _renderer.Render(snap, _followed);
             int panelWidth = Math.Max(20, Console.WindowWidth - snap.Width - 2);
             int rows = Math.Min(Console.WindowHeight - 1, Math.Max(snap.Height, 1) + 8);
-            var panel = _search != null ? SearchPanel() : _life ? LifePanel(panelWidth, rows) : _village ? VillagePanel(panelWidth, rows) : BuildPanel(snap);
+            var panel = _search != null ? SearchPanel() : _life ? LifePanel(panelWidth, rows) : _village ? VillagePanel(panelWidth, rows) : _best != null ? BestPanel(_best, panelWidth, rows) : BuildPanel(snap);
 
             var sb = new StringBuilder();
             sb.Append("\u001b[H");
@@ -268,13 +278,16 @@ namespace FantasySim.Cli
             return p;
         }
 
-        /// <summary>The whole life of the one who is followed.</summary>
+        /// <summary>The life of the one who is followed, in short or as a whole.</summary>
         private List<string> LifePanel(int width, int rows)
         {
             var life = _sim.Lives.Of(new EntityId(_followed));
             if (life == null) { _life = false; return new List<string>(); }
-            return Page(LifeText.Wrapped(life, _sim.Names, width), rows, "h closes the book.");
+            return _inShort ? Page(LifeText.InShort(life, _sim.Names, width), rows, "h: the whole life.") : Page(LifeText.Wrapped(life, _sim.Names, width), rows, "h closes the book.");
         }
+
+        private List<string> BestPanel(List<LifeStory> best, int width, int rows)
+            => Page(best.Count == 0 ? new List<string> { "Nobody has a story to tell yet." } : best.SelectMany(life => LifeText.InShort(life, _sim.Names, width).Append("")).ToList(), rows, "k: close.");
 
         /// <summary>Who leads a village, and who resents whom there.</summary>
         private List<string> VillagePanel(int width, int rows)

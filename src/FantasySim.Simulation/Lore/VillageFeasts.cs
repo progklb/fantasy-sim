@@ -104,7 +104,7 @@ namespace FantasySim.Simulation.Lore
                 var dead = d!;
                 string whom = $"{dead.Label}, their {Kinship.WordFor(dead, g)}";
                 var killer = _sim.Creatures.Get(dead.KilledBy);
-                if (killer != null && killer.IsAlive && killer.Species.IsSapient && killer.SettlementId == village.Id && !Disposition.IsKin(killer, g))
+                if (killer != null && killer != g && killer.IsAlive && killer.Species.IsSapient && killer.SettlementId == village.Id && !Disposition.IsKin(killer, g))
                 {
                     if (absent.Contains(killer)) add(g, "killer at home", 10f, () =>
                     {

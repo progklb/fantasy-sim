@@ -8,7 +8,7 @@ namespace FantasySim.Cli
     /// <summary>Writes the life of one person as lines of text.</summary>
     internal static class LifeText
     {
-        /// <summary>For the terminal, wrapped to this width, with the names marked for <see cref="NameColours"/>.</summary>
+        /// <summary>For the terminal, wrapped to this width, with the names marked for <see cref="NameColours"/>. The moments that matter most have a star.</summary>
         public static List<string> Wrapped(LifeStory life, NameFinder names, int width)
         {
             string Mark(string text) => NameColours.Mark(text, names.In(text, about: new[] { life.Id }), life.Id.Value);
@@ -25,7 +25,9 @@ namespace FantasySim.Cli
                     string when = When(e);
                     if (when != last) lines.Add("  " + when);
                     last = when;
-                    lines.AddRange(Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    "));
+                    var text = Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    ").ToList();
+                    if (e.IsHighlight) text[0] = "  * " + text[0].Substring(4);
+                    lines.AddRange(text);
                     if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, life.Id.Value), width, "      "));
                 }
             }
@@ -34,6 +36,23 @@ namespace FantasySim.Cli
                 lines.Add("");
                 lines.Add("Today");
                 foreach (var n in life.Now) lines.AddRange(Wrap(Mark(n), width, "    "));
+            }
+            return lines;
+        }
+
+        /// <summary>Only the moments that matter most, for the terminal.</summary>
+        public static List<string> InShort(LifeStory life, NameFinder names, int width)
+        {
+            var lines = new List<string> { life.Name };
+            lines.AddRange(Wrap(NameColours.Mark(life.Summary, names.In(life.Summary, about: new[] { life.Id }), life.Id.Value), width, "  "));
+            string last = "";
+            foreach (var e in life.Highlights)
+            {
+                string when = When(e);
+                if (when != last) lines.Add("  " + when);
+                last = when;
+                lines.AddRange(Wrap(NameColours.Mark(e.Text, e.Mentions, life.Id.Value), width, "    "));
+                if (e.Why != null) lines.AddRange(Wrap("Why: " + NameColours.Mark(e.Why, e.WhyMentions, life.Id.Value), width, "      "));
             }
             return lines;
         }
@@ -50,7 +69,7 @@ namespace FantasySim.Cli
                 yield return "";
                 yield return "### " + chapter.Title;
                 yield return "";
-                foreach (var e in chapter.Events) yield return $"- **{When(e)}.** {e.Text}{(e.Why == null ? "" : $" *Why: {e.Why}*")}";
+                foreach (var e in chapter.Events) yield return $"- {(e.IsHighlight ? "★ " : "")}**{When(e)}.** {e.Text}{(e.Why == null ? "" : $" *Why: {e.Why}*")}";
             }
             if (life.Now.Count > 0)
             {

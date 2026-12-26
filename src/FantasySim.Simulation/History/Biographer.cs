@@ -55,17 +55,35 @@ namespace FantasySim.Simulation.History
         {
             var lines = new Dictionary<EntityId, int>();
             foreach (var e in _sim.Chronicle.Entries) foreach (var p in e.People) lines[p.Who] = (lines.TryGetValue(p.Who, out int n) ? n : 0) + 1;
+            var highlights = new HighlightFinder(_sim);
             return lines.Where(l => l.Value >= atLeast).Select(l => _sim.FindCreature(l.Key)).OfType<Creature>().Where(c => c.Species.IsSapient)
-                .Select(c => Of(c)).Where(s => s.Events.Count() >= atLeast)
+                .Select(c => Of(c, highlights)).Where(s => s.Events.Count() >= atLeast)
                 .OrderByDescending(s => s.Events.Sum(e => e.Importance)).ThenBy(s => s.Id).ToList();
         }
 
-        /// <summary>The life of one person, or null if there never was such a person.</summary>
-        public LifeStory? Of(EntityId id) => _sim.FindCreature(id) is Creature c ? Of(c) : null;
+        /// <summary>The best stories of this world, the best one first. Lives that would tell the same moments again are left out.</summary>
+        public IReadOnlyList<LifeStory> Best(int count = 5)
+        {
+            var best = new List<LifeStory>();
+            var told = new HashSet<ChronicleEntry>();
+            foreach (var life in All().OrderByDescending(l => l.Greatness))
+            {
+                if (best.Count == count) break;
+                var moments = life.Highlights.Select(e => e.Entry!).ToList();
+                if (moments.Count(told.Contains) * 3 > moments.Count) continue;
+                best.Add(life);
+                told.UnionWith(moments);
+            }
+            return best;
+        }
 
-        private LifeStory Of(Creature c)
+        /// <summary>The life of one person, or null if there never was such a person.</summary>
+        public LifeStory? Of(EntityId id) => _sim.FindCreature(id) is Creature c ? Of(c, new HighlightFinder(_sim)) : null;
+
+        private LifeStory Of(Creature c, HighlightFinder highlights)
         {
             var events = Happened(c).Concat(Moves(c)).OrderBy(e => e.Tick).ToList();
+            double greatness = highlights.Mark(c, events);
             long grown = c.BirthTick + (long)(c.Species.MaturityYears * _sim.Clock.TicksPerYear), old = c.BirthTick + (long)(c.LifespanTicks * 0.8f), end = c.DeathTick ?? long.MaxValue;
             var chapters = new List<LifeChapter>();
             void Chapter(string title, Func<LifeEvent, bool> belongs)
@@ -78,11 +96,11 @@ namespace FantasySim.Simulation.History
             Chapter("Old age", e => e.Age != null && e.Tick >= grown && e.Tick >= old);
             Chapter("Afterwards", e => e.Age == null);
             string quiet = events.Count > 0 ? "" : c.IsAlive ? $" Nobody has a story to tell about {c.Name} yet." : $" Nobody has a story to tell about {c.Name}.";
-            return new LifeStory(c.Id, c.FullName, Summary(c) + quiet, Family(c), chapters, Now(c));
+            return new LifeStory(c.Id, c.FullName, Summary(c) + quiet, Family(c), chapters, Now(c), greatness);
         }
 
         private LifeEvent Event(Creature c, long tick, string date, string text, int importance, ChronicleEntry? entry = null, bool isAfterwards = false, string? why = null)
-            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance, t => _sim.Names.In(t, tick, (entry?.Mentions.Where(m => m.Kind <= MentionKind.Beast).Select(m => new EntityId(m.Id)).Concat(entry.People.Select(p => p.Who)) ?? Enumerable.Empty<EntityId>()).Prepend(c.Id)), why);
+            => new LifeEvent(tick, date, isAfterwards || c.DeathTick < tick ? (int?)null : AgeAt(c, tick), text, importance, t => _sim.Names.In(t, tick, (entry?.Mentions.Where(m => m.Kind <= MentionKind.Beast).Select(m => new EntityId(m.Id)).Concat(entry.People.Select(p => p.Who)) ?? Enumerable.Empty<EntityId>()).Prepend(c.Id)), why, entry);
 
         private int AgeAt(Creature c, long tick) => (int)Math.Max(0, (tick - c.BirthTick) / _sim.Clock.TicksPerYear);
 
@@ -124,7 +142,7 @@ namespace FantasySim.Simulation.History
                 // How the battle went is only known when it is over, but whoever fell in it was still there when it began.
                 bool fellInIt = e.Topic == "Battle" && c.DeathTick is long died && died <= e.Tick && e.Tick - died <= 3 * Day && _sim.FindCreature(c.KilledBy) is Creature killer && e.Involves(killer.Id);
                 yield return fellInIt ? Event(c, c.DeathTick!.Value - 1, _sim.Chronicle.DateOf(c.DeathTick.Value), text, e.Importance, e) : Event(c, e.Tick, e.Date, text, e.Importance, e, isDead, IsTheirWish(e, c) ? e.Why : null);
-                isDead |= e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
+                isDead |= e.Tick == c.DeathTick && e.Topic == "CreatureDied" && e.People[0].Who == c.Id;
             }
         }
 
