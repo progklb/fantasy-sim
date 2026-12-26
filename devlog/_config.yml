@@ -11,3 +11,6 @@ defaults:
   - scope: { type: entries }
     values: { layout: entry }
 exclude: [README.md]
+
+# An entry dated later today still gets its page. Without this it is listed, but its link is dead.
+future: true
