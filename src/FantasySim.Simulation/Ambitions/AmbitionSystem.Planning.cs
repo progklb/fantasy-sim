@@ -62,6 +62,7 @@ namespace FantasySim.Simulation.Ambitions
             else
             {
                 a.Begin(next);
+                if (IsExpedition(a)) Provision(a);
                 if (next.Kind == PlanStepKind.Hunt) Report(a, c, next, With(next));
             }
         }
@@ -176,6 +177,7 @@ namespace FantasySim.Simulation.Ambitions
         {
             var prey = _sim.Creatures.Get(a.PreyId);
             if (prey == null || a.Count(PlanStepKind.Hunt, PlanStepState.Failed) >= MostHunts || !IsWithinReach(prey.Position, c.Position, 100)) return null;
+            if (IsDragon(prey)) return TowardsTheDragon(a, c, prey);
             // The brave leave earlier than they should.
             float party = c.CombatPower + a.Supporters.Select(_sim.Creatures.Get).OfType<Creature>().Sum(s => s.CombatPower);
             float odds = party / Math.Max(1f, prey.CombatPower), enough = 2f - 0.7f * c.Personality.Bravery + 0.5f * a.Count(PlanStepKind.Hunt, PlanStepState.Failed);

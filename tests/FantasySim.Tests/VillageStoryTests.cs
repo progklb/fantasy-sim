@@ -43,8 +43,8 @@ public class VillageStoryTests
     private List<Creature> Adults(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.IsAdult(_sim.Clock) && c.WarbandId == 0 && c.CaravanId == 0).ToList();
 
     /// <summary>People who are nothing to each other, so that no older story gets in the way.</summary>
-    private (Creature, Creature) Strangers()
-        => (from a in Adults(_village) from b in Adults(_village) where a != b && !Disposition.IsKin(a, b) && a.HomeId != b.HomeId && !a.HomeId.IsNone && !b.HomeId.IsNone select (a, b)).First();
+    private (Creature, Creature) Strangers(Func<Creature, bool>? second = null)
+        => (from a in Adults(_village) from b in Adults(_village) where a != b && !Disposition.IsKin(a, b) && a.HomeId != b.HomeId && !a.HomeId.IsNone && !b.HomeId.IsNone && second?.Invoke(b) != false select (a, b)).First();
 
     private static void Make(Creature c, string trait, float value)
         => typeof(Personality).GetField($"<{trait}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(c.Personality, value);
@@ -275,7 +275,7 @@ public class VillageStoryTests
     [Fact]
     public void TheTrialOfYouth_HasAWinner_WhoIsRemembered()
     {
-        var guests = Adults(_village).Where(c => !c.IsElder(_sim.Clock)).Take(4).ToArray();
+        var guests = Adults(_village).Where(c => !c.IsElder(_sim.Clock)).OrderBy(c => c.CombatPower).Take(4).ToArray(); // so that anyone could win
         float before = guests.Sum(c => c.Renown);
         Feast(Rites.Trial, guests);
         Assert.Equal(before + 3f, guests.Sum(c => c.Renown), 0.01f);
@@ -298,10 +298,12 @@ public class VillageStoryTests
     [Fact]
     public void TheKiller_WhoComesToTheDayOfTheDead_IsForgivenOrSentHome()
     {
-        var (killer, mourner) = Strangers();
+        // Nobody else whom they would mourn first.
+        var (killer, mourner) = Strangers(c => !_sim.LostKin(c).Any());
         var dead = Adults(_village).FirstOrDefault(c => c.Id == mourner.PartnerId) ?? Adults(_village).First(c => c != killer && c != mourner && !Disposition.IsKin(c, killer));
         mourner.PartnerId = dead.Id;
         dead.PartnerId = mourner.Id;
+        mourner.Relationships.GetOrCreate(dead.Id).Bond = dead.Relationships.GetOrCreate(mourner.Id).Bond = Bond.Partner;
         _sim.Kill(dead, "slain by " + killer.Label, killer);
         Make(mourner, "Altruism", 0.9f);
         Tell("killer forgiven", () => Feast(Rites.DayOfTheDead, killer, mourner));

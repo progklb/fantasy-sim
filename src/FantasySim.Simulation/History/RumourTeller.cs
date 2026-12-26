@@ -126,10 +126,10 @@ namespace FantasySim.Simulation.History
 
         /// <summary>What the people of a village have heard, for its page. The latest first.</summary>
         internal IReadOnlyList<string> HeardIn(Settlement village)
-            => _sim.Rumours.KnownIn(village.Id).Where(h => h.CameFromElsewhere && _sim.Rumours.IsNews(h)).OrderByDescending(h => h.HeardTick).ThenByDescending(h => h.Rumour.Id).Select(h =>
+            => _sim.Rumours.KnownIn(village.Id).Where(h => (h.CameFromElsewhere || h.Rumour.Kind == RumourKind.Dragon) && _sim.Rumours.IsNews(h)).OrderByDescending(h => h.HeardTick).ThenByDescending(h => h.Rumour.Id).Select(h =>
             {
                 var who = _sim.FindCreature(h.Believed); var teller = _sim.FindCreature(h.TellerId);
-                string source = $" Heard from {(teller == null ? "someone" : RumourSystem.Plain(teller))} in year {h.HeardTick / _sim.Clock.TicksPerYear + 1}.";
+                string source = !h.CameFromElsewhere ? "" : $" Heard from {(teller == null ? "someone" : RumourSystem.Plain(teller))} in year {h.HeardTick / _sim.Clock.TicksPerYear + 1}.";
                 if (!h.Rumour.IsDeed) return Upper(Situation(h.Rumour, who)) + "." + source;
                 if (who == null) return "";
                 string wrong = h.IsWrong && _sim.FindCreature(h.Rumour.DoneBy) is Creature real ? $" That is not true: it was {real.FullName}." : "";
@@ -141,6 +141,7 @@ namespace FantasySim.Simulation.History
         {
             RumourKind.Famine => $"people in {Place(r.VillageId)} had next to nothing to eat{Before(r.Tick).Replace(" before", " ago")}",
             RumourKind.War => $"{Place(r.OtherVillageId)} is at war with {Place(r.VillageId)}",
+            RumourKind.Dragon => $"the dragon {who?.Name} came to {Place(r.VillageId)}{Before(r.Tick).Replace(" before", " ago")}, and is still alive",
             _ => $"{who?.FullName ?? "someone"} has left {Place(r.VillageId)}, and has no home",
         };
 

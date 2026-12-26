@@ -120,6 +120,7 @@ namespace FantasySim.Simulation.Saving
             // Nobody left out a system on purpose that did not exist yet.
             if (made != null && made < new Version(0, 21, 0)) config.Systems |= WorldSystems.Ambitions;
             if (made != null && made < new Version(0, 26, 0)) config.Systems |= WorldSystems.Rumours;
+            if (made != null && made < new Version(0, 28, 0)) config.Systems |= WorldSystems.Dragons;
             // The systems are built and connected as usual, and then given back what they knew.
             var sim = new Simulation(config);
             GraphReader.Fill(from, sim, Settings.Value);

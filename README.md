@@ -164,8 +164,13 @@ to work on them, and the `AmbitionTeller` puts them into words: `sim.Ambitions.O
 
 **Ecology.** Plants grow by season and moisture and spread seeds. Grazers, predators and scavengers form food
 chains that boom and bust. Lightning and campfires start wildfires. Plague breaks out in crowded villages.
-Trolls turn to stone in sunlight, so they hunt at night; villagers band together to drive them off. The
-dragon sleeps in the mountains until it is hungry.
+Trolls turn to stone in sunlight, so they hunt at night; villagers band together to drive them off.
+
+**Dragons.** A dragon sleeps in a cave on a hoard of old treasures, and many worlds never see it awake. It wakes up by itself one day, or because
+someone stole from it, and then it comes at night, every few weeks: it burns houses, takes food and treasure, and starts with the village of the thief.
+A leader can pay it to stay away, and the village that is raided instead will not forget who paid. Whoever wants to kill it needs to find out where its weak spot is
+first, and enough people who come along, from every village that has lost houses. The gold can make peace between villages, or a new quarrel. If nobody
+kills it, it goes back to sleep after a few years. The `DragonSystem` keeps what each dragon is up to (`sim.Dragons.Of(dragon)`), and `sim.Lives.Find` knows dragons too, once they have been seen.
 
 **Lives.** Every line of the chronicle knows who had a part in it. The `Biographer` turns that into the story of one person, from
 childhood to what was said about them after they died: `sim.Lives.Of(id)`, or `sim.Lives.Find("Celndil")` to look for someone.
@@ -226,7 +231,7 @@ Treasures are things in the world, so the core does use `Artifacts`.
 ## Switching systems off, and tuning them
 
 A world can leave out any of these: culture, religion, diplomacy, war, trade, bandits, artifacts, enchantments, spells, tales, evolution,
-plagues, migration, ambitions, rumours, and the stories about families, wars and villages. The rest carries on without it. A system that needs another one is
+plagues, migration, ambitions, rumours, dragons, and the stories about families, wars and villages. The rest carries on without it. A system that needs another one is
 left out with it: without trade there are no robbers. Each system also has a few knobs, the numbers that are most worth changing.
 
 ```

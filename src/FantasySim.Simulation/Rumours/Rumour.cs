@@ -31,6 +31,8 @@ namespace FantasySim.Simulation.Rumours
         War,
         /// <summary>Someone has left their village and has no other.</summary>
         Homeless,
+        /// <summary>A dragon has come to a village.</summary>
+        Dragon,
     }
 
     /// <summary>Something that somebody really did, and that people talk about.</summary>

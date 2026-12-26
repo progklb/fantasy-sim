@@ -72,7 +72,7 @@ namespace FantasySim.Simulation.Social
         /// </summary>
         public static float ThreatFrom(Simulation sim, Creature self, Creature other)
         {
-            if (!other.IsAlive || AreAllied(self, other)) return 0f;
+            if (!other.IsAlive || other.IsDormant || AreAllied(self, other)) return 0f;
             float baseThreat = 0f;
 
             if (other.WarbandId != 0 && sim.War.IsRaiderAgainst(other, self))
@@ -147,8 +147,10 @@ namespace FantasySim.Simulation.Social
             // Whoever has sworn to slay something does so when they see it.
             if (sim.Ambitions.IsPreyOf(self, other)) return 0.9f;
 
+            if (other.IsDormant) return 0f; // people know better, and beasts keep away
+
             // A quest ends at the beast that sits on the treasure.
-            if (self.QuestArtifactId != 0 && !other.Species.IsSapient && sim.Artifacts.Registry.Get(self.QuestArtifactId)?.HolderId == other.Id) return 0.9f;
+            if (self.QuestArtifactId != 0 && !other.Species.Has(Trait.Hoarder) && !other.Species.IsSapient && sim.Artifacts.Registry.Get(self.QuestArtifactId)?.HolderId == other.Id) return 0.9f;
 
             // Retaliation: they attacked me (or my kin) recently. A beast that has driven its attacker off lets it go.
             if (self.LastAttackerId == other.Id && sim.Clock.Tick - self.LastAttackedTick < 12)

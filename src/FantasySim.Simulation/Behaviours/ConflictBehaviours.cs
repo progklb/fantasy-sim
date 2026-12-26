@@ -37,7 +37,7 @@ namespace FantasySim.Simulation.Behaviours
             return MathUtil.Clamp01(fear);
         }
 
-        protected override bool IsAvailable(CreatureContext c) => !c.Self.IsUndead && c.Senses.Threat != null && c.Senses.ThreatLevel > 0.3f;
+        protected override bool IsAvailable(CreatureContext c) => !c.Self.IsUndead && c.Senses.Threat != null && c.Senses.ThreatLevel > 0.3f && !c.Sim.Ambitions.StandsFirm(c.Self, c.Senses.Threat);
 
         protected override ActionStatus Run(CreatureContext c)
         {
@@ -123,11 +123,11 @@ namespace FantasySim.Simulation.Behaviours
             c.SetActivity("fighting " + _enemy.Label);
 
             int dist = self.Position.StepsTo(_enemy.Position);
+            if (self.Species.Has(Trait.FireBreath) && dist <= 3 && c.Sim.Combat.BreatheFire(self, _enemy.Position)) return ActionStatus.Running;
             // Casters prefer spells at range.
             if (dist > 1)
             {
                 if (TryOffensiveSpell(c, dist)) return ActionStatus.Running;
-                if (self.Species.Has(Trait.FireBreath) && dist <= 3 && c.Sim.Combat.BreatheFire(self, _enemy.Position)) return ActionStatus.Running;
             }
             var r = c.MoveTowards(_enemy.Position, 1);
             if (r == MoveResult.Blocked) return ActionStatus.Failed;

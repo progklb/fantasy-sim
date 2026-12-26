@@ -34,13 +34,15 @@ namespace FantasySim.Simulation.Combat
             long now = _sim.Clock.Tick;
 
             int roll = DiceRoll.D20.Roll(rng);
-            bool crit = roll == 20;
-            bool hit = crit || (roll != 1 && roll + attacker.AttackBonus >= defender.ArmorClass);
+            bool knows = !defender.Species.IsSapient && _sim.Dragons.KnowsWeakSpot(attacker, defender);
+            bool crit = roll == 20 || knows && roll >= 16;
+            bool hit = crit || (roll != 1 && roll + attacker.AttackBonus >= defender.ArmorClass - (knows ? Dragons.DragonSystem.Opening : 0));
             int damage = 0;
             if (hit)
             {
                 damage = attacker.Species.Attack.Roll(rng) + attacker.DamageBonus;
                 if (crit) damage += attacker.Species.Attack.Roll(rng);
+                if (knows) damage += Dragons.DragonSystem.Wound.Roll(rng) * (defender.IsSleeping ? 2 : 1);
                 damage = Math.Max(1, damage);
                 defender.Damage(damage);
             }
@@ -64,7 +66,7 @@ namespace FantasySim.Simulation.Combat
             _sim.Creatures.Near(target, 1, _scratch);
             foreach (var victim in _scratch.ToArray())
             {
-                if (victim == dragon) continue;
+                if (victim == dragon || victim.Species.IsSapient && !victim.IsAdult(_sim.Clock)) continue; // the children are always the first to be brought away
                 int dmg = new DiceRoll(6, 6).Roll(rng);
                 // Dexterity save for half.
                 if (Checks.Roll(rng, victim.Abilities.Modifier(Ability.Dexterity), 15).Success) dmg /= 2;
@@ -114,6 +116,8 @@ namespace FantasySim.Simulation.Combat
         private void Slay(Creature killer, Creature victim, string cause)
         {
             long now = _sim.Clock.Tick;
+            // Everything that is said about this day already calls them by their new name.
+            if (IsDragonslayer(killer, victim)) killer.Epithet = Dragonslayer;
             _sim.Kill(victim, cause, killer);
             killer.Kills++;
             float xp = 10f + victim.Level * 15f + victim.Species.SizeFactor * 10f;
@@ -140,9 +144,13 @@ namespace FantasySim.Simulation.Combat
             AwardEpithet(killer, victim);
         }
 
+        private const string Dragonslayer = "the Dragonslayer";
+        private static bool IsDragonslayer(Creature killer, Creature victim) => killer.IsNamed && killer.Species.IsSapient && victim.Species.Root.Id == "dragon";
+
         private void AwardEpithet(Creature killer, Creature victim)
         {
-            if (!killer.IsNamed || killer.Epithet != null) return;
+            // Whatever someone was known for before, killing a dragon is greater.
+            if (!killer.IsNamed || killer.Epithet != null && !IsDragonslayer(killer, victim)) return;
             string? epithet = null, reason = null;
             switch (victim.Species.Root.Id)
             {
@@ -155,8 +163,8 @@ namespace FantasySim.Simulation.Combat
             { epithet = "the Wolfslayer"; reason = "has slain many wolves"; }
             if (epithet == null && killer.Kills >= 10 && killer.Species.IsSapient)
             { epithet = killer.Personality.Altruism < 0.35f ? "the Butcher" : "the Valiant"; reason = "has slain ten foes"; }
-            if (epithet == null && killer.Species.Is("dragon") && victim.Species.IsSapient && killer.Kills >= 5)
-            { epithet = "the Terror"; reason = "has devoured many people"; }
+            if (epithet == null && killer.Species.Is("dragon") && victim.Species.IsSapient && _sim.Dragons.Of(killer)?.Toll >= 5)
+            { epithet = "the Terror"; reason = "has killed five people"; }
             if (epithet == null) return;
             killer.Epithet = epithet;
             killer.Renown += 5f;

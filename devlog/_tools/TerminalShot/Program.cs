@@ -8,13 +8,15 @@ using FantasySim.Simulation;
 // Usage: dotnet run --project devlog/_tools/TerminalShot -c Release -- OUT.ansi [page] [person]
 //   page    none, lore, trade, kinds, life, short, best, village, treasure or treasure-short: the side page to open
 //   person  who to follow, by the start of their name; NAME:40 also scrolls their life down by 40 lines. For the treasure pages, the name of the treasure
-// To play the world with other settings, put --settings FILE first. For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
+// To play another world, put --seed N first. To play it with other settings, put --settings FILE after that. For more shots of the same world, repeat the three arguments. Then turn them into pictures with screens.mjs.
 const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var runnerType = Assembly.Load("fantasysim").GetType("FantasySim.Cli.LiveRunner")!;
 var constructor = runnerType.GetConstructors(Hidden)[0];
 
 // The live view collects news from the moment it opens, so it has to be there from the start.
-var config = SimulationConfig.Default(42);
+int seed = 42;
+if (args.Length > 1 && args[0] == "--seed") { seed = int.Parse(args[1]); args = args[2..]; }
+var config = SimulationConfig.Default(seed);
 if (args.Length > 1 && args[0] == "--settings")
 {
     using var settings = File.OpenText(args[1]);

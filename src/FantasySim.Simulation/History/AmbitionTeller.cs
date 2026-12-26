@@ -126,7 +126,8 @@ namespace FantasySim.Simulation.History
                 case AmbitionKind.FeedVillage: case AmbitionKind.MakePeace: case AmbitionKind.BringHome: return WantsToHelp(c, a, about, who);
                 case AmbitionKind.Slay:
                     var prey = _sim.FindCreature(a.PreyId);
-                    string beast = prey?.Label ?? "the beast", deed = prey != null && prey.Species.IsSapient ? $"The dead of {beast}" : Upper(beast), whose = prey != null && prey.Species.IsSapient ? "whose dead" : "who";
+                    string beast = prey?.Label ?? "the beast", deed = prey != null && prey.Species.IsSapient ? $"The dead of {beast}" : Upper(beast), whose = prey != null && prey.Species.IsSapient ? "whose dead" : "which";
+                    if (prey != null && _sim.Dragons.Of(prey) is Dragons.Terror terror && a.Cause != AmbitionCause.Bereaved) return WantsTheDragon(c, a, prey, terror, who, place);
                     switch (a.Cause)
                     {
                         case AmbitionCause.Bereaved: return Pick("slay-kin", $"{deed} killed {kin}. {who} has sworn to kill {(prey?.Species.IsSapient == true ? "them" : "it")}.", $"{who} will not rest until {beast}, {whose} killed {kin}, is dead.",
@@ -244,13 +245,17 @@ namespace FantasySim.Simulation.History
                     if (isDoing)
                     {
                         var along = a.Supporters.Select(_sim.Creatures.Get).OfType<Creature>().Select(s => s.Label).ToList();
-                        if (along.Count > 0) return (Pick("hunt-party", $"{who} set out to kill {Prey(a)}, and {List(along)} went with them.", $"{who} and {List(along)} have gone to look for {Prey(a)}, and mean to kill it.",
+                        if (along.Count > 0) return (Pick("hunt-party", $"{who} set out to kill {Prey(a)}, and {List(along)} went with them.", $"{List(along.Prepend(who).ToList())} have gone to look for {Prey(a)}, and mean to kill it.",
                             $"{who} did not have to go alone. {List(along)} came along to hunt {Prey(a)}.").Replace("kill it", _sim.FindCreature(a.PreyId)?.Species.IsSapient == true ? "kill them" : "kill it"), 2);
                         return a.Count(PlanStepKind.Rally, PlanStepState.Failed) > 0 ? (Pick("hunt-alone", $"{who} set out to kill {Prey(a)}, alone.", $"Nobody would come along, so {who} went after {Prey(a)} alone."), 2)
                             : (Pick("hunt-start", $"{who} set out to kill {Prey(a)}.", $"{who} has gone to look for {Prey(a)}, with a weapon and food for a week."), 2);
                     }
                     if (isDone || step.Progress <= 0f) return null;
                     return (Pick("hunt", $"{who} found {Prey(a)}, but could not kill it.", $"{who} came home hurt. {Upper(Prey(a))} is still alive.", $"{who} fought {Prey(a)} and had to run."), 1);
+                case PlanStepKind.LearnWeakness:
+                    if (!isDone) return null;
+                    string spot = DragonTeller.WeakSpot(_sim.FindCreature(a.PreyId) is Creature d ? _sim.Dragons.Of(d) : null);
+                    return (Pick("weakness", $"{who} asked {other} how to kill {Prey(a)}. {with?.Name} knew an old story about it: a blade can get through {spot}.", $"{other} told {who} that {Prey(a)} can be wounded in one place only: {spot}."), 2);
                 case PlanStepKind.AskAround:
                     if (isDone) return (Pick("asked", $"{other} told {who} where {Treasure(a)} is said to be.", $"{who} asked {other} about {Treasure(a)}, and {with?.Name} remembered an old story."), 1);
                     return step.State == PlanStepState.Failed && a.Count(PlanStepKind.AskAround, PlanStepState.Failed) == 3 && step.HasBegun ? ($"{who} has asked three people about {Treasure(a)}, and none of them knew anything.", 1) : ((string, int)?)null;
@@ -320,6 +325,9 @@ namespace FantasySim.Simulation.History
                         case AmbitionKind.GreatWizard when c.Calling == Calling.Necromancer: return ($"{who} no longer cares who is the greatest wizard alive. The dead have more to say to them.", 2);
                         case AmbitionKind.GreatWizard: return (Pick("wizard-up", $"{who} will never be the greatest wizard alive, and has stopped trying.", $"{who} has put their books away. Others are better, and will stay better."), 2);
                         case AmbitionKind.ArmyOfTheDead: return ($"{who} has given up on the dead, and wants to live among people again.", 2);
+                        case AmbitionKind.Slay when a.Count(PlanStepKind.Hunt, PlanStepState.Failed) == 0 && a.Count(PlanStepKind.Rally, PlanStepState.Failed) > 0 && _sim.FindCreature(a.PreyId) is Creature quarry && _sim.Dragons.Of(quarry) != null:
+                            int few = a.Supporters.Count;
+                            return ($"{who} has given up on killing {Prey(a)}, because {(few == 0 ? "nobody" : few == 1 ? "only one person" : $"only {NumberWords.Of(few)} people")} would come along.", 2);
                         case AmbitionKind.Slay: return (Pick("slay-up", $"{who} has given up on killing {Prey(a)}.", $"{who} does not go after {Prey(a)} any more."), 1);
                         default: return (Pick("treasure-up", $"{who} has stopped looking for {Treasure(a)}.", $"{who} says now that {Treasure(a)} is only a story."), 1);
                     }

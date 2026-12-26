@@ -17,7 +17,7 @@ public class WorldSystemsTests
     /// <summary>A restless world, in which everything that can happen does so within two years.</summary>
     private static SimulationConfig Restless(WorldSystems systems)
     {
-        var config = new SimulationConfig { Seed = 16, Systems = systems };
+        var config = new SimulationConfig { Seed = 2, Systems = systems };
         var t = config.Tuning;
         t.Diplomacy.Quarrelsomeness = 5f;
         t.Diplomacy.AllianceHaste = t.War.Haste = 1f;
@@ -30,6 +30,7 @@ public class WorldSystemsTests
         t.Tales.TellingChance = 1f;
         t.Plagues.Chance = 0.2f;
         t.Ambitions.Chance = 0.5f;
+        t.Dragons.WakingChance = 1f;
         return config;
     }
 
@@ -61,6 +62,7 @@ public class WorldSystemsTests
             On<AmbitionFormedEvent>(WorldSystems.Ambitions);
             On<PlanStepEvent>(WorldSystems.Ambitions);
             On<RumourEvent>(WorldSystems.Rumours);
+            On<DragonEvent>(WorldSystems.Dragons);
             On<FamilyMomentEvent>(WorldSystems.FamilyStories);
             On<WarMomentEvent>(WorldSystems.WarStories);
             On<VillageMomentEvent>(WorldSystems.VillageStories);
@@ -107,6 +109,7 @@ public class WorldSystemsTests
     [InlineData(WorldSystems.Migration)]
     [InlineData(WorldSystems.Ambitions)]
     [InlineData(WorldSystems.Rumours)]
+    [InlineData(WorldSystems.Dragons)]
     [InlineData(WorldSystems.All)]
     public void AWorldWithoutASystem_GoesOn_WithNoTraceOfIt(WorldSystems without)
     {

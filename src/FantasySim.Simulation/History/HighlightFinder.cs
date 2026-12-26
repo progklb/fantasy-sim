@@ -18,7 +18,7 @@ namespace FantasySim.Simulation.History
         /// <summary>What a moment has to be worth to be in it.</summary>
         private const double Enough = 0.75;
         /// <summary>What turns a life around, or ends a war. Killing and being killed belongs to it, too.</summary>
-        private static readonly HashSet<string> Turns = new HashSet<string> { "AmbitionFormed", "AmbitionEnded", "PlanStep", "Madness", "LeaderChanged", "Peace" };
+        private static readonly HashSet<string> Turns = new HashSet<string> { "AmbitionFormed", "AmbitionEnded", "PlanStep", "Madness", "LeaderChanged", "Peace", "Dragon" };
         /// <summary>What is good to know, but hardly ever leads to anything.</summary>
         private static readonly HashSet<string> Asides = new HashSet<string>
         { "TaleGrew", "TaleTwisted", "LegendBorn", "Tradition", "Road", "CaravanDeparted", "CaravanTraded", "Pact", "Prayer", "SpellCast", "LevelUp", "Epithet", "StructureBuilt", "Calling" };

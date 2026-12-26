@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
+using FantasySim.Simulation.Dragons;
 using FantasySim.Simulation.Lore;
 using FantasySim.Simulation.Social;
 using Groundwork.Foundation;
@@ -40,12 +41,15 @@ namespace FantasySim.Simulation.History
             }
         }
 
+        /// <summary>People have a story to tell, and so does a dragon that has woken up.</summary>
+        private bool HasAStory(Creature c) => c.Species.IsSapient || _sim.Dragons.Of(c) is Terror t && t.WasSeen;
+
         /// <summary>People whose name contains this, those whose name starts with it first, then the living, then the best known.</summary>
         public IReadOnlyList<Creature> Find(string name)
         {
             name = name.Trim();
             if (name.Length == 0) return Array.Empty<Creature>();
-            return _sim.Creatures.All.Concat(_sim.Dead).Where(c => c.Species.IsSapient && c.FullName.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+            return _sim.Creatures.All.Concat(_sim.Dead).Where(c => HasAStory(c) && c.FullName.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
                 .OrderByDescending(c => c.FullName.StartsWith(name, StringComparison.OrdinalIgnoreCase)).ThenByDescending(c => c.IsAlive)
                 .ThenByDescending(c => c.Renown).ThenBy(c => c.Id).ToList();
         }
@@ -56,7 +60,7 @@ namespace FantasySim.Simulation.History
             var lines = new Dictionary<EntityId, int>();
             foreach (var e in _sim.Chronicle.Entries) foreach (var p in e.People) lines[p.Who] = (lines.TryGetValue(p.Who, out int n) ? n : 0) + 1;
             var highlights = new HighlightFinder(_sim);
-            return lines.Where(l => l.Value >= atLeast).Select(l => _sim.FindCreature(l.Key)).OfType<Creature>().Where(c => c.Species.IsSapient)
+            return lines.Where(l => l.Value >= atLeast).Select(l => _sim.FindCreature(l.Key)).OfType<Creature>().Where(HasAStory)
                 .Select(c => Of(c, highlights)).Where(s => s.Events.Count() >= atLeast)
                 .OrderByDescending(s => s.Events.Sum(e => e.Importance)).ThenBy(s => s.Id).ToList();
         }
@@ -209,6 +213,7 @@ namespace FantasySim.Simulation.History
         {
             string kind = c.Species.Name.ToLowerInvariant() + (c.Calling > Calling.Commoner ? " " + c.Calling.ToString().ToLowerInvariant() : "");
             string born = c.BirthTick < 0 ? $"{AgeAt(c, 0)} years old when this history began" : $"born in year {YearOf(c.BirthTick)}";
+            if (_sim.Dragons.Of(c) is Terror t && t.WasSeen) born += _sim.Settlements.All.OrderBy(s => s.Center.StepsTo(t.Lair)).FirstOrDefault() is { } near ? $". Its lair is a cave {near.Center.StepsTo(t.Lair)} steps from {near.Name}" : "";
             string text = $"{("aeiou".IndexOf(kind[0]) >= 0 ? "An" : "A")} {kind}, {born}.";
             if (c.DeathTick is long died) text += $" {c.Name} {Chronicle.Fate(c.CauseOfDeath ?? "old age")} in year {YearOf(died)}, aged {AgeAt(c, died)}.";
             if (_homes.TryGetValue(c.Id, out var stays))
@@ -237,6 +242,11 @@ namespace FantasySim.Simulation.History
         {
             var now = new List<string>();
             if (!c.IsAlive) return now;
+            if (_sim.Dragons.Of(c) is Terror t)
+            {
+                now.AddRange(_sim.Chronicle.Dragons.Now(c, t));
+                return now;
+            }
             string? home = _sim.Settlements.Get(c.SettlementId)?.Name;
             var partner = _sim.Creatures.Get(c.PartnerId);
             now.Add($"{c.Name} is {AgeAt(c, _sim.Clock.Tick)}{(home == null ? ", and has no home" : " and lives in " + home)}{(partner == null || partner.SettlementId != c.SettlementId ? "" : $" with {partner.Name}")}.");

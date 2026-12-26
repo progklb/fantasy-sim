@@ -10,7 +10,7 @@ namespace FantasySim.Tests;
 /// <summary>The core announces what happens and asks <see cref="IStoryInfluence"/>. It knows nothing else about the stories.</summary>
 public class StoryBoundaryTests
 {
-    private static readonly string[] Core = { "Ambitions", "Arcana", "Behaviours", "Combat", "Creatures", "Engine", "Lineages", "Rumours", "Social", "Species", "Trade" };
+    private static readonly string[] Core = { "Ambitions", "Arcana", "Behaviours", "Combat", "Creatures", "Dragons", "Engine", "Lineages", "Rumours", "Social", "Species", "Trade" };
 
     [Fact]
     public void TheCore_DoesNotKnowTheStories()

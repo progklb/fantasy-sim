@@ -54,6 +54,7 @@ namespace FantasySim.Simulation.Ambitions
         {
             _rng = rng;
             Listen<CreatureDiedEvent>(OnDied);
+            Listen<DragonEvent>(OnDragon);
             Listen<LeaderChangedEvent>(e =>
             {
                 if (!_leaders.TryGetValue(e.Settlement.Id, out var led)) _leaders[e.Settlement.Id] = led = new List<EntityId>();
@@ -192,7 +193,7 @@ namespace FantasySim.Simulation.Ambitions
             bool isSlayer = Has(c, AmbitionKind.Slay, AmbitionState.Achieved);
             if (p.Altruism > 0.55f && p.Bravery > 0.55f && (c.Calling == Calling.Warrior || c.Calling == Calling.Ranger || c.Calling == Calling.Cleric) || isSlayer)
             {
-                var beast = _killers.Select(k => _sim.Creatures.Get(k.Key)).OfType<Creature>().Where(b => b.IsAlive && !IsHunted(b) && IsWithinReach(b.Position, s.Center, 40)).OrderBy(b => b.Position.StepsTo(s.Center)).ThenBy(b => b.Id).FirstOrDefault();
+                var beast = _killers.Select(k => _sim.Creatures.Get(k.Key)).OfType<Creature>().Where(b => b.IsAlive && !IsHunted(b) && !HasHadEnoughOf(b, c) && IsWithinReach(b.Position, s.Center, 40)).OrderBy(b => b.Position.StepsTo(s.Center)).ThenBy(b => b.Id).FirstOrDefault();
                 if (beast != null) yield return new Wish(c, AmbitionKind.Slay, isSlayer ? AmbitionCause.Calling : AmbitionCause.Nature, isSlayer ? 1.6f : 1f, prey: beast.Id);
             }
 
@@ -271,7 +272,7 @@ namespace FantasySim.Simulation.Ambitions
             var master = killer.IsUndead ? _sim.Creatures.Get(killer.LeaderId) : null;
             if (master != null && Of(master) is Ambition war && war.Kind == AmbitionKind.ArmyOfTheDead) war.Toll++;
             var prey = killer.IsUndead ? master : killer;
-            if (prey == null || !prey.IsAlive || !prey.IsNamed || prey.Species.Size == Species.CreatureSize.Huge) return;
+            if (prey == null || !prey.IsAlive || !prey.IsNamed) return;
             if (!killer.IsUndead) _killers[killer.Id] = (_killers.TryGetValue(killer.Id, out int n) ? n : 0) + 1;
 
             if (IsHunted(prey)) return;

@@ -19,7 +19,7 @@ namespace FantasySim.Simulation.Lore
     /// They pass to heirs, are looted from the dead, stolen, buried and lost, and people go looking for them.
     /// A village never forgets what was taken from it.
     /// </summary>
-    public sealed class ArtifactSystem : WorldSystem
+    public sealed partial class ArtifactSystem : WorldSystem
     {
         private const int SmallestWorkshop = 14;
 
@@ -493,6 +493,7 @@ namespace FantasySim.Simulation.Lore
             if (a.IsForgotten || !_rng.Chance((0.01f + a.Fame * 0.0004f) * Tuning.Questing) || _sim.Creatures.All.Any(c => c.QuestArtifactId == a.Id)) return;
             var at = PositionOf(a);
             var guardian = IsHoarded(a) ? _sim.Creatures.Get(a.HolderId) : null;
+            if (guardian != null && _sim.Dragons.Of(guardian) != null) return; // that takes another kind of person
             int region = _sim.World.Map.RegionOf(at);
             var hero = _sim.Creatures.All.Where(c => c.IsAlive && c.Species.IsSapient && c.IsAdult(_sim.Clock) && !c.IsElder(_sim.Clock) && c.WarbandId == 0 && c.CaravanId == 0
                     && c.QuestArtifactId == 0 && c.Pregnancy == null && c.HealthFraction > 0.8f && c.SettlementId != 0

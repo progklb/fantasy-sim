@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Groundwork.Foundation;
 using Groundwork.Names;
@@ -85,7 +86,16 @@ namespace FantasySim.Simulation.Creatures
         public static string FirstName(string speciesId, Sex sex, Rng rng) => Of(speciesId).Invent(rng, sex == Sex.Female ? "female" : "male");
 
         /// <summary>A name for a new family, or null for a race that has none.</summary>
-        public static string? FamilyName(string speciesId, Rng rng) => Of(speciesId) is var race && race.Has("clan") ? race.Invent(rng, "family") : null;
+        public static string? FamilyName(string speciesId, Rng rng) => Of(speciesId) is var race && race.Has("clan") ? Smooth(race.Invent(rng, "family")) : null;
+
+        /// <summary>"Hill" and "ley" make Hilley, and "Brook" and "brook" make Brook.</summary>
+        internal static string Smooth(string name)
+        {
+            int half = name.Length / 2;
+            if (name.Length % 2 == 0 && string.Equals(name.Substring(0, half), name.Substring(half), StringComparison.OrdinalIgnoreCase)) return name.Substring(0, half);
+            for (int i = 2; i < name.Length; i++) if (name[i] == name[i - 1] && name[i] == name[i - 2]) return name.Remove(i, 1);
+            return name;
+        }
 
         public static string PlaceName(Rng rng) => Places.Invent(rng, "place");
 

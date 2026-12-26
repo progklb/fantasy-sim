@@ -21,6 +21,19 @@ namespace FantasySim.Simulation.Behaviours
                 return brain;
             }
 
+            if (s.Has(Trait.Hoarder))
+            {
+                // It has a lair to go back to, and does not roam.
+                brain.Add(new DragonBehaviour());
+                brain.Add(new DrinkBehaviour());
+                brain.Add(new SleepBehaviour());
+                brain.Add(new AttackBehaviour());
+                brain.Add(new HuntBehaviour());
+                brain.Add(new ScavengeBehaviour());
+                brain.Add(new IdleBehaviour());
+                return brain;
+            }
+
             brain.Add(new DrinkBehaviour());
             brain.Add(new SleepBehaviour());
             brain.Add(new SeekWarmthBehaviour());

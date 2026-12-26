@@ -35,7 +35,9 @@ namespace FantasySim.Simulation.History
         internal AmbitionTeller Ambitions => _ambitions;
 
         private readonly RumourTeller _rumours;
+        private readonly DragonTeller _dragons;
         internal RumourTeller Rumours => _rumours;
+        internal DragonTeller Dragons => _dragons;
 
         /// <summary>A new line. If more comes of it within the same hour, the same entry gets a new text.</summary>
         public event Action<ChronicleEntry>? EntryAdded;
@@ -48,6 +50,7 @@ namespace FantasySim.Simulation.History
             _sim = sim;
             _ambitions = new AmbitionTeller(sim);
             _rumours = new RumourTeller(sim);
+            _dragons = new DragonTeller(sim);
             _capacity = capacity;
             var bus = sim.Events;
             bus.Subscribe<BirthEvent>(OnBirth);
@@ -69,7 +72,8 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<DivineActEvent>(e => Tell(e, e.Description, 3, e.Location));
             bus.Subscribe<StructureBuiltEvent>(OnBuilt);
             bus.Subscribe<StructureCollapsedEvent>(OnCollapsed);
-            bus.Subscribe<FireStartedEvent>(e => Note(e.Tick, $"{Capitalise(e.Cause)} started a wildfire near {Describe(e.Position)}.", 2, e.Position));
+            // What burns during a raid is told with the raid.
+            bus.Subscribe<FireStartedEvent>(e => { if (!_sim.Dragons.IsRaiding(e.Position)) Note(e.Tick, $"{Capitalise(e.Cause)} started a wildfire near {Describe(e.Position)}.", 2, e.Position); });
             bus.Subscribe<FireBurnedOutEvent>(e => { if (e.TilesBurned > 10) Note(e.Tick, $"The wildfire burned out after consuming {e.TilesBurned} acres.", 2, null); });
             bus.Subscribe<SpellCastEvent>(OnSpell);
             bus.Subscribe<TraditionEvent>(OnTradition);
@@ -85,7 +89,9 @@ namespace FantasySim.Simulation.History
             bus.Subscribe<MagicRevealedEvent>(e => Tell(e, Capitalise(e.Story) + ".", 3, e.Location, e.Bearer));
             bus.Subscribe<MagicMomentEvent>(e => Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, e.Bearer));
             bus.Subscribe<MadnessEvent>(OnMadness);
-            bus.Subscribe<QuestBegunEvent>(e => Tell(e, $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position, e.Hero, e.Guardian));
+            bus.Subscribe<DragonEvent>(OnDragon);
+            bus.Subscribe<QuestBegunEvent>(e => Tell(e, e.Guardian?.IsDormant == true
+                ? $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to steal {e.Artifact.Name} from the hoard of the dragon {e.Guardian.Name}, which is asleep." : $"{e.Hero.Label} of {SettlementName(e.Hero)} set out to find {e.Artifact.Name}{(e.Guardian == null ? "" : $", in the keeping of {e.Guardian.Name} the {e.Guardian.Species.Name.ToLowerInvariant()}")}.", 2, e.Hero.Position, e.Hero, e.Guardian));
             bus.Subscribe<HeistPlannedEvent>(e => Tell(e, $"{e.Thief.Label} of {SettlementName(e.Thief)} set out for {e.Target.Name} to {(e.IsReclaiming ? "bring back" : "steal")} {e.Artifact.Name}{_sim.Motives.WhySteal(e)}.", 2, e.Thief.Position, e.Thief));
             bus.Subscribe<LegendBornEvent>(e => Tell(e, $"The tale of how {e.Tale.Told} is now told in {NumberWords.Of(e.Tale.KnownBy.Count)} villages.", 3, null, Hero(e.Tale)));
             bus.Subscribe<TaleGrewEvent>(e => Tell(e, $"In {e.Settlement.Name} they now say that {e.Tale.Told}. In truth, {e.Tale.Hero} {e.Tale.TruePhrase}.", 2, e.Settlement.Center, Hero(e.Tale)));
@@ -163,6 +169,14 @@ namespace FantasySim.Simulation.History
         {
             entry.Retell(text, importance, topic ?? entry.Topic);
             entry.Cast(_sim, entry.People);
+        }
+
+        private void OnDragon(DragonEvent e)
+        {
+            // Those who died in it have a line of their own, and those who lost their home don't.
+            var lost = e.Raid == null ? Enumerable.Empty<ChronicleRole>() : Were(e.Raid.Homeless, "lost their home that night");
+            var who = new[] { e.Dragon, e.Person }.Where(c => c != null).Select(c => new ChronicleRole(c!.Id)).Concat(lost);
+            Tell(e, _dragons.Tell(e) + ".", 3, e.Village?.Center ?? e.Terror.Lair, who, null, e.Village?.Name);
         }
 
         private void OnEpithet(EpithetEvent e)
@@ -494,7 +508,7 @@ namespace FantasySim.Simulation.History
 
         private void OnLevel(LevelUpEvent e)
         {
-            if (!e.Creature.IsNamed || e.Level % 5 != 0) return;
+            if (!e.Creature.IsNamed || !e.Creature.Species.IsSapient || e.Level % 5 != 0) return;
             string title = CallingInfo.Title(e.Creature.Calling, e.Level);
             Tell(e, $"{e.Creature.Label} reached level {e.Level}" + (title != e.Creature.Calling.ToString() ? $" and is hailed as {title}." : "."), 2, e.Creature.Position, e.Creature);
         }
@@ -503,6 +517,7 @@ namespace FantasySim.Simulation.History
         {
             var s = e.Structure;
             var village = _sim.Settlements?.Get(s.SettlementId);
+            if (e.Cause == "dragonfire") return; // that belongs to the story of the raid
             if (s.Kind == StructureKind.Farm || e.Cause == "decay" && village == null) return; // nobody was there to see it
             string where = village == null ? "" : " in " + village.Name;
             var namesake = _sim.Villages?.NamesakeOf(s.Id);

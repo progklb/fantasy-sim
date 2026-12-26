@@ -33,6 +33,7 @@ namespace FantasySim.Simulation
         public MigrationTuning Migration { get; set; } = new MigrationTuning();
         public AmbitionTuning Ambitions { get; set; } = new AmbitionTuning();
         public RumourTuning Rumours { get; set; } = new RumourTuning();
+        public DragonTuning Dragons { get; set; } = new DragonTuning();
         public FamilyStoryTuning FamilyStories { get; set; } = new FamilyStoryTuning();
         public WarStoryTuning WarStories { get; set; } = new WarStoryTuning();
         public VillageStoryTuning VillageStories { get; set; } = new VillageStoryTuning();
@@ -295,6 +296,37 @@ namespace FantasySim.Simulation
 
         [Knob("How many years it takes before nobody minds any more.", 1, 100)]
         public float Memory { get; set; } = 12f;
+    }
+
+    /// <summary>Dragons.</summary>
+    public sealed class DragonTuning
+    {
+        [Knob("The chance per year that a sleeping dragon wakes up by itself.", 0, 1)]
+        public float WakingChance { get; set; } = 0.02f;
+
+        [Knob("The chance per year that somebody sets out to steal from its hoard while it sleeps, which may wake it.", 0, 1)]
+        public float ThiefChance { get; set; } = 0.02f;
+
+        [Knob("How many days there are between two raids, on average.", 2, 200)]
+        public int DaysBetweenRaids { get; set; } = 12;
+
+        [Knob("The fewest raids it takes until a dragon has had enough and goes back to sleep.", 1, 50)]
+        public int FewestRaids { get; set; } = 3;
+
+        [Knob("The most raids it takes.", 1, 50)]
+        public int MostRaids { get; set; } = 6;
+
+        [Knob("After so many years it goes back to sleep in any case.", 1, 50)]
+        public float LongestTerror { get; set; } = 5f;
+
+        [Knob("How many years it sleeps at least after that.", 0, 200)]
+        public float LongSleep { get; set; } = 15f;
+
+        [Knob("How likely a frightened leader is to pay a dragon to go elsewhere.", 0, 1)]
+        public float Tribute { get; set; } = 0.35f;
+
+        [Knob("For how many years a dragon leaves a village alone that has paid it.", 0, 50)]
+        public float YearsOfPeace { get; set; } = 2f;
     }
 
     /// <summary>Stories in families.</summary>

@@ -136,7 +136,10 @@ namespace FantasySim.Tests
 
             // A world from before the chronicle knew who a line is about still has lives in it.
             foreach (var e in loaded.Chronicle.Entries) typeof(ChronicleEntry).GetField("_people", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(e, null);
-            Assert.Contains(loaded.Lives.Of(lives[0].Id)!.Events, e => e.Text.Contains(lives[0].Name.Split(' ')[0]));
+            file = new MemoryStream();
+            WorldSave.Write(loaded, file);
+            var old = WorldSave.Read(new MemoryStream(file.ToArray()));
+            Assert.Contains(old.Lives.Of(lives[0].Id)!.Events, e => e.Text.Contains(lives[0].Name.Split(' ')[0]));
         }
     }
 }

@@ -44,6 +44,7 @@ namespace FantasySim.Simulation.Ambitions
             foreach (var w in WishesToFeed(c, s)) yield return w;
             foreach (var w in WishesForPeace(c, s)) yield return w;
             foreach (var w in WishesForSomeone(c, s)) yield return w;
+            foreach (var w in WishesToSlay(c, s)) yield return w;
         }
 
         private IEnumerable<Wish> WishesToFeed(Creature c, Settlement s)

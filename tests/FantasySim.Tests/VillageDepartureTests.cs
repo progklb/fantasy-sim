@@ -72,8 +72,9 @@ public class VillageDepartureTests
         Assert.Equal(_village.Id, colony.ParentId);
         Assert.Equal(one.Id, colony.LeaderId);
         Assert.Equal(_village.Id, other.SettlementId);
-        Assert.Contains($"founded by {one.Label}, who led settlers out of {_village.Name}, because they and {other.Label} could no longer stand each other. ", Last);
-        Assert.Contains($"because they would rather live with {one.Name} than with {other.Name}", Last);
+        string founded = _sim.Chronicle.Entries.Last(e => e.Text.Contains("founded by")).Text; // what they brought along with them comes after that
+        Assert.Contains($"founded by {one.Label}, who led settlers out of {_village.Name}, because they and {other.Label} could no longer stand each other. ", founded);
+        Assert.Contains($"because they would rather live with {one.Name} than with {other.Name}", founded);
         Assert.True(_sim.Diplomacy.Ledger.Between(colony.Id, _village.Id).Trust <= -20f);
         Assert.True(_sim.Influence.WontLiveIn(one, _village));
 

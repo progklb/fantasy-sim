@@ -72,6 +72,16 @@ A village only knows what somebody has told it. Traders, settlers and people who
 - **Friends keep quiet,** and lose trust when it comes out.
 - **News is almost always right.** Tales of heroes grow in the telling. News does not, because people act on it.
 
+### Dragons
+
+A dragon sleeps in a cave on a hoard of old treasures. In many worlds it never wakes up. When it does, a whole region has to deal with it.
+
+- **Why it wakes up:** by itself, one day, or because somebody stole from its hoard. Then the thief's village is the first to pay for it.
+- **What it does:** it comes at night every few weeks, burns houses, and takes food and treasure. Children are never burned.
+- **What a village can do:** pay it to go elsewhere, and be blamed by the village that is raided instead. Or send someone to kill it.
+- **How it dies:** someone finds out where its weak spot is, gathers people from every village that has lost houses, and goes with them. Most who try alone don't come back.
+- **What is left:** the gold. Shared, it brings villages together. Kept, it starts a new quarrel. A dragon that nobody kills goes back to sleep after a few years.
+
 ### Abilities that grow
 
 Everyone is born with six abilities. Training can add up to four points to each, and a treasure made for it can lend up to three more.
@@ -87,6 +97,13 @@ Everyone is born with six abilities. Training can add up to four points to each,
 3. Nudge one person: a dream, a stirred temper, bad luck, a treasure in the right hands.
 4. See what the world makes of it.
 5. Go back to a moment and try again with what you learned, or live with the result. Going back costs something: probably a **limited number for each goal**, such as three to dethrone a king, or a number that suits the puzzle. Another option is that it costs faith.
+
+**Proposed** way to nudge anyone, an idea to come back to:
+
+- **About eight kinds of nudge,** such as stir a grudge, plant an ambition or wake a treasure. The player aims each one at a person.
+- **Worded from real history.** "Make Snikug angry" becomes "Remind Snikug who killed their mother". That keeps a small number of kinds from feeling generic.
+- **One opens the next.** A treasure takes hold of its owner, a leader starts to want it, and the owner comes to see that leader as a thief. Nobody scripted the ending.
+- **First step:** stir a grudge, plant an ambition and wake a treasure, in the terminal version. Then run them on many random worlds, to see how often they change who leads. The risk is balance.
 
 What should make that interesting:
 
@@ -125,18 +142,17 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 
 **Decided:** the core systems come first, so that several kinds of game can grow out of them. Ambitions and plans were the first step, in 0.21.0.
 
-**Done since:** news between villages (0.26.0), and heroes who feed the hungry, make peace and bring people home (0.27.0).
+**Done since:** news between villages (0.26.0), heroes who feed the hungry, make peace and bring people home (0.27.0), and dragons that matter (0.28.0).
 
 **To do,** from reading sixty test worlds:
 
-- **Dragons are too quiet.** They killed people in only six worlds, and nobody ever killed a dragon.
 - **Systems could use each other more.** A villain who has to cross the map could travel with a caravan. More examples are on the Ideas sheet.
 
 **Proposed** order from here:
 
 1. **More steps for plans,** such as spreading a rumour, calling in a debt, blackmail, or hiring someone.
 2. **More ambitions,** such as adventure, revenge on one person, or a great work.
-3. **Nudges,** so that a player can start, help or spoil a plan.
+3. **Nudges,** so that a player can start, help or spoil a plan. Start with three kinds, as described under "What the player does".
 4. **One mode,** played from start to finish in the terminal version.
 
 ## Open questions

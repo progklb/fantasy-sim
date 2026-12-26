@@ -121,6 +121,8 @@ namespace FantasySim.Simulation.Ambitions
         Seek,
         /// <summary>Go home together.</summary>
         LeadHome,
+        /// <summary>Ask someone old or learned where a dragon can be wounded.</summary>
+        LearnWeakness,
     }
 
     public enum PlanStepState { Doing, Done, Failed }
@@ -152,6 +154,10 @@ namespace FantasySim.Simulation.Ambitions
         public PlanStepState State { get; internal set; }
         /// <summary>What came of it, if that needs saying: a treasure they were given, or a point they gained.</summary>
         public int Result { get; internal set; }
+
+        /// <summary>On a hunt for a dragon: true once everyone has gone in, and when that was.</summary>
+        internal bool HasCharged { get; set; }
+        internal long ChargeTick { get; set; }
 
         internal PlanStep(PlanStepKind kind, long since, long until) { Kind = kind; Since = since; Until = until; }
     }

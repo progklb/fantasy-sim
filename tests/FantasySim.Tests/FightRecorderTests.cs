@@ -29,7 +29,7 @@ public class FightRecorderTests
         _sim.Species.SetRelation(_ours.SpeciesId, _theirs.SpeciesId, 0f);
     }
 
-    private List<Creature> Adults(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.IsAdult(_sim.Clock) && c.CaravanId == 0 && c.GangId == 0).ToList();
+    private List<Creature> Adults(Settlement s) => _sim.Creatures.All.Where(c => c.SettlementId == s.Id && c.IsAlive && c.Species.Id == s.SpeciesId && c.IsAdult(_sim.Clock) && c.CaravanId == 0 && c.GangId == 0).ToList();
     private void Feel(Creature a, Creature b, float opinion) => a.Relationships.Adjust(b.Id, opinion - a.Relationships.Opinion(b.Id), _sim.Clock.Tick);
     private void Hit(Creature a, Creature b) => _sim.Events.Publish(new AttackEvent(_sim.Clock.Tick, a, b, true, 1, "hits"));
 

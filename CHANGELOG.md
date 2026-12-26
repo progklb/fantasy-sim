@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.28.0 (2026-12-26)
+
+Dragons matter. A dragon sleeps on its hoard for years, and in most worlds nobody ever sees it. When it wakes up, every village around it has a problem.
+
+- **It sleeps in a cave,** on a hoard with one or two old treasures. It wakes up by itself one day, or because somebody stole from it or tried to.
+- **It comes at night,** every few weeks: it burns houses down, eats part of the food and sometimes takes a treasure. Its fire never harms children.
+- **Thieves are blamed.** The dragon comes to the village of the thief first, and people there know whose fault it is.
+- **Villages can pay it to go elsewhere,** with a treasure or most of their food. The village that is raided instead blames them for it.
+- **It can be killed.** Someone who wants to do it first asks around for its weak spot, and then for people who come along, also from other villages that
+  have lost houses. They take food with them, wait near the cave until everyone is there, go in
+  together in the morning, and don't run at the first wound. Going alone hardly ever works.
+- **The gold.** Whoever killed it shares the gold with every village that it had burned, which brings them closer, or keeps it, which starts a new quarrel.
+  They are called the Dragonslayer, whatever they were known for before.
+- **If nobody kills it,** it has had enough after a few raids, and goes back to sleep for many years.
+- **A page of its own:** `--life Vyrmathrax` tells the story of a dragon like that of a person, once somebody has seen it.
+- **Beasts in general:** whoever has given up on hunting a beast leaves it to others for four years. Beasts are no longer said to have reached a level.
+- **Fixed:** new worlds no longer make family names like Hillley and Brookbrook.
+- **Settings:** the `Dragons` part has nine, such as how often dragons wake up and how many raids it takes. `--without dragons` brings back the old kind,
+  which flies around and hardly does anything.
+- **For developers:** `sim.Dragons.All` and `Of(creature)` give a `Terror` with its `DragonRaid`s, and there is a `DragonEvent`. New: `Creature.IsDormant`,
+  `RumourKind.Dragon` and `PlanStepKind.LearnWeakness`. Older saves load, and the dragon in them lies down to sleep.
+
 ## 0.27.0 (2026-12-26)
 
 Some people want something for others: food for a starving village, an end to a war, or a home for someone who has none. News from

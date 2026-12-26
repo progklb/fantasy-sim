@@ -53,6 +53,7 @@ namespace FantasySim.Simulation.Rumours
             Listen<AmbitionEndedEvent>(OnAmbitionEnded);
             Listen<ArtifactEvent>(OnArtifact);
             Listen<RobberyEvent>(OnRobbery);
+            Listen<DragonEvent>(OnDragon);
             Listen<WarDeclaredEvent>(e =>
             {
                 var both = new[] { e.Defender.Id, e.Attacker.Id };
@@ -117,6 +118,7 @@ namespace FantasySim.Simulation.Rumours
             {
                 case RumourKind.Famine: return Now - r.Tick < Year && _sim.Settlements.Get(r.VillageId) != null;
                 case RumourKind.War: return _sim.Diplomacy.Ledger.AtWar(r.VillageId, r.OtherVillageId);
+                case RumourKind.Dragon: return _sim.Creatures.Get(r.DoneBy) is Creature d && d.IsAlive && _sim.Dragons.Of(d)?.IsAwake == true && Now - r.Tick < 2 * Year;
                 case RumourKind.Homeless: return _sim.Creatures.Get(r.DoneBy) is Creature c && c.IsAlive && c.SettlementId == 0 && !_sim.Ambitions.LivesAlone(c);
                 default: return Weight(h) != 0f && _sim.Creatures.Get(h.Believed)?.IsAlive == true;
             }
@@ -166,6 +168,11 @@ namespace FantasySim.Simulation.Rumours
             if (known == null) return;
             known.WasFromThere = hadHome;
             foreach (int id in witnesses) TellKin(KnownIn(id).First(h => h.Rumour == known), killer, _sim.Settlements.Get(id)!);
+        }
+
+        private void OnDragon(DragonEvent e)
+        {
+            if (e.Change == DragonChange.Raided && !_all.Any(r => r.Kind == RumourKind.Dragon && r.DoneBy == e.Dragon.Id && r.VillageId == e.Village!.Id && Now - r.Tick < Year)) Begin(RumourKind.Dragon, e.Dragon, e.Village!.Id, new[] { e.Village.Id });
         }
 
         private void OnPlanStep(PlanStepEvent e)

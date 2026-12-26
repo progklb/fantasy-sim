@@ -40,7 +40,9 @@ namespace FantasySim.Simulation.Behaviours
             c.SetActivity((c.Self.QuestIsHeist ? "plotting to steal " : "searching for ") + a.Name);
             var r = c.MoveTowards(c.Sim.Artifacts.PositionOf(a), 1);
             if (r == MoveResult.Blocked) { c.Self.QuestArtifactId = 0; return ActionStatus.Failed; }
-            if (r == MoveResult.Arrived && c.Self.QuestIsHeist) c.Sim.Artifacts.AttemptHeist(c.Self, a);
+            // Nobody walks up to a dragon and asks for it.
+            if (r == MoveResult.Arrived && c.Sim.Creatures.Get(a.HolderId) is Creature d && c.Sim.Dragons.Of(d) != null) c.Sim.Dragons.Sneak(c.Self, a, d);
+            else if (r == MoveResult.Arrived && c.Self.QuestIsHeist) c.Sim.Artifacts.AttemptHeist(c.Self, a);
             return r == MoveResult.Arrived ? ActionStatus.Succeeded : ActionStatus.Running;
         }
     }

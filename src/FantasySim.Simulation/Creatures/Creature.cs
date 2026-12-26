@@ -119,6 +119,8 @@ namespace FantasySim.Simulation.Creatures
         /// <summary>Human-readable description of what the creature is doing right now.</summary>
         public string Activity { get; internal set; } = "idle";
         public bool IsSleeping { get; internal set; }
+        /// <summary>True for a dragon that sleeps for years. It needs nothing, and notices nothing until somebody wakes it.</summary>
+        public bool IsDormant { get; internal set; }
         /// <summary>What it thinks of the gods, shaped by what it has witnessed and heard.</summary>
         public Belief Belief { get; } = new Belief();
         /// <summary>0..1 certainty that the gods exist. See <see cref="Belief"/> for whether that is love or hatred.</summary>

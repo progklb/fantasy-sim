@@ -306,6 +306,7 @@ namespace FantasySim.Simulation.Behaviours
                 {
                     bool desperate = c.Satisfaction(StandardNeeds.Hunger) < 0.08f && self.Personality.Aggression > 0.6f;
                     if (!self.Species.Maneater && !desperate) continue;
+                    if (self.Species.Has(Trait.Hoarder)) continue; // when it wants people, it comes for the whole village
                     // Even monsters prefer a lone victim to a crowd.
                     int guards = 0;
                     foreach (var g in c.Senses.Nearby) if (g != o && g.Species.IsSapient && g.Position.StepsTo(o.Position) <= 3) guards++;

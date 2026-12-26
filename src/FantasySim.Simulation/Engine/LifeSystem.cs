@@ -43,6 +43,8 @@ namespace FantasySim.Simulation.Engine
                 return;
             }
 
+            if (c.IsDormant) return;
+
             if (c.Species.IsSapient && c.Calling == Calling.None && c.IsAdult(clock)) ComeOfAge(c);
 
             float speed = c.Species.Speed;
@@ -205,7 +207,7 @@ namespace FantasySim.Simulation.Engine
                 c.Needs.Satisfaction(StandardNeeds.Hunger) > 0.3f && c.Needs.Satisfaction(StandardNeeds.Thirst) > 0.3f)
             {
                 float heal = c.MaxHitPoints / 96f * (c.IsSleeping ? 2f : 1f) * (1f + Math.Max(0, c.Abilities.Modifier(Ability.Constitution)) * 0.2f);
-                c.Heal(heal);
+                c.Heal(s.Has(Trait.Hoarder) ? heal * 0.25f : heal); // so old a creature takes weeks to get over a wound
             }
             if (s.Has(Trait.Regeneration)) c.Heal(2f);
             if (c.Status.Has(StatusKind.Regenerating)) c.Heal(1f);

@@ -64,6 +64,7 @@ namespace FantasySim.Simulation.Ambitions
                 PlanStepKind.March => $"leading the dead to {_sim.Settlements.Find(_all.First(a => a.Step == step).VillageId)?.Name}",
                 PlanStepKind.Hunt => $"hunting {with?.Name}",
                 PlanStepKind.AskAround => $"asking {with?.Name} about old times",
+                PlanStepKind.LearnWeakness => $"asking {with?.Name} about dragons",
                 PlanStepKind.AskForFood => $"asking {with?.Name} for food",
                 PlanStepKind.GatherFood => "gathering food for others",
                 PlanStepKind.StealFood => "waiting for everyone to fall asleep",
@@ -128,6 +129,7 @@ namespace FantasySim.Simulation.Ambitions
             var hunter = _sim.Creatures.Get(a.HolderId);
             var prey = _sim.Creatures.Get(a.PreyId);
             if (hunter == null || prey == null || !(a.Step is PlanStep step)) return null;
+            if (IsDragon(prey)) return PlaceBeforeTheDragon(a, step, c, hunter, prey);
             int left = hunter.Position.StepsTo(prey.Position);
             if (c != hunter) return left > 2 && c.Position.StepsTo(hunter.Position) > 2 ? hunter.Position : prey.Position;
             bool isAlone = a.Supporters.Select(_sim.Creatures.Get).Any(s => s != null && s.IsAlive && s.HealthFraction >= 0.5f && s.Position.StepsTo(c.Position) > 4);
@@ -221,6 +223,7 @@ namespace FantasySim.Simulation.Ambitions
                     c.MovedTick = Now;
                     return true;
                 case PlanStepKind.BindDead: return Bind(a, c, step);
+                case PlanStepKind.LearnWeakness: return _rng.Chance(0.35f + 0.15f * a.Count(PlanStepKind.LearnWeakness, PlanStepState.Failed));
                 case PlanStepKind.AskAround: return _rng.Chance(0.25f + 0.1f * a.Count(PlanStepKind.AskAround, PlanStepState.Failed));
                 case PlanStepKind.Search:
                     var treasure = _sim.Artifacts.Registry.Get(a.ArtifactId);
