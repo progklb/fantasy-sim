@@ -84,7 +84,7 @@ namespace FantasySim.Simulation.Lore
                 _sim.Diplomacy.Ledger.Between(e.Home.Id, e.Host.Id).AdjustTrust(20f);
             }
             else if (owed != null && isFirst)
-                story = $"{e.Master.Label} brought food from {e.Home.Name} to {e.Host.Name}. {Span2(Now - owed.LastTick)} ago it had been the other way round";
+                story = $"{e.Master.Label} brought food from {e.Home.Name} to {e.Host.Name}. {Span2(Now - owed.LastTick)} ago it had been {e.Host.Name} that fed {e.Home.Name}";
             else if (isFirst) story = $"{e.Master.Label} brought food from {e.Home.Name} to {e.Host.Name}, where people were starving";
             else
             {
@@ -183,12 +183,12 @@ namespace FantasySim.Simulation.Lore
                     poor.Relationships.Adjust(c.Id, -55f, Now);
                     Ends.Add(LooseEndKind.TurnedAway, poor, c, null, Now);
                     Say("turned away", poor, Fresh("turned away", $"{poor.Label} had nothing left to eat, and asked {c.Label} for food. {c.Name} has a full larder, and said no",
-                        $"{c.Label} told {poor.Label}, who had nothing left to eat, that there was no food in the house. {poor.Name} could see it from the door",
-                        $"{poor.Label}, who had nothing left to eat, knocked at the door of {c.Label}. {c.Name} looked out, saw who it was, and did not open",
-                        $"{poor.Label} was starving, and asked {c.Label} for a loaf of bread. {c.Name}, who has plenty, told them to try next door",
+                        $"{c.Label} told {poor.Label}, who had nothing left to eat, that there was no food in the house. That was a lie, and {poor.Name} could see the food from the door",
+                        $"{poor.Label}, who had nothing left to eat, knocked at the door of {c.Label}. {c.Name} did not want to share any food, and did not open",
+                        $"{poor.Label} was starving, and asked {c.Label} for a loaf of bread. {c.Name}, who has plenty, refused, and told them to try next door",
                         $"{poor.Label} had nothing left to eat. {c.Label} said that they should have thought of that at harvest time, and gave them nothing",
                         $"{poor.Label} offered to work for {c.Label} for a meal, because there was nothing left to eat at home. {c.Name} has a full larder, and sent them away",
-                        $"{c.Label} has food for a whole season. {poor.Label}, who had none at all, asked for some of it, and was told that it had been counted"));
+                        $"{c.Label} has food for a whole season. {poor.Label}, who had none at all, asked for some of it. {c.Name} refused, and said that they had counted every loaf"));
                 });
             }
         }

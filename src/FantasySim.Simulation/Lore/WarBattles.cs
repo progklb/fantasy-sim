@@ -74,8 +74,8 @@ namespace FantasySim.Simulation.Lore
                     string who = boast != null ? $"{r.Label}, who had cheered the loudest for this war," : r.Label;
                     Say("ran", r, Fresh("ran",
                         $"{who} ran before the first blow fell at {d.Name}, and was home by supper[. The village has not forgiven them]",
-                        $"{who} saw the people of {d.Name} standing behind their fence, remembered something that they had to do at home, and went to do it[. They were asked what it was, and could not say]",
-                        $"{who} got as far as the fence of {d.Name}, and came home alone, saying that they had been sent for help[. {captain.Label} had sent nobody]"));
+                        $"{who} saw the people of {d.Name} standing behind their fence, was afraid, made up an excuse, and ran home[. Nobody believed the excuse]",
+                        $"{who} got as far as the fence of {d.Name}, and ran home alone. They say that they were sent for help, but {captain.Label} had sent nobody"));
                 });
                 foreach (var y in With(r, m)) yield return y;
             }
@@ -94,8 +94,8 @@ namespace FantasySim.Simulation.Lore
                 band.Resisted = false;
                 Ends.Add(LooseEndKind.Traitor, sentry, leader, null, Now, isKnown: false);
                 Say("saw nothing", sentry, Fresh("saw nothing",
-                    $"{sentry.Label} was looking after the gate of {d.Name}, and saw the warband of {a.Name} from a long way off. They thought about {leader.Label}, whom they cannot stand, and went to bed without telling anyone",
-                    $"{sentry.Label}, who hates {leader.Label}, left the gate of {d.Name} open for the warband of {a.Name}, and was the first to ask who could have done such a thing"), 3);
+                    $"{sentry.Label} was looking after the gate of {d.Name}, and saw the warband of {a.Name} from a long way off. They cannot stand {leader.Label}, who leads the village, so they went to bed without telling anyone",
+                    $"{sentry.Label}, who hates {leader.Label}, left the gate of {d.Name} open for the warband of {a.Name}, and then pretended to know nothing about it"), 3);
             });
             Tell(sentry, m);
         }
@@ -108,8 +108,8 @@ namespace FantasySim.Simulation.Lore
                 Ends.Add(LooseEndKind.Truce, r, x, null, Now);
                 Both(r, x, 20f);
                 Say("kin across the fence", r, Fresh("kin across the fence",
-                    $"{r.Label} came over the fence of {d.Name} with the others, and landed in front of {x.Label}, {Word(x, r)}. They looked at each other[. Then {x.Name} said that they looked thin]",
-                    $"{r.Label} and {x.Label}, {Word(x, r)}, met in the battle for {d.Name}. They stood back to back until it was over[, and nobody on either side could work out whom they were fighting]"), 3);
+                    $"{r.Label} came over the fence of {d.Name} with the others, and landed in front of {x.Label}, {Word(x, r)}. Neither of them wanted to hurt the other, so they did not fight[. {x.Name} said that they looked thin]",
+                    $"{r.Label} and {x.Label}, {Word(x, r)}, met in the battle for {d.Name}. They protected each other until it was over[, and nobody on either side could work out whom they were fighting]"), 3);
             });
 
             var debt = Ends.Between(LooseEndKind.LifeDebt, r, x);
@@ -118,7 +118,7 @@ namespace FantasySim.Simulation.Lore
                 Ends.Remove(debt);
                 Ends.Add(LooseEndKind.Truce, debtor, saviour, null, Now);
                 Both(debtor, saviour, 50f);
-                Say("debt called in", debtor, $"{debtor.Label} saw {From(saviour)} in the battle for {d.Name}, and knew the face. It had been {Span(Now - debt.Since)} since {saviour.Name} let them live. {debtor.Name} pushed them into a shed, turned the key[, and told everyone that it was full of turnips]", 3);
+                Say("debt called in", debtor, $"{debtor.Label} saw {From(saviour)} in the battle for {d.Name}, and knew the face. It had been {Span(Now - debt.Since)} since {saviour.Name} let them live. {debtor.Name} hid them in a shed until it was over, to pay them back[, and told everyone that it was full of turnips]", 3);
             });
 
             var bargain = Disposition.IsKin(r, x) ? null : BargainBetween(r, x);
@@ -133,14 +133,14 @@ namespace FantasySim.Simulation.Lore
                     Say("old customer", r, Fresh("old customer",
                         $"{seller.Label} had sold {buyer.Label} some {bargain.Good} {when}. They saw each other across the fence of {d.Name}, and both went to look for someone else to fight",
                         $"In the middle of the battle for {d.Name}, {buyer.Label} recognised {seller.Label}, and shouted across to them that there had been nothing wrong with the {bargain.Good}[. {seller.Name}, who had sold it to them {when}, shouted back that they were glad to hear it]",
-                        $"{seller.Label} and {buyer.Label} circled each other for most of the battle for {d.Name}[. {seller.Name} still wanted to sell them {bargain.Good} next year]"));
+                        $"{seller.Label} had sold {buyer.Label} some {bargain.Good} {when}. Neither wanted to hurt the other, so they only pretended to fight in the battle for {d.Name}[. {seller.Name} still wanted to sell them {bargain.Good} next year]"));
                 });
             }
             else if (!Disposition.IsKin(r, x) && Mutual(r, x) >= 12f) m.Add("friends across the fence", 5f, () =>
             {
                 Ends.Add(LooseEndKind.Truce, r, x, null, Now);
                 Say("friends across the fence", r, Fresh("friends across the fence",
-                    $"{r.Label} and {x.Label} had liked each other before the war. They fenced for an hour in the battle for {d.Name}, very loudly, and neither of them has a scratch",
+                    $"{r.Label} and {x.Label} had liked each other before the war. In the battle for {d.Name} they only pretended to fight, very loudly, and neither of them has a scratch",
                     $"{r.Label} of {a.Name} found {x.Label} hiding behind a barrel in {d.Name}. They had always got on well, so {r.Name} told the others that nobody was there"));
             });
 
@@ -275,8 +275,8 @@ namespace FantasySim.Simulation.Lore
                     string last = left == null ? "" : $". {left.Label}, who had been standing next to them, is dead"; // the chronicle adds the final full stop itself
                     Say(isRaider ? "ran away" : "hid", c, isRaider
                         ? Fresh("ran away", $"{c.Label} threw away their shield in {d.Name}, because it is easier to run without one{last}", $"Nobody had touched {c.Label} yet when they turned and ran from {d.Name}{last}")
-                        : Fresh("hid", $"{c.Label} was found at the bottom of a flour barrel an hour after the last raider had left {d.Name}[. They said that they had been guarding it{last}]", $"When the raiders had gone, {c.Label} climbed down from a tree and asked how it had gone{last}",
-                            $"{c.Label} says that they fought at the back fence of {d.Name}. There was no fighting at the back fence{last}"));
+                        : Fresh("hid", $"{c.Label} hid in a flour barrel during the battle for {d.Name}, and came out when the last raider had left[. They said that they had been guarding it]{last}", $"{c.Label} hid in a tree while the others fought for {d.Name}, and climbed down when the raiders had gone{last}",
+                            $"{c.Label} hid during the battle for {d.Name}, and lies about it. They say that they fought at the back fence, where nobody fought{last}"));
                 });
 
                 var victim = fallen.FirstOrDefault(x => x.KilledBy == c.Id && battle.WereOpposed(x.Id, c.Id));
@@ -322,9 +322,9 @@ namespace FantasySim.Simulation.Lore
                     c.Relationships.Adjust(foe.Id, 60f, Now);
                     Say("spared", c, debt.Thing switch
                     {
-                        "hat" => $"{From(foe)} had {From(c)} on the ground. {c.Name} closed their eyes. When they opened them again {foe.Name} was gone[, and so was {c.Name}'s hat]",
+                        "hat" => $"{From(foe)} could have killed {From(c)}, but let them live, and only took their hat",
                         "boots" => $"{From(foe)} stood over {From(c)} with a raised axe, saw the holes in their boots, felt sorry for them, and let them go",
-                        _ => $"{From(foe)} told {From(c)} to lie still and be dead until it got dark. {c.Name} did as they were told, and walked home by moonlight",
+                        _ => $"{From(foe)} did not want to kill {From(c)}, and told them to lie still and pretend to be dead until it got dark. {c.Name} did, and walked home by moonlight",
                     }, 3);
                 });
                 else if (foe.Personality.Altruism < 0.35f) m.Add("trophy", 3f, () =>
@@ -410,8 +410,8 @@ namespace FantasySim.Simulation.Lore
                 _sim.Diplomacy.GiveFood(d, half);
                 _sim.Diplomacy.Ledger.Between(a.Id, d.Id).AdjustTrust(8f);
                 VillageThinks(d, captain, 15f);
-                Say("left half", captain, Fresh("left half", $"{captain.Label} counted the sacks in the stores of {d.Name}, and then the children who were watching from behind the well, and had half of the sacks carried back in",
-                    $"{captain.Label} let the others empty the stores of {d.Name}, and stood at the gate. Every second sack had to go back[. They did not explain it]"));
+                Say("left half", captain, Fresh("left half", $"{captain.Label} felt sorry for the children of {d.Name}, who were watching from behind the well, and had half of the stolen sacks carried back into the stores",
+                    $"{captain.Label} did not want the people of {d.Name} to starve, and made the others put back every second sack that they had taken from the stores"));
             });
 
             var stayed = band.Resisted ? null : AtHome(d).Where(c => c.IsElder(_sim.Clock) && c.Position.StepsTo(d.Center) <= 10 && c.CurrentBehaviour != "Flee").OrderByDescending(c => c.Personality.Bravery).FirstOrDefault();

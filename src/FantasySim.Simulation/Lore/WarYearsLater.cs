@@ -45,8 +45,8 @@ namespace FantasySim.Simulation.Lore
                     host.Relationships.Adjust(c.Id, 40f, Now);
                     string whom = lost.Count == 1 ? $"{lost[0].Label}, {Word(lost[0], c)}," : NumberWords.Of(lost.Count) + " of their family";
                     Say("enough", c, Fresh("enough",
-                        $"{c.Label} had buried {whom} since the war with {enemy.Name} began. They walked there alone, sat down beside the well, and said that they would stay until somebody talked to them. On the third day {host.Label} brought out a second chair",
-                        $"{c.Label} had buried {whom} since the war with {enemy.Name} began. They went to {host.Label}, put {(lost.Count == 1 ? lost[0].Name + "'s cap" : "the caps")} on the table, and asked how many more there were going to be. {host.Name} had lost people, too"), 3);
+                        $"{c.Label} had buried {whom} since the war with {enemy.Name} began. They walked there alone, sat down beside the well, and said that they would stay until somebody talked to them. On the third day {host.Label}, who leads {enemy.Name}, sat down beside them and listened",
+                        $"{c.Label} had buried {whom} since the war with {enemy.Name} began. They went to {host.Label}, who leads {enemy.Name}, put {(lost.Count == 1 ? lost[0].Name + "'s cap" : "the caps")} on the table, and asked how many more there were going to be. {host.Name} had lost people, too"), 3);
                     _sim.Diplomacy.TalkIntoPeace(war);
                 });
                 return;
@@ -70,7 +70,7 @@ namespace FantasySim.Simulation.Lore
                         ? Fresh("scars of both", $"{From(c)} and {From(o)} sat down at the same table{where}, and began to compare scars. It took them half the evening to find out that they had given each other the best ones",
                             $"{From(c)} and {From(o)} have a bet about whose scar is longer, since they gave them to each other[. They measured{where}, with a piece of string, and had to call for a longer piece]")
                         : Fresh("scars", $"{From(c)} went up to {From(o)}{where}, rolled up a sleeve, and said, \"That was you.\" {o.Name} had a good look, and said that they had been aiming at somebody else",
-                            $"{From(o)} asked {From(c)}{where} where they had got that scar. {c.Name} looked at them until they remembered",
+                            $"{From(o)} asked {From(c)}{where} where they had got that scar. {c.Name} had it from {o.Name}, who had forgotten all about it",
                             $"{From(c)} showed {From(o)} the scar that they had from them, and said that it had never healed properly. {o.Name} came back the next day with some ointment",
                             $"{From(c)} limps when it rains, ever since they met {From(o)} in battle. Today it rained, and {o.Name} gave them an arm"));
                 });
@@ -124,7 +124,7 @@ namespace FantasySim.Simulation.Lore
                 Ends.Remove(widows);
                 Both(c, companion, 40f);
                 foreach (var x in new[] { c, companion }) x.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.5f);
-                Say("heard laughing", c, $"{From(c)} and {From(companion)}, whose partners fell on different sides of the same war, visit each other every new moon. Today, for the first time in {Span(Now - widows.Since)}, somebody walking past heard them laughing");
+                Say("heard laughing", c, $"{From(c)} and {From(companion)}, who both lost their partner in the war, have become friends. Today they were heard laughing for the first time in {Span(Now - widows.Since)}");
             });
         }
 
@@ -200,8 +200,8 @@ namespace FantasySim.Simulation.Lore
             {
                 MakeUp(end, c, o, 70f);
                 Say("soup", c, Fresh("soup",
-                    $"{c.Label} had blamed {o.Label} for the death of {dead.Label}{whose}, for {Span(Now - end.Since)}. Today they took them some soup[. It turned out that {o.Name} had not been sleeping much, either]",
-                    $"{c.Label}, who blames {o.Label} for the death of {dead.Label}, met them at the grave, and made room for them"), 3);
+                    $"{c.Label} had blamed {o.Label} for the death of {dead.Label}{whose}, for {Span(Now - end.Since)}. Today they forgave them, and brought them some soup[. It turned out that {o.Name} had not been sleeping much, either]",
+                    $"{c.Label}, who had blamed {o.Label} for the death of {dead.Label}{whose}, met them at the grave, and forgave them"), 3);
             });
             else m.Add("says the name", 4f, () =>
             {
@@ -223,7 +223,7 @@ namespace FantasySim.Simulation.Lore
                 Both(c, liar, kind ? 50f : -60f);
                 Say("always knew", c, kind
                     ? $"{c.Label} told {liar.Label} that they had always known how {dead.Label}, {Word(dead, c)}, had died[. They had wanted to see how long {liar.Name} would keep it up, and it had been {Span(Now - lie.Since)}]"
-                    : $"Somebody who had been there told {c.Label} how {dead.Label}, {Word(dead, c)}, had really died. {c.Name} went to {liar.Label}, who had told them something else {Span(Now - lie.Since)} ago, and asked to hear it again", 3);
+                    : $"Somebody who had been there told {c.Label} how {dead.Label}, {Word(dead, c)}, had really died. {c.Name} went to {liar.Label}, who had told them something else {Span(Now - lie.Since)} ago, and told them that they knew about the lie", 3);
             });
 
             var secret = Ends.Find(LooseEndKind.Traitor, c);
@@ -234,8 +234,8 @@ namespace FantasySim.Simulation.Lore
                 VillageThinks(village, c, -60f);
                 leader.Relationships.Adjust(c.Id, -80f, Now);
                 var away = _sim.Settlements.RefugeFor(c, village);
-                string story = Fresh("came out", $"{c.Label} talks in their sleep, and the walls in {village.Name} are thin. They had seen the raiders coming, {Span(Now - secret.Since)} ago, and had told nobody",
-                    $"{c.Label} had been drinking, and told {leader.Label} who had seen the raiders coming {Span(Now - secret.Since)} ago, and had warned nobody");
+                string story = Fresh("came out", $"{c.Label} talked in their sleep, and now all of {village.Name} knows their secret. They had seen the raiders coming, {Span(Now - secret.Since)} ago, and had warned nobody",
+                    $"{c.Label} had been drinking, and told {leader.Label} their secret. They had seen the raiders coming, {Span(Now - secret.Since)} ago, and had warned nobody");
                 if (away != null) _sim.Settlements.Resettle(c, away);
                 Say("came out", c, story + (away != null ? $". {c.Name} lives in {away.Name} now" : $". Nobody in {village.Name} has spoken to {c.Name} since"), 3);
             });
@@ -253,9 +253,9 @@ namespace FantasySim.Simulation.Lore
                 Both(c, partner, 20f);
                 Say("bad nights", c, Fresh("bad nights",
                     $"{c.Label} has not slept through a single night since the battle for {battle.DefenderName}. {partner.Label}, their partner, has stopped asking, and plays cards with them instead",
-                    $"{c.Label} talks in their sleep since the battle for {battle.DefenderName}. It is always the same name, and it is not anyone from here. {partner.Label}, their partner, has not told them",
-                    $"{c.Label} says that they sleep very well since {battle.DefenderName}. {partner.Label}, their partner, knows better",
-                    $"{c.Label} walks around the village every night until the birds begin. {partner.Label} has started to come along[, and says that it is good for their back]",
+                    $"{c.Label} has nightmares about the battle for {battle.DefenderName}, and calls out the name of a stranger in their sleep[. {partner.Label}, their partner, has not told them]",
+                    $"{c.Label} says that they sleep very well since the battle for {battle.DefenderName}. {partner.Label}, their partner, knows that it is not true",
+                    $"{c.Label} cannot sleep since the battle for {battle.DefenderName}, and walks around the village at night. {partner.Label}, their partner, has started to come along[, and says that it is good for their back]",
                     $"{c.Label} has got up every night since {battle.DefenderName} to see if the door is shut, and {partner.Label}, their partner, gets up with them",
                     $"Somebody dropped a pan, and {c.Label}, who had been at {battle.DefenderName}, was under the table before it had stopped ringing[. {partner.Label} got under it with them, and asked what was for supper]"));
             });

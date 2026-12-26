@@ -61,6 +61,7 @@ namespace FantasySim.Simulation.History
                 case AmbitionKind.GreatWizard: return BeforeMagic(c, a, about);
                 case AmbitionKind.ArmyOfTheDead: return BeforeTheDead(c, a, about);
                 case AmbitionKind.Slay: return BeforeTheHunt(c, a, about);
+                case AmbitionKind.FeedVillage: case AmbitionKind.MakePeace: case AmbitionKind.BringHome: return BeforeHelping(c, a, about);
                 default: return BeforeTheSearch(c, a, about);
             }
         }
@@ -211,6 +212,8 @@ namespace FantasySim.Simulation.History
                 AmbitionKind.GreatWizard => new (float, Func<string>)[] { (p.Curiosity, Curious), (p.Industry, () => Pick("industrious", "works harder than most", "can't sit still", "is up before everyone else")), (p.Aggression, () => Pick("envious", "hates to lose", "can't bear to be second")) },
                 AmbitionKind.ArmyOfTheDead => new (float, Func<string>)[] { (1f - p.Altruism, Cold), (p.Aggression, Fierce), (1f - p.Sociability, Loner) },
                 AmbitionKind.Slay => new (float, Func<string>)[] { (p.Bravery, Brave), (p.Altruism, Kind), (p.Aggression, Fierce) },
+                AmbitionKind.FeedVillage or AmbitionKind.BringHome => new (float, Func<string>)[] { (p.Altruism, Kind), (p.Bravery, Brave) },
+                AmbitionKind.MakePeace => new (float, Func<string>)[] { (p.Altruism, Kind), (p.Sociability, () => Pick("talker", "can talk to anyone", "is good at listening", "is friends with everyone in the village")), (p.Bravery, Brave) },
                 _ => new (float, Func<string>)[] { (p.Curiosity, Curious), (p.Bravery, Brave), (1f - p.Sociability, Loner) },
             };
             var most = traits.Where(t => t.How > 0.6f).OrderByDescending(t => t.How).Take(2).Select(t => t.Trait()).ToList();

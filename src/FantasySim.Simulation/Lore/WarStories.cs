@@ -182,7 +182,7 @@ namespace FantasySim.Simulation.Lore
                     c.Relationships.Adjust(leader.Id, -35f, Now);
                     Ends.Add(LooseEndKind.Truce, c, kin, null, Now);
                     Say("spoke against", c, Fresh("spoke against",
-                        $"When {leader.Label} called for war, {c.Label} asked who was going to tell {kin.Label}, {Word(kin, c)}, who lives in {theirs.Name}. Nobody had an answer",
+                        $"When {leader.Label} called for war, {c.Label} was against it, and asked who was going to tell {kin.Label}, {Word(kin, c)}, who lives in {theirs.Name}. Nobody had an answer",
                         $"{leader.Label} asked if anyone was against the war with {theirs.Name}. {c.Label}, whose {Kinship.WordFor(kin, c)} {kin.Name} lives there, put up a hand[, and kept it up until the meeting was over]",
                         $"Everyone in {ours.Name} shouted for war with {theirs.Name}. {c.Label} went home before the end, to write down where {kin.Label}, {Word(kin, c)}, lives there, so that the others would leave that house alone"));
                 });
@@ -194,7 +194,7 @@ namespace FantasySim.Simulation.Lore
                     c.Relationships.Adjust(leader.Id, -20f, Now);
                     Say("bad for trade", c, Fresh("bad for trade",
                         $"{c.Label}, who had sold {buyer.Label} of {theirs.Name} {bargain.Good} {Span(Now - bargain.Tick)} before, asked {leader.Label} whether the war could wait until they had been paid",
-                        $"{leader.Label} called the people of {theirs.Name} thieves and liars. {c.Label} said that they had always found them very fair about {bargain.Good}, and was asked to sit down"));
+                        $"{leader.Label} called the people of {theirs.Name} thieves and liars. {c.Label} said that they had always found them very fair about {bargain.Good}, but nobody wanted to hear it"));
                 });
 
                 var old = _battles.LastOrDefault(b => b.IsOver && b.WasThere(c.Id) && (b.AttackerId == theirs.Id || b.DefenderId == theirs.Id));
@@ -204,7 +204,7 @@ namespace FantasySim.Simulation.Lore
                     Sadden(c, 0.3f);
                     c.Relationships.Adjust(leader.Id, -15f, Now);
                     Say("not again", c, Fresh("not again",
-                        $"{c.Label}, who had seen {lost.Label} fall in the battle for {old.DefenderName}, listened to {leader.Label} call for another war with {theirs.Name}. They said that they would start digging the graves",
+                        $"{c.Label}, who had seen {lost.Label} fall in the battle for {old.DefenderName}, listened to {leader.Label} call for another war with {theirs.Name}. They warned everyone that more people would die",
                         $"While the others cheered for a new war with {theirs.Name}, {c.Label} reminded them of {lost.Label}, who had not come home from the battle for {old.DefenderName}"));
                 });
 
@@ -241,7 +241,7 @@ namespace FantasySim.Simulation.Lore
                 {
                     Ends.Add(LooseEndKind.BringHome, captain, c, parent, Now);
                     Say("bring them home", c, Fresh("bring them home",
-                        $"{parent.Label} took {captain.Label} aside before the march on {to.Name}, and made them promise to bring {c.Name} home, {Word(c, parent)}, who is {Age(c)}. {(captain.Personality.Altruism > 0.45f ? $"{captain.Name} promised, and has not looked at {c.Name} since" : $"{captain.Name} promised, and asked which one that was")}",
+                        $"{parent.Label} took {captain.Label} aside before the march on {to.Name}, and made them promise to bring {c.Name} home, {Word(c, parent)}, who is {Age(c)}. {(captain.Personality.Altruism > 0.45f ? $"{captain.Name} promised to do their best" : $"{captain.Name} promised, but did not even know who {c.Name} was")}",
                         $"{c.Label} is {Age(c)}, and marched on {to.Name} in a coat that {parent.Label}, {Word(parent, c)}, had made two sizes too big[. \"They will grow into it,\" {parent.Name} told {captain.Label}, and waited until {captain.Name} said yes]"));
                 });
 
@@ -251,7 +251,7 @@ namespace FantasySim.Simulation.Lore
                     Ends.Add(LooseEndKind.Betrothed, sweetheart, c, null, Now);
                     Say("an answer", c, Fresh("an answer",
                         $"{c.Label} asked {sweetheart.Label} to marry them on the morning of the march on {to.Name}. {sweetheart.Name} said that they could come and hear the answer when they were back",
-                        $"{sweetheart.Label} gave {c.Label} half a loaf before the march on {to.Name}, and promised them an answer when they came back for the other half"));
+                        $"{c.Label} asked {sweetheart.Label} to marry them before the march on {to.Name}. {sweetheart.Name} gave them half a loaf, and promised an answer when they came back for the other half"));
                 });
 
                 var kin = Family(c).FirstOrDefault(k => k.SettlementId == to.Id && c.Relationships.Opinion(k.Id) >= 0f);
@@ -263,13 +263,13 @@ namespace FantasySim.Simulation.Lore
                     Ends.Add(LooseEndKind.Truce, c, kin, null, Now);
                     Say("would not go", c, Fresh("would not go",
                         $"{c.Label} was called up to march on {to.Name}, where {kin.Label}, {Word(kin, c)}, lives. They put down their spear, and went home",
-                        $"{captain.Label} counted the warband at the gate, and was one short. {c.Label} was at home, writing to {kin.Label} of {to.Name}, {Word(kin, c)}, to say that they should lock the door"), 3);
+                        $"{c.Label} refused to march on {to.Name}, because {kin.Label}, {Word(kin, c)}, lives there. They stayed at home, and wrote to {kin.Name} to warn them"), 3);
                 });
                 else if (kin != null) m.Add("the third house", 5f, () =>
                 {
                     Ends.Add(LooseEndKind.Truce, c, kin, null, Now);
                     Say("the third house", c, $"{c.Label} marched on {to.Name}, where {kin.Label}, {Word(kin, c)}, lives. " + Fresh("the third house",
-                        "They have asked the others to spare that house", "They hope that they will not meet", $"They walked at the back, and went slower and slower"));
+                        "They have asked the others to spare that house", "They hope that they will not meet", $"They did not want to go, and walked at the back, slower and slower"));
                 });
 
                 if (c.BirthVillageId == to.Id && kin == null) m.Add("born there", 4f, () =>
@@ -289,7 +289,7 @@ namespace FantasySim.Simulation.Lore
                     c.Status.Apply(StatusKind.Inspired, Now + 6 * Day);
                     Say("for the dead", c, Fresh("for the dead",
                         $"The war with {to.Name} is about {dead.Label}, and {c.Label}, {(c == captain ? "who leads the warband" : "who marches with the others")}, is {dead.Name}'s {Kinship.WordFor(c, dead)}. They are wearing {dead.Name}'s coat",
-                        $"Before the march on {to.Name}, {c.Label} stopped at the grave of {dead.Label}, {Word(dead, c)}, for whom it is all being done. The others waited at the gate"), 3);
+                        $"Before the march on {to.Name}, {c.Label} stopped at the grave of {dead.Label}, {Word(dead, c)}, whose death the war is about. The others waited at the gate"), 3);
                 });
 
                 foreach (var other in members)
@@ -356,7 +356,7 @@ namespace FantasySim.Simulation.Lore
                 plea.Thing = Fresh("begged", "boots", "coin", "soup", "scarf", "key", "letter");
                 string story = plea.Thing switch
                 {
-                    "boots" => $"{partner.Label} hid {c.Label}'s boots on the morning of the march on {to.Name}. {c.Name} went to war in {partner.Name}'s",
+                    "boots" => $"{partner.Label} did not want {c.Label}, their partner, to march on {to.Name}, and hid their boots. {c.Name} went to war in {partner.Name}'s boots",
                     "coin" => $"{partner.Label} sewed a coin into the coat of {c.Label}, their partner, before the march on {to.Name}[. It is for the way back, they said]",
                     "key" => $"{partner.Label} gave {c.Label}, their partner, the only key to the house before the march on {to.Name}, so that they would have to bring it back",
                     "letter" => $"{partner.Label} put a letter in the pack of {c.Label}, their partner, before the march on {to.Name}, and told them not to read it yet. {c.Name} had read it before they were through the gate",
@@ -370,7 +370,7 @@ namespace FantasySim.Simulation.Lore
                 Ends.Add(LooseEndKind.Unsaid, partner, c, null, Now);
                 Say("no goodbye", c, Fresh("no goodbye",
                     $"{c.Label} and {partner.Label}, who are married, were not speaking on the morning of the march on {to.Name}. Neither of them said goodbye",
-                    $"The last thing {partner.Label} said to {c.Label}, their partner, before the march on {to.Name} was that they had left the door open again"));
+                    $"{c.Label} and {partner.Label}, who are married, quarrelled about an open door on the morning of the march on {to.Name}, and did not say goodbye"));
             });
         }
 
@@ -392,8 +392,8 @@ namespace FantasySim.Simulation.Lore
                     Ends.Add(LooseEndKind.Coward, c, captain, null, Now);
                     VillageThinks(from, c, -10f);
                     Say("turned back", c, Fresh("turned back",
-                        $"{c.Label} hid behind a tree on the road to {to.Name}, let the others go on without them, and walked home[. {partner.Label}, their partner, has told everyone that they are ill]",
-                        $"{c.Label} stopped on the road to {to.Name} to tie a boot, and turned back as soon as the others were out of sight"));
+                        $"{c.Label} was afraid. They hid behind a tree on the road to {to.Name}, let the others go on without them, and walked home[. {partner.Label}, their partner, has told everyone that they are ill]",
+                        $"{c.Label} was afraid of the battle. On the road to {to.Name} they pretended to tie a boot, and ran home as soon as the others were out of sight"));
                 });
                 foreach (var x in With(c, m)) yield return x;
             }
@@ -409,9 +409,9 @@ namespace FantasySim.Simulation.Lore
                 gone.Relationships.Adjust(c.Id, 15f, Now);
                 string to = _sim.Settlements.Get(band.TargetId)?.Name ?? "the war";
                 Say("waiting", c, Fresh("waiting",
-                    $"{c.Label} sweeps the path to the gate three times a day while {gone.Label}, {Word(gone, c)}, is away with the warband that went to {to}",
+                    $"{c.Label} is worried about {gone.Label}, {Word(gone, c)}, who is away with the warband that went to {to}. They sweep the path to the gate three times a day, to see if anyone is coming",
                     $"{c.Label} cooks for one more every evening while {gone.Label}, {Word(gone, c)}, is away at {to}[. Every morning they give it to the birds, who are getting fat]",
-                    $"Somebody saw smoke in the direction of {to}. {c.Label}, whose {Kinship.WordFor(gone, c)} {gone.Name} is there, said that it was a cloud[, and has said so four times]"));
+                    $"Somebody saw smoke in the direction of {to}. {c.Label}, whose {Kinship.WordFor(gone, c)} {gone.Name} is fighting there, does not want to believe it, and says that it was only a cloud"));
             });
         }
     }

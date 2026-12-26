@@ -37,6 +37,9 @@ namespace FantasySim.Simulation.History
                 case AmbitionKind.GreatWizard: return "to be the greatest wizard alive";
                 case AmbitionKind.ArmyOfTheDead: return $"to lead an army of the dead against {Village(a.VillageId)}";
                 case AmbitionKind.Slay: return $"to kill {_sim.FindCreature(a.PreyId)?.Label ?? "a beast"}";
+                case AmbitionKind.FeedVillage: return $"to bring food to {Village(a.VillageId)}";
+                case AmbitionKind.MakePeace: return $"to make peace between {Village(a.VillageId)} and {Village(a.OtherVillageId)}";
+                case AmbitionKind.BringHome: return $"to find {_sim.FindCreature(a.PersonId)?.Label ?? "someone"} a home in {Village(a.VillageId)}";
                 default: return $"to find {_sim.Artifacts.Registry.Get(a.ArtifactId)?.Name ?? "a lost treasure"}";
             }
         }
@@ -62,6 +65,9 @@ namespace FantasySim.Simulation.History
                 case PlanStepKind.Rally: return $"{c.Name} is asking {other} to come along.";
                 case PlanStepKind.Hunt: return $"{c.Name} is hunting {other}.";
                 case PlanStepKind.AskAround: return $"{c.Name} wants to ask {other} what they know.";
+                case PlanStepKind.AskForFood: case PlanStepKind.GatherFood: case PlanStepKind.StealFood: case PlanStepKind.CarryFood: case PlanStepKind.AskForPeace: case PlanStepKind.FindVoice:
+                case PlanStepKind.OfferTreasure: case PlanStepKind.AskForHome: case PlanStepKind.Seek: case PlanStepKind.LeadHome:
+                    return PlanToHelp(c, a, step, other);
                 default: return $"{c.Name} has gone to look where it should be.";
             }
         }
@@ -117,6 +123,7 @@ namespace FantasySim.Simulation.History
                     return Pick("wizard", $"{who} wants to be the greatest wizard alive.", $"{who} has made up their mind to become the greatest wizard alive[, however long it takes].",
                         $"{who} is a wizard, but that is not enough for them. They want to be the best there is.", $"One day, {who} wants every wizard alive to know their name, and to be afraid of a duel with them.");
                 case AmbitionKind.ArmyOfTheDead: return Turned(c, a, about, who, place);
+                case AmbitionKind.FeedVillage: case AmbitionKind.MakePeace: case AmbitionKind.BringHome: return WantsToHelp(c, a, about, who);
                 case AmbitionKind.Slay:
                     var prey = _sim.FindCreature(a.PreyId);
                     string beast = prey?.Label ?? "the beast", deed = prey != null && prey.Species.IsSapient ? $"The dead of {beast}" : Upper(beast), whose = prey != null && prey.Species.IsSapient ? "whose dead" : "who";
@@ -137,7 +144,7 @@ namespace FantasySim.Simulation.History
                     if (a.Cause == AmbitionCause.Inheritance) return Pick("treasure-kin", $"{what} once belonged to {kin}. {who} wants to find it.", $"{who} has made up their mind to find {what}, which {kin} used to carry.");
                     if (t != null && t.IsForgotten) return Pick("treasure-old", $"{who} has heard an old song about {what}{kind} that nobody has seen since before the first year. They want to find it.",
                         $"Most people say that {what} is only a story. {who} wants to know how much of it is true, and to find it.", $"{who} has made up their mind to find {what}{kind} from before the first year.",
-                        $"{who} does not believe that {what}{kind} from the old songs, is gone for good. They want to be the one who finds it.", $"Nobody has seen {what} since before the first year. {who} wants to be the next.");
+                        $"{who} does not believe that {what}{kind} from the old songs, is gone for good. They want to be the one who finds it.", $"Nobody has seen {what} since before the first year. {who} wants to be the one who finds it.");
                     return Pick("treasure", $"{who} wants to find {what}, which has been missing for years.", $"{who} can't stop thinking about {what}, and wants to find out where it went.");
             }
         }
@@ -215,10 +222,10 @@ namespace FantasySim.Simulation.History
                     return (step.Result > 1 ? $"{other} is the fourth in {place} who would rather follow {who} than {leader}." : Pick("won-over", $"{other} promised {who} to stand by them against {leader}.",
                         $"{who} has found someone who would follow them: {other} thinks, too, that {leader} should not lead {place} any longer."), 1);
                 case PlanStepKind.Challenge:
-                    if (isDone) return (Pick("challenge", $"{who} asked the people of {place} to choose who should lead them.", $"{who} stood up in front of everyone in {place} and said that it was time to choose a leader.", $"{who} called the people of {place} together, and asked them to choose between the two of them."), 2);
+                    if (isDone) return (Pick("challenge", $"{who} asked the people of {place} to choose who should lead them.", $"{who} stood up in front of everyone in {place} and said that it was time to choose a leader.", $"{who} called the people of {place} together, and asked them to choose who should lead the village."), 2);
                     if (isDoing || !step.HasBegun) return null;
                     string chosen = _sim.Creatures.Get(_sim.Settlements.Get(a.VillageId)?.LeaderId ?? EntityId.None)?.Label ?? "someone else";
-                    return (Pick("challenge-lost", $"{who} asked the people of {place} to choose, and they chose {chosen}.", $"{who} asked {place} to follow them instead of {chosen}. {(a.Supporters.Count == 0 ? "Nobody did." : $"{Upper(NumberWords.Of(a.Supporters.Count))} {(a.Supporters.Count == 1 ? "person" : "people")} did, and that was not enough.")}"), 2);
+                    return (Pick("challenge-lost", $"{who} asked the people of {place} to choose their leader, and they chose {chosen}.", $"{who} asked {place} to follow them instead of {chosen}. {(a.Supporters.Count == 0 ? "Nobody did." : $"{Upper(NumberWords.Of(a.Supporters.Count))} {(a.Supporters.Count == 1 ? "person" : "people")} did, and that was not enough.")}"), 2);
                 case PlanStepKind.Duel: return isDoing || step.Result == 0 ? null : ((string, int)?)Duel(c, a, step, with!);
                 case PlanStepKind.ForbiddenArts: return isDone ? (Pick("forbidden", $"{who} has learned what no wizard should know. The dead listen to them now.", $"{who} has turned to the magic of the dead, and there is no way back from it."), 3) : ((string, int)?)null;
                 case PlanStepKind.Withdraw:
@@ -246,12 +253,12 @@ namespace FantasySim.Simulation.History
                     return (Pick("hunt", $"{who} found {Prey(a)}, but could not kill it.", $"{who} came home hurt. {Upper(Prey(a))} is still alive.", $"{who} fought {Prey(a)} and had to run."), 1);
                 case PlanStepKind.AskAround:
                     if (isDone) return (Pick("asked", $"{other} told {who} where {Treasure(a)} is said to be.", $"{who} asked {other} about {Treasure(a)}, and {with?.Name} remembered an old story."), 1);
-                    return a.Count(PlanStepKind.AskAround, PlanStepState.Failed) == 3 && step.HasBegun ? ($"{who} has asked three people about {Treasure(a)}, and none of them knew anything.", 1) : ((string, int)?)null;
+                    return step.State == PlanStepState.Failed && a.Count(PlanStepKind.AskAround, PlanStepState.Failed) == 3 && step.HasBegun ? ($"{who} has asked three people about {Treasure(a)}, and none of them knew anything.", 1) : ((string, int)?)null;
                 case PlanStepKind.Search:
                     var guide = a.Steps.LastOrDefault(s => s.Kind == PlanStepKind.AskAround && s.State == PlanStepState.Done);
                     string told = guide != null && _sim.FindCreature(guide.With) is Creature g ? $" where {g.Name} had told them to" : "";
                     return !isDone && step.HasBegun ? (Pick("search", $"{who} dug for {Treasure(a)}{told}, and found nothing.", $"{who} looked for {Treasure(a)}{told}. There was nothing there."), 1) : ((string, int)?)null;
-                default: return null;
+                default: return StepToHelp(c, a, step, with);
             }
         }
 
@@ -304,6 +311,8 @@ namespace FantasySim.Simulation.History
                     string rival = a.Cause == AmbitionCause.Envy && _sim.FindCreature(a.AboutId) is Creature r ? $" Nobody talks about {r.Name} any more." : "";
                     return (Pick("wizard-end", $"After {Long(a)}, there is no greater wizard alive than {who}.{rival}", $"{who} has become what they wanted to be, the greatest wizard alive. It took {Long(a)}.{rival}"), 3);
                 case AmbitionState.GivenUp when c.Obsession >= 1f: return null; // there is something worse to tell
+                case AmbitionState.Achieved when a.Kind >= AmbitionKind.FeedVillage: return Helped(c, a);
+                case AmbitionState.GivenUp when a.Kind >= AmbitionKind.FeedVillage: case AmbitionState.Overtaken when a.Kind >= AmbitionKind.FeedVillage: return CouldNotHelp(c, a);
                 case AmbitionState.GivenUp:
                     switch (a.Kind)
                     {
@@ -333,15 +342,18 @@ namespace FantasySim.Simulation.History
                 return a.Cause == AmbitionCause.Bereaved && _sim.FindCreature(a.AboutId) is Creature kin && !Casting.IsNamedIn(death, kin.Name) ? $"{by}{c.Name} had sworn to do it for their {Kinship.WordFor(kin, c)} {kin.Name}, {Long(a)} before."
                     : by != "" ? by.TrimEnd() : $"{c.Name} had promised to do it {Long(a)} before.";
             }
-            if (a.State == AmbitionState.Overtaken) return $"{c.Name}, who had wanted to do it, came too late.";
+            if (a.State == AmbitionState.Overtaken) return a.Kind == AmbitionKind.BringHome ? $"{c.Label} had wanted to bring them home, and came too late." : $"{c.Name}, who had wanted to do it, came too late.";
             if (a.State != AmbitionState.Died) return null;
             switch (a.Kind)
             {
                 case AmbitionKind.Lead: return a.Supporters.Count == 0 ? $"They had wanted to lead {Village(a.VillageId)}." : $"They had wanted to lead {Village(a.VillageId)}, and {NumberWords.Of(a.Supporters.Count)} {(a.Supporters.Count == 1 ? "person" : "people")} there would have followed them.";
                 case AmbitionKind.GreatWizard: return "They had wanted to become the greatest wizard alive.";
-                case AmbitionKind.ArmyOfTheDead: return a.Supporters.Count == 0 ? $"They had wanted to lead the dead against {Village(a.VillageId)}." : $"{Upper(NumberWords.Of(a.Supporters.Count))} of the dead had been waiting for them to call, and will wait for ever.";
+                case AmbitionKind.ArmyOfTheDead: return a.Supporters.Count == 0 ? $"They had wanted to lead the dead against {Village(a.VillageId)}." : $"{Upper(NumberWords.Of(a.Supporters.Count))} of the dead had been waiting for them to call, and nobody will call them now.";
                 case AmbitionKind.Slay when prey != null: return c.KilledBy == prey.Id ? $"They had sworn to kill {(prey.Species.IsSapient ? "them" : "it")}." : $"They never got to kill {prey.Label}.";
                 case AmbitionKind.FindTreasure: return $"They had been looking for {Treasure(a)}.";
+                case AmbitionKind.FeedVillage: return a.Load > 0f ? $"They had been on the way to {Village(a.VillageId)} with food for the people there. It never arrived." : $"They had wanted to bring food to {Village(a.VillageId)}.";
+                case AmbitionKind.MakePeace: return $"They had wanted to make peace between {Village(a.VillageId)} and {Village(a.OtherVillageId)}.";
+                case AmbitionKind.BringHome: return $"They had been trying to find a home for {_sim.FindCreature(a.PersonId)?.Label ?? "someone"}.";
                 default: return null;
             }
         }

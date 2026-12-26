@@ -63,7 +63,7 @@ namespace FantasySim.Simulation.Lore
                 affair.IsKnown = true;
                 partner.Relationships.Adjust(mother.Id, -100f, Now);
                 partner.Relationships.Adjust(father.Id, -100f, Now);
-                Say("exposed", mother, $"{mother.Label}, who is married to {partner.Label}, gave birth to {A(child)}. Nobody in the room said anything, and {partner.Name} put on their coat and left", 3);
+                Say("exposed", mother, $"{mother.Label}, who is married to {partner.Label}, gave birth to {A(child)}, so everyone in the room could see that {partner.Name} is not the father. {partner.Name} walked out", 3);
                 _told.Add(Once("exposed", mother));
                 Separate(mother, partner);
                 return;
@@ -80,7 +80,7 @@ namespace FantasySim.Simulation.Lore
                 bool suspects = raiser.Abilities.Modifier(Stats.Ability.Wisdom) >= 1;
                 if (suspects) raiser.Relationships.Adjust(father.Id, -45f, Now);
                 Say("resemblance", mother, $"Everyone in {village.Name} agrees that {child.Label}, the {word} of {mother.Label}, looks just like {father.Label}. " + (suspects
-                    ? $"{raiser.Label} has stopped going to the houses where people say so" : Fresh("resemblance", $"Nobody has said so to {raiser.Label}", $"Everyone but {raiser.Label}, who thinks that the child looks like them", $"{raiser.Label} says that all babies look the same")));
+                    ? $"{raiser.Label}, who is bringing the child up, is afraid that it is true, and does not want to hear it" : Fresh("resemblance", $"Nobody has dared to tell {raiser.Label}, who believes that the child is theirs", $"Everyone but {raiser.Label}, who thinks that the child looks like them", $"{raiser.Label} says that all babies look the same")));
             });
 
             var lost = mother.Children.Select(id => _sim.FindCreature(id)).Where(k => k != null && !k.IsAlive && k.DeathTick - k.BirthTick < _sim.Clock.YearsToTicks(k.Species.MaturityYears)).Select(k => k!).ToList();
@@ -90,16 +90,16 @@ namespace FantasySim.Simulation.Lore
                 mother.Needs.TryGet(StandardNeeds.Rest)?.Satisfy(-0.2f);
                 string buried = lost.Count == 1 ? $"{lost[0].Name}, their {Kinship.WordFor(lost[0], mother)}," : NumberWords.Of(lost.Count) + " children";
                 Say("after a loss", mother, $"{mother.Label} had buried {buried} before {(lost.Count == 1 && lost[0].Name == child.Name ? "the new " : "")}{child.Name} was born, " + Fresh("after a loss",
-                    "and gets up five times a night to hear them breathe", "and will not let anyone else hold them", "and has not told the neighbours yet, in case it brings bad luck",
+                    "and is so afraid of losing this one that they get up five times a night to hear them breathe", "and is so afraid for them that nobody else may hold them", "and has not told the neighbours yet, in case it brings bad luck",
                     "and calls them by the wrong name when it is dark", "and got the old cradle down from the roof", $"and tells {child.Name} about it at night",
-                    "and has asked the healer to come by every day", "and will not have the cradle anywhere near the window"));
+                    "and has asked the healer to come by every day", "and will not have the cradle anywhere near the window, in case they catch a cold"));
             });
 
             var old = _sim.Grandparents(child).FirstOrDefault(g => g.IsAlive && g.IsElder(_sim.Clock) && g.Children.Select(id => _sim.FindCreature(id)).Where(k => k != null).SelectMany(k => k!.Children).All(id => e.Children.Any(k => k.Id == id)));
             if (old != null) m.Add("first grandchild", 4f, () =>
             {
                 old.LifespanTicks += Year / 3;
-                Say("first grandchild", mother, Fresh("first grandchild", $"{old.Label}, who is {Age(old)}, held {child.Name}, their first grandchild, and said that they were not ready to die yet",
+                Say("first grandchild", mother, Fresh("first grandchild", $"{old.Label}, who is {Age(old)}, held {child.Name}, their first grandchild, and said that they want to live long enough to see them grow up",
                     $"{old.Label}, who is {Age(old)}, has a first grandchild, {child.Name}, and has told everyone in the village at least twice",
                     $"{old.Label}, who is {Age(old)}, walked over in the middle of the night to see {child.Name}, their first grandchild, and could not be sent home"));
             });
@@ -113,8 +113,8 @@ namespace FantasySim.Simulation.Lore
                 {
                     MakeUp(quarrel, parent!, elder, 90f);
                     elder.Relationships.Adjust(child.Id, 60f, Now);
-                    Say("cradle", mother, Fresh("cradle", $"{elder.Label} had not spoken to {parent!.Label}, their {Kinship.WordFor(parent, elder)}, for {Span(Now - quarrel.Since)}. They came to see {child.Name}, and stayed until late",
-                    $"{elder.Label} and {parent!.Label}, their {Kinship.WordFor(parent, elder)}, had not spoken for {Span(Now - quarrel.Since)}. Then {child.Name} was born, and {elder.Name} was at the door the same day, with a blanket"));
+                    Say("cradle", mother, Fresh("cradle", $"{elder.Label} had not spoken to {parent!.Label}, their {Kinship.WordFor(parent, elder)}, for {Span(Now - quarrel.Since)}. They came to see {child.Name}, stayed until late, and the two have made peace",
+                    $"{elder.Label} and {parent!.Label}, their {Kinship.WordFor(parent, elder)}, had not spoken for {Span(Now - quarrel.Since)}. Then {child.Name} was born, and {elder.Name} was at the door the same day, with a blanket. They have made peace"));
                 });
                 break;
             }
@@ -139,7 +139,7 @@ namespace FantasySim.Simulation.Lore
                     $"{big.Label}, who is {Age(big)}, will not come out from under the table as long as {child.Name}, their new {SiblingWord(child)}, is in the house",
                     $"{big.Label}, who is {Age(big)}, tried to trade {child.Name}, their new {SiblingWord(child)}, for a neighbour's goat",
                     $"{mother.Label} has less time now that {child.Name} is here. {big.Name}, who is {Age(big)}, has started to break things",
-                    $"{big.Label}, who is {Age(big)}, was told to be gentle with {child.Name}, their new {SiblingWord(child)}, and has not touched them since",
+                    $"{big.Label}, who is {Age(big)}, is not happy about {child.Name}, their new {SiblingWord(child)}. They were told to be gentle with them, and have not touched them since",
                     $"{big.Label}, who is {Age(big)}, asked {mother.Name} which of the two they would save from a fire, {child.Name} or them"));
             });
 
@@ -150,7 +150,7 @@ namespace FantasySim.Simulation.Lore
                 Say("storm", mother, weather == WeatherKind.Snow
                     ? Fresh("snow", $"The snow was so deep that night that the midwife who came for {child.Label} had to climb in through the window", $"Snow came in under the door while {mother.Label} was in labour, and {child.Name} spent their first night next to the fire",
                         $"The midwife could not get through the snow to {mother.Label}, so {child.Name} was born without one")
-                    : Fresh("storm", $"There was a storm that night, but the neighbours say that {child.Label} was louder", $"The storm took half the roof while {mother.Label} was in labour with {child.Name}",
+                    : Fresh("storm", $"There was a storm on the night when {child.Label} was born, but the neighbours say that the baby was louder", $"The storm took half the roof while {mother.Label} was in labour with {child.Name}",
                         $"Thunder struck close to the house just as {child.Label} was born[. Old people in {village.Name} say that this is a sign, but do not agree of what]"));
             });
 
@@ -164,8 +164,8 @@ namespace FantasySim.Simulation.Lore
             if (killer == null || !killer.Species.IsSapient) m.Add("posthumous", 5f, () =>
             {
                 Kinship.Adopt(mother, child, 95f);
-                Say("posthumous", mother, born + Fresh("posthumous", $"{mother.Label} says that the two of them frown in the same way",
-                    $"{mother.Label} wrapped the child in {father.Name}'s coat, which will fit in {NumberWords.Of((int)child.Species.MaturityYears)} years or so",
+                Say("posthumous", mother, born + Fresh("posthumous", $"{mother.Label} says that the child frowns just as {father.Name} did",
+                    $"{mother.Label} wrapped the child in {father.Name}'s coat, and is keeping it for them until they are grown",
                     $"{mother.Label} told the child all about {father.Name} on the first night"));
             });
             else m.Add("posthumous", 8f, () =>
@@ -188,8 +188,8 @@ namespace FantasySim.Simulation.Lore
                 e.Mother.Needs.TryGet(StandardNeeds.Social)?.Satisfy(0.3f);
                 Say("named", e.Mother, $"{parent.Label} named the child {child.Name}, after {kin.Label}, their {Kinship.WordFor(kin, parent)}, who {Fate(kin)} {Ago(kin)}. " + (mourner != null
                     ? $"{mourner.Label}, the {Kinship.WordFor(mourner, kin)} of the first {kin.Name}, asked to hold them, and did not give them back until morning"
-                    : Fresh("named", $"It was strange, they said, to shout that name again", $"They hope that this {child.Name} will be luckier", $"Some of the neighbours think that it is too soon",
-                        $"They still turn round when somebody calls it", $"They had agreed on another name before the birth, and changed their mind when they saw the child", $"The same name is on a gravestone outside the village")));
+                    : Fresh("named", $"It was strange, they said, to shout that name again", $"They hope that this {child.Name} will be luckier", $"Some of the neighbours think that it is too soon after the death",
+                        $"When somebody calls the child, they still turn round to look for the first {kin.Name}", $"They had agreed on another name before the birth, and changed their mind when they saw the child", $"The first {kin.Name} lies in a grave outside the village")));
             });
         }
 

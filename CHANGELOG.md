@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.27.0 (2026-12-26)
+
+Some people want something for others: food for a starving village, an end to a war, or a home for someone who has none. News from
+elsewhere often makes them set out. And every story is told in plainer words.
+
+- **Feed a village.** They ask leaders for food, starting at home, hunt and gather, or steal it from a village that refused, and carry it to
+  the hungry. Winter woods are empty, thieves are caught, and some never arrive.
+- **Make peace.** They ask both leaders. If one refuses, they look for someone in that village who speaks up for peace, or give away
+  their treasure. A promise is lost when the village gets a new leader. Bad quarrels can be settled before they become a war, but only rarely.
+- **Bring someone home.** They look for a relative, a friend or a stranger who has nowhere to live, ask a leader to forgive them,
+  or talk them into leaving the robbers.
+- **New kinds of news:** a famine, a war, someone without a home, and who made peace.
+- **Leading is no longer the wish of nearly every second person with an ambition.** Without a reason of their own, people only try it where nobody has tried it lately.
+- **Plainer stories.** A line says what happened, not a sign of it, and gives the detail it depends on: "Pip, who is six, opened the door."
+  Well over a hundred lines are new. This is a rule for all stories from now on (`AGENTS.md`, "How stories are told").
+- **Fixed:** someone who looked for a treasure could be told twice that nobody knew anything about it.
+- **For developers:** three `AmbitionKind`s and ten `PlanStepKind`s, `Ambition.OtherVillageId`, `WarId`, `PersonId`, `Load` and `Given`, and
+  `Rumour.IsDeed`, which is false for news that is nobody's doing. `Ambitions.Answer` sets how often somebody acts on news at once. Older saves load.
+
 ## 0.26.0 (2026-12-26)
 
 News travels from village to village, but only with somebody who makes the trip. Villages act on what they hear, so a villain can no longer

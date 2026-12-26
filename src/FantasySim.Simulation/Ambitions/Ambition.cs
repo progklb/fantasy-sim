@@ -19,6 +19,12 @@ namespace FantasySim.Simulation.Ambitions
         Slay,
         /// <summary>To find a treasure that nobody has seen for years.</summary>
         FindTreasure,
+        /// <summary>To bring food to a village that had none.</summary>
+        FeedVillage,
+        /// <summary>To end a war, or a quarrel that could become one.</summary>
+        MakePeace,
+        /// <summary>To find someone who has nowhere to go, and bring them to a village that will have them.</summary>
+        BringHome,
     }
 
     /// <summary>Why someone wants it. Every one of these is so in the simulation.</summary>
@@ -54,6 +60,12 @@ namespace FantasySim.Simulation.Ambitions
         Defeat,
         /// <summary>Their own village has not forgiven it for something.</summary>
         Grievance,
+        /// <summary>About, who is family, is in trouble.</summary>
+        Family,
+        /// <summary>About, who is a friend, is in trouble.</summary>
+        Friend,
+        /// <summary>It is about their own village.</summary>
+        Home,
     }
 
     public enum AmbitionState { Pursued, Achieved, GivenUp, Overtaken, Died }
@@ -89,6 +101,26 @@ namespace FantasySim.Simulation.Ambitions
         AskAround,
         /// <summary>Go where the treasure should be.</summary>
         Search,
+        /// <summary>Ask whoever leads a village for some of its food.</summary>
+        AskForFood,
+        /// <summary>Hunt and gather until there is enough to carry.</summary>
+        GatherFood,
+        /// <summary>Take the food at night from a village that would not give any.</summary>
+        StealFood,
+        /// <summary>Bring the food to where it is needed.</summary>
+        CarryFood,
+        /// <summary>Ask whoever leads a village to make peace.</summary>
+        AskForPeace,
+        /// <summary>Find somebody in a village who will ask its leader for the same thing.</summary>
+        FindVoice,
+        /// <summary>Offer their own treasure as the price of peace.</summary>
+        OfferTreasure,
+        /// <summary>Ask whoever leads a village to let someone live there.</summary>
+        AskForHome,
+        /// <summary>Find someone who has left, and ask them to come along.</summary>
+        Seek,
+        /// <summary>Go home together.</summary>
+        LeadHome,
     }
 
     public enum PlanStepState { Doing, Done, Failed }
@@ -106,6 +138,8 @@ namespace FantasySim.Simulation.Ambitions
         public Ability? Ability { get; internal set; }
         /// <summary>Where it happens, if that is a place and not a person.</summary>
         public GridPoint? Place { get; internal set; }
+        /// <summary>The village whose food, leader or people it is about, or 0.</summary>
+        public int VillageId { get; internal set; }
         /// <summary>How many hours it takes.</summary>
         public float Needed { get; internal set; } = 1f;
         public float Progress { get; internal set; }
@@ -137,12 +171,26 @@ namespace FantasySim.Simulation.Ambitions
         /// <summary>What it was about, as words to put in a sentence, if that needs saying: what a war was fought over, why someone was sent
         /// away ("they had stolen food"), or what About did ("attacked them").</summary>
         public string? Matter { get; internal set; }
-        /// <summary>The village they want to lead or destroy, or 0.</summary>
+        /// <summary>The village they want to lead, destroy, feed or bring someone to, or one of the two they want to make peace between. 0 if none.</summary>
         public int VillageId { get; internal set; }
         /// <summary>What they want to slay, if that is what they want.</summary>
         public EntityId PreyId { get; internal set; }
         /// <summary>The treasure they want to find, or 0.</summary>
         public int ArtifactId { get; internal set; }
+        /// <summary>The other of the two villages they want to make peace between, or 0.</summary>
+        public int OtherVillageId { get; internal set; }
+        /// <summary>The war they want to end, or 0 if it is only a quarrel.</summary>
+        public int WarId { get; internal set; }
+        /// <summary>Whom they want to bring home, if that is what they want.</summary>
+        public EntityId PersonId { get; internal set; }
+        /// <summary>Who brought them the news that started it, if it came from another village.</summary>
+        public EntityId HeardFrom { get; internal set; }
+        /// <summary>The food they are carrying for a village, how much they have brought there, and how much it takes.</summary>
+        public float Load { get; internal set; }
+        public float Given { get; internal set; }
+        public float Promised { get; internal set; }
+        /// <summary>True once both villages have made peace because of them.</summary>
+        internal bool HasMadePeace { get; set; }
 
         public AmbitionState State { get; internal set; }
         public long EndedTick { get; internal set; }
@@ -150,7 +198,8 @@ namespace FantasySim.Simulation.Ambitions
         public IReadOnlyList<PlanStep> Steps => _steps;
         /// <summary>What they are working on now, if anything.</summary>
         public PlanStep? Step => _steps.Count > 0 && _steps[_steps.Count - 1].State == PlanStepState.Doing ? _steps[_steps.Count - 1] : null;
-        /// <summary>The neighbours who have promised to follow them, as their leader or on a hunt. A necromancer has nobody but the dead they have bound.</summary>
+        /// <summary>The neighbours who have promised to follow them, as their leader or on a hunt. A necromancer has nobody but the dead they have bound,
+        /// and whoever wants peace has the leaders who have agreed to it.</summary>
         public IReadOnlyList<EntityId> Supporters => _supporters;
 
         /// <summary>Hours of work on the plan today, and which day that was.</summary>

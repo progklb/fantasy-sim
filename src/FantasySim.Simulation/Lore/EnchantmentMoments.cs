@@ -108,7 +108,7 @@ namespace FantasySim.Simulation.Lore
             {
                 old.LifespanTicks += _sim.Clock.TicksPerYear / 2;
                 old.Relationships.Adjust(c.Id, 50f, Now);
-                Tell(a, c, $"{c.Label} let {old.Label}, who is {(int)old.AgeYears(_sim.Clock)} and afraid of dying, hold {a.Name} every evening until the fire burned down", 2);
+                Tell(a, c, $"{c.Label} let {old.Label}, who is {(int)old.AgeYears(_sim.Clock)} and afraid of dying, hold {a.Name} every evening for a while, because it made them less afraid", 2);
             });
             else if (old != null) m.Add("begged", 2f, () =>
             {
@@ -120,7 +120,7 @@ namespace FantasySim.Simulation.Lore
             if (pastTheirTime && graves >= 2 && borrowed > 1f) m.Add("tired", 1f, () =>
             {
                 Discover(a);
-                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} had buried {NumberWords.Of(graves)} of their family. They dug one more hole, laid {a.Name} in it, and said that they were tired", c);
+                _sim.Artifacts.Leave(a, c.Position, true, $"{c.Label} had buried {NumberWords.Of(graves)} of their family. They did not want to outlive anyone else, and buried {a.Name}, too", c);
             });
         }
 
@@ -151,8 +151,8 @@ namespace FantasySim.Simulation.Lore
             {
                 bool yields = c.Personality.Altruism > 0.55f;
                 beloved.Relationships.Adjust(c.Id, yields ? -40f : -15f, Now);
-                Tell(a, c, $"{beloved.Label} asked {c.Label} to put {a.Name} away for one evening, and could not say why. " + (yields
-                    ? $"{c.Name} did, and {beloved.Name} looked at them all evening as if they were a guest" : $"{c.Name} laughed, and held it a little tighter"), 2);
+                Tell(a, c, $"{beloved.Label} asked {c.Label} to put {a.Name} away for one evening. " + (yields
+                    ? $"{c.Name} did, and {beloved.Name} looked at them all evening as if they were a stranger" : $"{c.Name} laughed, and would not let go of it"), 2);
             });
 
             // Whoever is honest cannot live with it for ever.
@@ -290,7 +290,7 @@ namespace FantasySim.Simulation.Lore
             {
                 Create();
                 foreach (var o in near) o.Relationships.Adjust(c.Id, 15f, Now);
-                Tell(a, c, Fresh("no work the next day", $"{c.Label} sang about {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day",
+                Tell(a, c, Fresh("no work the next day", $"{c.Label} sang about {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} beside them. Nobody in {village.Name} did any work the next day, because they were all so sad",
                     $"{c.Label} made a song for {lost.Label}, their {Kinship.WordFor(lost, c)}, with {a.Name} in their hands. People in {village.Name} who had never known {lost.Name} cried, too"));
             });
 
@@ -320,7 +320,7 @@ namespace FantasySim.Simulation.Lore
                 c.Needs.TryGet(StandardNeeds.Hunger)?.Satisfy(-0.3f);
                 c.Needs.TryGet(StandardNeeds.Rest)?.Satisfy(-0.4f);
                 var worried = _sim.LivingKin(c).FirstOrDefault(k => k.IsAdult(_sim.Clock));
-                Tell(a, c, $"{c.Label} did not eat or sleep for three days, because {a.Name} was not finished with them yet" + (worried == null ? "" : $". {worried.Label} sat down beside them and held the spoon"), 2);
+                Tell(a, c, $"{c.Label} did not eat or sleep for three days, because {a.Name} was not finished with them yet" + (worried == null ? "" : $". {worried.Label} sat down beside them and fed them"), 2);
             });
 
             var pupil = _sim.Artifacts.Residents(village).Where(o => !o.IsAdult(_sim.Clock) && !o.IsInfant(_sim.Clock) && o.Position.StepsTo(c.Position) <= 14)
@@ -341,7 +341,7 @@ namespace FantasySim.Simulation.Lore
                 a.Lent = 0f; // freely given, so there is nothing to miss
                 a.MarkedId = EntityId.None;
                 heir.Relationships.Adjust(c.Id, 40f, Now);
-                _sim.Artifacts.Give(a, heir, ArtifactChange.Given, $"{c.Label} listened to {heir.Label}, who had come to them as a child, and handed over {a.Name} without a word");
+                _sim.Artifacts.Give(a, heir, ArtifactChange.Given, $"{c.Label} had taught {heir.Label} since they were a child. Now {heir.Name} is good enough, and {c.Name} gave them {a.Name}");
             });
 
             bool hall = village.Has(_sim.World, StructureKind.Longhouse);
@@ -518,7 +518,7 @@ namespace FantasySim.Simulation.Lore
             if (a.IsMagicKnown && c.Personality.Altruism > 0.5f && FarFrom(village) is GridPoint far) m.Add("carried away", 3f, () =>
             {
                 c.Renown += 4f;
-                _sim.Artifacts.Leave(a, far, true, $"{c.Label} walked out of {village.Name} at dawn with {a.Name} wrapped in a blanket, and came home at dusk without the blanket", c);
+                _sim.Artifacts.Leave(a, far, true, $"{c.Label} walked out of {village.Name} at dawn with {a.Name} wrapped in a blanket, and came home at dusk without it", c);
             });
         }
 
@@ -575,7 +575,7 @@ namespace FantasySim.Simulation.Lore
             {
                 Kinship.Part(c, partner);
                 partner.Relationships.Adjust(c.Id, -80f, Now);
-                Tell(a, c, Fresh("chose", $"{partner.Label} told {c.Label} to choose between them and {a.Name}, and was gone by morning",
+                Tell(a, c, Fresh("chose", $"{partner.Label} told {c.Label} to choose between them and {a.Name}, and {c.Name} chose {a.Name}. {partner.Name} was gone by morning",
                     $"{partner.Label} asked {c.Label} to give {a.Name} away. {c.Name} said no, and {partner.Name} moved out",
                     $"{c.Label} loves {a.Name} more than {partner.Label}, and said so. {partner.Name} did not stay to hear it twice"));
             });
@@ -601,7 +601,7 @@ namespace FantasySim.Simulation.Lore
                 disliked.Relationships.Adjust(c.Id, -120f, Now);
                 string offence = _rng.Pick(new[] { "yawning while they spoke", "not bowing low enough", "asking a question", "having the same dream twice", "laughing in the next room" });
                 _sim.Settlements.Resettle(disliked, refuge);
-                Tell(a, c, $"{c.Label} banished {disliked.Label} from {village.Name} for {offence}. {refuge.Name} has a new neighbour, who talks about it a lot");
+                Tell(a, c, $"{c.Label} banished {disliked.Label} from {village.Name} for {offence}. {disliked.Name} lives in {refuge.Name} now, and tells everyone about it");
             });
             if (village.StoredFood > 20f) m.Add("feast", 1.5f, () =>
             {
@@ -664,7 +664,7 @@ namespace FantasySim.Simulation.Lore
                     foreach (var o in _sim.Artifacts.Residents(village)) if (o != killer && o != c) o.Relationships.Adjust(killer.Id, -25f, Now);
                     if (killer.SettlementId != village.Id && _sim.Settlements.Get(killer.SettlementId) != null)
                         _sim.Diplomacy.Ledger.Between(village.Id, killer.SettlementId).Wrong(village.Id, $"the killing of {former.FullName}", 8f, Now);
-                    Tell(a, c, dream + $". By noon all of {village.Name} knew who had done it");
+                    Tell(a, c, dream + $". They told everyone in {village.Name}, and now the whole village knows who had killed {former.Name}");
                 });
                 if (killer == c)
                 {

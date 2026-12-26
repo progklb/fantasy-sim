@@ -5,6 +5,7 @@ using FantasySim.Core;
 using FantasySim.Legends;
 using FantasySim.Simulation.Creatures;
 using FantasySim.Simulation.Events;
+using FantasySim.Simulation.Rumours;
 using FantasySim.Simulation.Social;
 using FantasySim.Stats;
 using Groundwork.Foundation;
@@ -108,8 +109,13 @@ namespace FantasySim.Simulation.Ambitions
             public readonly EntityId About, Prey;
             public readonly int Village, Artifact;
             public readonly string? Matter;
-            public Wish(Creature who, AmbitionKind kind, AmbitionCause cause, float weight, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0, string? matter = null)
-            { Who = who; Kind = kind; Cause = cause; Weight = weight; About = about; Village = village; Prey = prey; Artifact = artifact; Matter = matter; }
+            /// <summary>For those who want to help somebody: the other village, the war, the person, and the news that they acted on.</summary>
+            public readonly int Other, War;
+            public readonly EntityId Person;
+            public readonly Hearsay? News;
+            public Wish(Creature who, AmbitionKind kind, AmbitionCause cause, float weight, EntityId about = default, int village = 0, EntityId prey = default, int artifact = 0, string? matter = null,
+                int other = 0, int war = 0, EntityId person = default, Hearsay? news = null)
+            { Who = who; Kind = kind; Cause = cause; Weight = weight; About = about; Village = village; Prey = prey; Artifact = artifact; Matter = matter; Other = other; War = war; Person = person; News = news; }
         }
 
         internal override void DailyUpdate()
@@ -117,6 +123,7 @@ namespace FantasySim.Simulation.Ambitions
             foreach (var a in _all.Where(a => a.State == AmbitionState.Pursued).ToList()) Review(a);
             foreach (var s in _sim.Settlements.All.ToList())
             {
+                AnswerTheCall(s);
                 if (s.Population < SmallestVillage || !_rng.Chance(Tuning.Chance)) continue;
                 var people = GrownUps(s);
                 if (people.Count(c => Of(c) != null) >= Math.Max(1, people.Count * Tuning.Share)) continue;
@@ -141,7 +148,8 @@ namespace FantasySim.Simulation.Ambitions
 
         private Ambition Adopt(Wish w)
         {
-            var a = new Ambition(w.Kind, w.Who.Id, Now, w.Cause, w.About) { VillageId = w.Village, PreyId = w.Prey, ArtifactId = w.Artifact, Matter = w.Matter };
+            var a = new Ambition(w.Kind, w.Who.Id, Now, w.Cause, w.About) { VillageId = w.Village, PreyId = w.Prey, ArtifactId = w.Artifact, Matter = w.Matter, OtherVillageId = w.Other, WarId = w.War, PersonId = w.Person, HeardFrom = w.News?.TellerId ?? EntityId.None };
+            if (w.Kind == AmbitionKind.FeedVillage && _sim.Settlements.Get(w.Village) is Settlement hungry) a.Promised = Math.Max(8f, Math.Min(20f, hungry.Population * 0.5f));
             _all.Add(a);
             _latest[w.Who.Id] = a;
             _sim.Events.Publish(new AmbitionFormedEvent(Now, w.Who, a));
@@ -154,16 +162,21 @@ namespace FantasySim.Simulation.Ambitions
             bool isMighty = Has(c, AmbitionKind.GreatWizard, AmbitionState.Achieved);
             var leader = _sim.Creatures.Get(s.LeaderId);
 
-            if (leader != null && leader != c && !Disposition.IsKin(c, leader) && !Has(c, AmbitionKind.Lead, AmbitionState.GivenUp))
+            foreach (var w in KindWishes(c, s)) yield return w;
+
+            // Two people who both want to lead are enough for one village, and the second has to have a score to settle.
+            int rivals = _all.Count(a => a.Kind == AmbitionKind.Lead && a.VillageId == s.Id && a.State == AmbitionState.Pursued);
+            if (leader != null && leader != c && !Disposition.IsKin(c, leader) && !Has(c, AmbitionKind.Lead, AmbitionState.GivenUp) && rivals < 2)
             {
                 float drive = p.Aggression * 0.35f + p.Bravery * 0.25f + p.Sociability * 0.1f; // there is somebody like that in every village
                 var led = _leaders.TryGetValue(s.Id, out var l) ? l : new List<EntityId>();
                 var parent = led.Contains(c.MotherId) ? c.MotherId : led.Contains(c.FatherId) ? c.FatherId : EntityId.None;
                 if (led.Contains(c.Id)) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Lost, drive * 2f, leader.Id, s.Id);
                 else if (isMighty && p.Altruism < 0.45f) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Power, 2f, leader.Id, s.Id);
-                else if (!parent.IsNone) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Inheritance, drive * 1.7f, parent, s.Id);
+                else if (!parent.IsNone && rivals == 0) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Inheritance, drive * 1.7f, parent, s.Id);
                 else if (c.Relationships.Opinion(leader.Id) < -25f) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Dislike, drive * 1.7f, leader.Id, s.Id);
-                else if (p.Aggression > 0.6f && p.Altruism < 0.5f) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Nature, drive, leader.Id, s.Id);
+                // Without a reason of their own, people only try it in a village where nobody has tried it lately.
+                else if (p.Aggression > 0.6f && p.Altruism < 0.5f && !_all.Any(a => a.Kind == AmbitionKind.Lead && a.VillageId == s.Id && (a.State == AmbitionState.Pursued || Now - a.EndedTick < Year * 3))) yield return new Wish(c, AmbitionKind.Lead, AmbitionCause.Nature, drive, leader.Id, s.Id);
             }
 
             if (c.Calling == Calling.Wizard && !isMighty && !Has(c, AmbitionKind.GreatWizard, AmbitionState.GivenUp) && _sim.Systems.Includes(WorldSystems.Spells))
@@ -241,6 +254,8 @@ namespace FantasySim.Simulation.Ambitions
             var dead = e.Creature;
             _seized.Remove(dead.Id);
             _killers.Remove(dead.Id);
+            foreach (var a in _all.Where(a => a.State == AmbitionState.Pursued && a.PersonId == dead.Id).ToList())
+                if (_sim.Creatures.Get(a.HolderId) is Creature seeker && seeker.IsAlive) End(a, seeker, AmbitionState.Overtaken);
             if (Of(dead) is Ambition own) End(own, dead, AmbitionState.Died);
 
             foreach (var a in _all.Where(a => a.State == AmbitionState.Pursued && a.PreyId == dead.Id).ToList())
@@ -282,7 +297,12 @@ namespace FantasySim.Simulation.Ambitions
             }
             else if (a.Kind == AmbitionKind.ArmyOfTheDead) c.Epithet ??= "the Gravecaller";
             else if (a.Kind == AmbitionKind.Slay && _all.Count(o => o.HolderId == c.Id && o.Kind == AmbitionKind.Slay && o.State == AmbitionState.Achieved) >= 2) c.Epithet ??= "the Protector";
+            else if (a.Kind == AmbitionKind.MakePeace) { c.Renown += a.WarId == 0 ? 6f : 12f; c.Epithet ??= a.WarId == 0 ? null : "the Peacemaker"; }
+            else if (a.Kind == AmbitionKind.FeedVillage) { c.Renown += 5f; if (HowOften(AmbitionKind.FeedVillage) >= 1) c.Epithet ??= "the Provider"; }
+            else if (a.Kind == AmbitionKind.BringHome) c.Renown += 4f;
             End(a, c, AmbitionState.Achieved);
+
+            int HowOften(AmbitionKind kind) => _all.Count(o => o.HolderId == c.Id && o.Kind == kind && o.State == AmbitionState.Achieved);
         }
 
         private void End(Ambition a, Creature c, AmbitionState how)

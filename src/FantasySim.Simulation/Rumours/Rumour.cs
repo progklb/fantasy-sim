@@ -21,6 +21,16 @@ namespace FantasySim.Simulation.Rumours
         Beast,
         /// <summary>They brought food to a village that had none.</summary>
         Relief,
+        /// <summary>They made peace between two villages.</summary>
+        Peace,
+
+        // What people elsewhere should know. Nobody is to blame for it.
+        /// <summary>A village has nothing to eat.</summary>
+        Famine,
+        /// <summary>Two villages are at war.</summary>
+        War,
+        /// <summary>Someone has left their village and has no other.</summary>
+        Homeless,
     }
 
     /// <summary>Something that somebody really did, and that people talk about.</summary>
@@ -28,10 +38,12 @@ namespace FantasySim.Simulation.Rumours
     {
         public int Id { get; }
         public RumourKind Kind { get; }
-        /// <summary>Whoever did it. People may come to believe that it was someone else.</summary>
+        /// <summary>Whoever did it, or whom it is about. People may come to believe that it was someone else. None if it is about a whole village.</summary>
         public EntityId DoneBy { get; }
         /// <summary>The village it happened to, or where it was first told.</summary>
         public int VillageId { get; }
+        /// <summary>The other village, if it is about two of them, or 0.</summary>
+        public int OtherVillageId { get; internal set; }
         /// <summary>The person or beast it was done to, if any.</summary>
         public EntityId Victim { get; }
         /// <summary>The treasure it was about, or 0.</summary>
@@ -45,6 +57,8 @@ namespace FantasySim.Simulation.Rumours
         { Id = id; Kind = kind; DoneBy = doneBy; VillageId = village; Tick = tick; Victim = victim; ArtifactId = artifact; }
 
         public bool IsBad => Kind < RumourKind.Beast;
+        /// <summary>True for something that somebody did, for which people think better or worse of them.</summary>
+        public bool IsDeed => Kind < RumourKind.Famine;
     }
 
     /// <summary>Why someone got the name wrong.</summary>
@@ -65,6 +79,8 @@ namespace FantasySim.Simulation.Rumours
         /// <summary>How many times it has been passed on from one village to the next.</summary>
         public int TimesTold { get; internal set; }
         public long HeardTick { get; internal set; }
+        /// <summary>True if the village has decided not to hold it against them.</summary>
+        public bool IsForgiven { get; internal set; }
 
         /// <summary>True if they blame, or admire, the wrong person.</summary>
         public bool IsWrong => Believed != Rumour.DoneBy;

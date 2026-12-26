@@ -26,9 +26,11 @@ namespace FantasySim.Simulation.Ambitions
         {
             var c = _sim.Creatures.Get(a.HolderId);
             if (c == null || !c.IsAlive) return; // told of when they died
-            if (a.Kind != AmbitionKind.ArmyOfTheDead) foreach (var id in a.Supporters.ToList())
+            if (a.Kind == AmbitionKind.MakePeace) KeepPromises(a);
+            else if (a.Kind != AmbitionKind.ArmyOfTheDead) foreach (var id in a.Supporters.ToList())
                 if (!(_sim.Creatures.Get(id) is Creature s) || !s.IsAlive || a.Kind == AmbitionKind.Lead && s.SettlementId != a.VillageId || s.Relationships.Opinion(c.Id) < -5f) a.Desert(id);
 
+            if (a.Kind == AmbitionKind.MakePeace) Settle(a, c);
             if (HasWon(a, c)) { Achieve(a, c); return; }
             if (IsOvertaken(a)) { End(a, c, AmbitionState.Overtaken); return; }
             if (Now - a.Since > Tuning.Patience * (long)Year || IsHopeless(a, c)) { End(a, c, AmbitionState.GivenUp); return; }
@@ -38,7 +40,8 @@ namespace FantasySim.Simulation.Ambitions
                 bool isGone = !step.With.IsNone && step.Kind != PlanStepKind.BindDead && (with == null || !with.IsAlive);
                 if (Now > step.Until || isGone) Finish(a, c, step, step.Kind == PlanStepKind.March && a.Toll >= EnoughRevenge);
             }
-            if (a.State == AmbitionState.Pursued && a.Step == null) PlanNext(a, c);
+            // They have done their part, and it only takes a day or two for the warriors to come home.
+            if (a.State == AmbitionState.Pursued && a.Step == null && !(a.Kind == AmbitionKind.MakePeace && BothAgree(a))) PlanNext(a, c);
         }
 
         /// <summary>Chooses the next step, or gives up if there is nothing left to try.</summary>
@@ -50,6 +53,9 @@ namespace FantasySim.Simulation.Ambitions
                 AmbitionKind.GreatWizard => TowardsMastery(a, c),
                 AmbitionKind.ArmyOfTheDead => TowardsAnArmy(a, c),
                 AmbitionKind.Slay => TowardsTheKill(a, c),
+                AmbitionKind.FeedVillage => TowardsFullLarders(a, c),
+                AmbitionKind.MakePeace => TowardsPeace(a, c),
+                AmbitionKind.BringHome => TowardsHome(a, c),
                 _ => TowardsTheTreasure(a, c),
             };
             if (next == null) End(a, c, AmbitionState.GivenUp);
@@ -66,6 +72,9 @@ namespace FantasySim.Simulation.Ambitions
             AmbitionKind.GreatWizard => c.Learned(Ability.Intelligence) + (c.Treasure?.Lends == Ability.Intelligence ? c.Treasure.Lending : 0) >= GreatEffort
                 && c.Abilities.Intelligence >= GreatMind && c.CastingBonus >= GreatCasting && Wizards(c).All(w => w.CastingBonus < c.CastingBonus),
             AmbitionKind.FindTreasure => c.Treasure?.Id == a.ArtifactId,
+            AmbitionKind.FeedVillage => a.Given >= a.Promised,
+            AmbitionKind.MakePeace => a.HasMadePeace,
+            AmbitionKind.BringHome => IsHome(a),
             AmbitionKind.ArmyOfTheDead => a.Toll >= EnoughRevenge && _sim.Settlements.Get(a.VillageId) == null,
             _ => false,
         };
@@ -73,6 +82,8 @@ namespace FantasySim.Simulation.Ambitions
         private bool IsOvertaken(Ambition a)
         {
             if (a.Kind == AmbitionKind.Slay) return _sim.Creatures.Get(a.PreyId)?.IsAlive != true;
+            if (a.Kind == AmbitionKind.MakePeace) return IsSettled(a);
+            if (a.Kind == AmbitionKind.BringHome) return !(_sim.Creatures.Get(a.PersonId) is Creature gone) || !gone.IsAlive || gone.SettlementId != 0 && !a.Tried(PlanStepKind.LeadHome) && a.Count(PlanStepKind.Seek, PlanStepState.Done) == 0;
             if (a.Kind != AmbitionKind.FindTreasure) return false;
             var t = _sim.Artifacts.Registry.Get(a.ArtifactId);
             return t == null || t.State != ArtifactState.Lost && t.State != ArtifactState.Buried;
@@ -83,7 +94,8 @@ namespace FantasySim.Simulation.Ambitions
         {
             if (c.Obsession >= 1f || c.GangId != 0 || c.IsElder(_sim.Clock) && a.Kind == AmbitionKind.Slay) return true;
             if (a.Kind == AmbitionKind.Lead) return c.SettlementId != a.VillageId;
-            if (a.Kind == AmbitionKind.ArmyOfTheDead) return _sim.Settlements.Get(a.VillageId) == null;
+            if (a.Kind == AmbitionKind.ArmyOfTheDead || a.Kind == AmbitionKind.FeedVillage || a.Kind == AmbitionKind.BringHome) return _sim.Settlements.Get(a.VillageId) == null;
+            if (a.Kind == AmbitionKind.MakePeace) return _sim.Settlements.Get(a.VillageId) == null || _sim.Settlements.Get(a.OtherVillageId) == null;
             return false;
         }
 

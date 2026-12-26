@@ -46,8 +46,8 @@ namespace FantasySim.Simulation.Lore
                 case LooseEndKind.Unsaid when who.IsAlive:
                     if (fell) Sadden(who, 0.8f); else Both(who, soldier, 50f);
                     Say("goodbye", who, fell
-                        ? Fresh("goodbye dead", $"{who.Label} has been trying to remember the last thing they said to {soldier.Label}, their partner, who fell at {place}",
-                            $"When they told {who.Label} that {soldier.Label}, their partner, was not coming home from {place}, {who.Name} said that they had not been speaking")
+                        ? Fresh("goodbye dead", $"{soldier.Label} fell at {place}. {who.Label}, their partner, had not said goodbye, and cannot forgive themselves for it",
+                            $"{soldier.Label} fell at {place}. {who.Label}, their partner, is sorry that the two of them had quarrelled and never said goodbye")
                         : Fresh("goodbye alive", $"{who.Label} had not said goodbye to {soldier.Label}, and was the first at the gate when the warband came home from {place}. They have made up",
                             $"{soldier.Label} came home from {place}, and {who.Label}, their partner, asked if they had wiped their feet, and then burst into tears"), fell ? 3 : 2);
                     break;
@@ -62,7 +62,7 @@ namespace FantasySim.Simulation.Lore
                         Ends.Add(LooseEndKind.Blames, parent, who, soldier, Now);
                         parent.Relationships.Adjust(who.Id, -60f, Now);
                         Say("broken promise", parent, Fresh("broken promise",
-                            $"{who.Label} had promised to bring {soldier.Label} home from {place}. They stood in front of the door of {parent.Label}, {Word(parent, soldier)}, the whole evening, and then went home[. {parent.Name} had been watching from the window]",
+                            $"{who.Label} had promised to bring {soldier.Label} home from {place}, but {soldier.Name} is dead. {who.Name} stood in front of the door of {parent.Label}, {Word(parent, soldier)}, the whole evening, did not dare to knock, and went home[. {parent.Name} had been watching from the window]",
                             $"{who.Label} had promised {parent.Label} to bring {soldier.Name}, {Word(soldier, parent)}, home from {place}, and brought home the body"), 3);
                     }
                     else if (!fell && !who.IsAlive)
@@ -82,13 +82,13 @@ namespace FantasySim.Simulation.Lore
                     if (fell)
                     {
                         Sadden(who, 0.6f);
-                        Say("never asked again", who, Fresh("never asked again", $"{who.Label} had an answer ready for {soldier.Label}, who fell at {place}. It would have been yes",
-                            $"{who.Label} walked beside {soldier.Label}, who fell at {place}, all the way to the grave, and said yes"), 3);
+                        Say("never asked again", who, Fresh("never asked again", $"{soldier.Label} had asked {who.Label} to marry them before the battle. {who.Name} wanted to say yes, but {soldier.Name} fell at {place}",
+                            $"{soldier.Label} had asked {who.Label} to marry them, and fell at {place} before they had an answer. {who.Name} said yes at the grave"), 3);
                     }
                     else if (who.PartnerId.IsNone && soldier.PartnerId.IsNone && Suits(who, soldier))
                     {
                         Both(who, soldier, 40f);
-                        Say("the answer", who, Fresh("the answer", $"{soldier.Label} came home from {place}, went straight to {who.Label}, and asked again before putting down their spear. {who.Name} said that they had been going to say yes the first time",
+                        Say("the answer", who, Fresh("the answer", $"{soldier.Label} came home from {place}, went straight to {who.Label}, and asked again if they would marry them, before putting down their spear. {who.Name} said that they had been going to say yes the first time",
                             $"{soldier.Label} came home from {place}, and {who.Label} said yes. They were married the same day"));
                         _sim.Reproduction.BondIfFree(who, soldier);
                     }
@@ -124,7 +124,7 @@ namespace FantasySim.Simulation.Lore
                 $"{who.Label} had said that they had a bad feeling about {place}, and {soldier.Label}, their partner, did not come back. Now people come to ask {who.Name} what will happen to them[, and {who.Name} closes the door]"),
             ("soup", false) => Fresh("soup alive", $"{soldier.Label} came home from {place}, sat down, and asked what was for supper. {who.Label} had been sure that they were dead",
                 $"{soldier.Label} came home from {place} without a scratch. {who.Label} had had a bad feeling about it, and has never been so glad to be wrong"),
-            ("key", true) => Fresh("key dead", $"{who.Label} does not lock the door any more. {soldier.Label}, their partner, had the only key with them when they fell at {place}",
+            ("key", true) => Fresh("key dead", $"{soldier.Label} fell at {place} with the only key to the house, so {who.Label}, their partner, cannot lock the door any more",
                 $"They brought {who.Label} the key to the house, which {soldier.Label}, their partner, had carried when they fell at {place}[. {who.Name} sat on the step with it until it was dark]"),
             ("key", false) => Fresh("key alive", $"{soldier.Label} came home from {place} in the middle of the night, and unlocked the door very quietly, so as not to wake {who.Label}. {who.Name} was still up, waiting",
                 $"{soldier.Label} came home from {place}, and had lost the key. {who.Label} had had a second one all along"),
@@ -136,7 +136,7 @@ namespace FantasySim.Simulation.Lore
                 $"{who.Label} had been knitting another scarf for {soldier.Label}, their partner. On the day they heard that {soldier.Name} had fallen at {place}, they unravelled it"),
             ("scarf", false) => Fresh("scarf alive", $"{soldier.Label} came home from {place} in the scarf that {who.Label} had made. It had two new holes in it[, and {who.Name} did not ask about them]",
                 $"{soldier.Label} came home from {place} without the scarf. They had given it to somebody there who was cold, and told {who.Label} so at once[. {who.Name} has started on another one]"),
-            (_, true) => $"{who.Label} had asked {soldier.Label} not to go to {place}, and was right",
+            (_, true) => $"{who.Label} had asked {soldier.Label} not to go to {place}. {soldier.Name} went all the same, and fell there",
             _ => $"{who.Label} had asked {soldier.Label} not to go to {place}, and has never been so glad to be wrong",
         };
 
@@ -166,7 +166,7 @@ namespace FantasySim.Simulation.Lore
                     foreach (var (dead, kin) in bereaved) if (kin != leader) { Ends.Add(LooseEndKind.Blames, kin!, leader, dead, Now); kin!.Relationships.Adjust(leader.Id, -40f, Now); }
                     Say("nobody came back", leader, Fresh("nobody came back",
                         $"Nobody came back to {home.Name} from {place}. {leader.Label} kept a fire burning on the hill for many nights, in case someone was still on the way",
-                        $"The people of {home.Name} waited at the gate for the warband that had gone to {place}. On the third day {leader.Label} told them to go in[. {leader.Name} stayed out there]"), 3);
+                        $"The people of {home.Name} waited at the gate for three days for the warband that had gone to {place}, but nobody came back. Then {leader.Label} told them to go in[. {leader.Name} stayed out there]"), 3);
                 });
                 foreach (var x in With(leader, none)) yield return x;
                 yield break;
@@ -188,12 +188,12 @@ namespace FantasySim.Simulation.Lore
                     string doors = NumberWords.Of(bereaved.Count) + " doors";
                     string ordinal = bereaved.Count < Ordinals.Length ? Ordinals[bereaved.Count] : "last";
                     Say("doors", bearer, bereaved.Count > 1
-                        ? $"{bearer.Label} came home from {place}, and went to {doors} that evening. " + (bitter ? $"At the {ordinal}, {whose}, asked them why it was always the others who died"
-                            : Fresh("doors", $"At the {ordinal}, the table was laid for someone who would not come", $"At the {ordinal}, {whose}, already knew, and made them sit down and eat something", $"At the {ordinal} they knocked very quietly, and hoped that nobody was in"))
+                        ? $"{bearer.Label} came home from {place}, and went to {doors} that evening, to tell the families who had died. " + (bitter ? $"At the {ordinal}, {whose}, asked them why it was always the others who died"
+                            : Fresh("doors", $"At the {ordinal}, the family had laid the table for someone who had died in the battle", $"At the {ordinal}, {whose}, already knew that {lastDead.Name} was dead, and made them sit down and eat something", $"At the {ordinal} they knocked very quietly, because they hoped that nobody was at home"))
                         : bitter ? Fresh("bitter door", $"{bearer.Label} had to tell {lastKin.Label} that {lastDead.Label}, {Word(lastDead, lastKin)}, had fallen at {place}. {lastKin.Name} asked who had been standing next to {lastDead.Name}, and why it had not been them",
-                                $"{bearer.Label} went to tell {lastKin.Label} that {lastDead.Label}, {Word(lastDead, lastKin)}, was dead. {lastKin.Name} let them say all of it, and then asked what {place} was, and what anybody had wanted there",
+                                $"{bearer.Label} went to tell {lastKin.Label} that {lastDead.Label}, {Word(lastDead, lastKin)}, was dead. {lastKin.Name} let them say all of it, and then asked what the battle for {place} had been good for",
                                 $"{lastKin.Label} would not open the door to {bearer.Label}, who had come from {place} without {lastDead.Label}, {Word(lastDead, lastKin)}[. As long as nobody had told them, they said through the wood, it had not happened]")
-                            : Fresh("door", $"{bearer.Label} came home from {place} and stood outside the door of {lastKin.Label} until {lastKin.Name} opened it, and said that it was all right, they had counted the people at the gate",
+                            : Fresh("door", $"{bearer.Label} came home from {place} and did not dare to knock at the door of {lastKin.Label}. {lastKin.Name} opened it, and said that they already knew that {lastDead.Label}, {Word(lastDead, lastKin)}, was dead, because they had counted the people at the gate",
                                 $"{bearer.Label} brought {lastKin.Label} the cap of {lastDead.Label}, {Word(lastDead, lastKin)}, who had fallen at {place}[. They had washed it. {lastKin.Name} said that they should not have washed it]"), 3);
                 });
 
@@ -227,8 +227,8 @@ namespace FantasySim.Simulation.Lore
                 Ends.Add(LooseEndKind.Comrades, x, y, null, Now);
                 Both(x, y, 40f);
                 Say("comrades", x, Fresh("comrades",
-                    $"{x.Label} and {y.Label} do not talk about {place}, except with each other",
-                    $"Since {place}, {x.Label} and {y.Label} always take the two seats with their backs to the wall[. If only one is free, they both stand]",
+                    $"{x.Label} and {y.Label}, who fought side by side at {place}, do not talk about it with anyone except each other",
+                    $"{x.Label} and {y.Label} have not felt safe since the battle for {place}. They only sit down where they can have their backs to the wall[. If only one seat is free, they both stand]",
                     $"{x.Label} and {y.Label} tell everyone the same three funny stories about {place}[, and leave out the other ones]"));
             });
             foreach (var x in With(captain, m)) yield return x;
@@ -262,13 +262,13 @@ namespace FantasySim.Simulation.Lore
             if (e.Winner == null) story = dead == 0
                 ? Fresh("bloodless peace", $"{met} made peace after {lasted} of war. Nobody had died, and both of them said that they had won", $"{met} agreed that the war had gone on for {lasted}, that nobody had been hurt very much, and that it was nearly time to sow",
                     $"{met} had been at war for {lasted}, and nobody had died of it. They made peace over breakfast",
-                    $"After {lasted} of war {met} made peace. They could not agree on who had started it, and agreed on that")
+                    $"After {lasted} of war {met} made peace. They still could not agree on who had started it")
                 : Fresh("peace without a winner",
                     $"{met} made peace after {lasted}. They agreed that nothing was settled, and shared the bill for the graves. {cost}",
                     isAboutPeople ? $"{met} sat across from each other for a whole day, and then made peace. {cost}"
                         : $"{met} made peace after {lasted}. The war had been over {cause}, and it was some time before anyone at the table remembered to bring that up. {cost}",
                     $"{met} had both prepared a speech for the peace, and neither of them gave it. {cost}",
-                    $"After {lasted}, {met} asked each other at the same moment whether that was not enough. {cost}",
+                    $"After {lasted} of war, both {met} had had enough of it, and made peace. {cost}",
                     $"There was no last battle. {met} simply stopped fighting. {cost}",
                     $"{met} made peace, and each of them read out the names of their dead. {cost}");
             else
@@ -276,9 +276,9 @@ namespace FantasySim.Simulation.Lore
                 var loser = e.Winner == e.Attacker ? e.Defender : e.Attacker;
                 var proud = LeaderOf(e.Winner); var beaten = LeaderOf(loser);
                 string w = proud == null ? e.Winner.Name : $"{proud.Label} of {e.Winner.Name}", l = beaten == null ? loser.Name : $"{beaten.Label} of {loser.Name}";
-                string terms = e.WithTribute ? Fresh("tribute", $"From now on part of every harvest in {loser.Name} goes to {e.Winner.Name}", $"{loser.Name} will pay for it every season") : Fresh("no tribute", $"There was nothing left in {loser.Name} worth asking for", $"{e.Winner.Name} asked for nothing more");
-                story = Fresh("peace with a winner", $"{l} asked for peace after {lasted}, and {w} let them ask twice", $"{l} came to {w} without a sword, and with their hat in their hand, and the war was over", $"After {lasted} of war {l} gave in to {w}",
-                    $"{l} asked {w} what it would take to make it stop, and was told", $"{w} had won, and said so for most of an hour. {l} had to listen to all of it") + $". {terms}. {cost}";
+                string terms = e.WithTribute ? Fresh("tribute", $"From now on part of every harvest in {loser.Name} goes to {e.Winner.Name}", $"{loser.Name} has to pay {e.Winner.Name} with part of every harvest") : Fresh("no tribute", $"{e.Winner.Name} did not ask for any payment", $"{e.Winner.Name} asked for nothing more");
+                story = Fresh("peace with a winner", $"{l} asked for peace after {lasted}, and {w} made them ask twice before they agreed", $"{l} came to {w} without a sword, and with their hat in their hand, and asked for peace", $"After {lasted} of war {l} gave in to {w}",
+                    $"{l} could not go on after {lasted} of war, and asked {w} to end it", $"{w} had won, and said so for most of an hour. {l} had to listen to all of it") + $". {terms}. {cost}";
             }
             Publish("peace", one ?? other, story, 3, e.Defender.Center);
         }

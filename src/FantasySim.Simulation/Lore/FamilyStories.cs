@@ -83,7 +83,7 @@ namespace FantasySim.Simulation.Lore
                 string both = $"{little.Name}, their little {SiblingWord(little)}";
                 Say("protector", c, Fresh("protector", $"{c.Label} once wanted to give {both}, back. Today they gave {bully.Label} a bloody nose for making {little.Name} cry",
                     $"{bully.Label} pushed {little.Name}, the little {SiblingWord(little)} of {c.Label}, into the pond. {c.Name}, who has never had a good word to say about {little.Name}, pushed {bully.Name} in after them",
-                    $"{c.Label} has explained to {bully.Label}, with a stick, that only one person is allowed to be horrible to {both}"));
+                    $"{bully.Label} was horrible to {both}. {c.Label} hit them with a stick, and said that only one person is allowed to do that"));
             });
 
             var step = _ends.Find(LooseEndKind.Stepchild, c);
@@ -113,7 +113,7 @@ namespace FantasySim.Simulation.Lore
                 var (skill, what) = Lesson(old.Calling)!.Value;
                 c.Skills.Practice(skill, 40f, c.Abilities);
                 c.Relationships.Adjust(old.Id, 40f, Now);
-                Say("lesson", c, $"{old.Label}, who is {Age(old)}, is teaching {c.Name}, their {(c.Sex == Sex.Female ? "granddaughter" : "grandson")}, {what}. {Fresh("lesson", $"{c.Name}'s parents have not been told", $"{c.Name} is {Age(c)}, and better at it than {old.Name} would like", $"It is the first thing {old.Name} has got up early for in years")}");
+                Say("lesson", c, $"{old.Label}, who is {Age(old)}, is teaching {c.Name}, their {(c.Sex == Sex.Female ? "granddaughter" : "grandson")}, {what}. {Fresh("lesson", $"{c.Name}'s parents have not been told", $"{c.Name} is {Age(c)}, and better at it than {old.Name} would like", $"{old.Name} enjoys it so much that they get up early for it")}");
             });
         }
 
@@ -138,12 +138,12 @@ namespace FantasySim.Simulation.Lore
                 var friend = Near(c, 14).Where(o => o != cheat && o != lover && o.IsAdult(_sim.Clock) && !Disposition.IsKin(o, cheat)).OrderByDescending(o => o.Relationships.Opinion(c.Id)).FirstOrDefault();
                 if (friend != null) cheat.Relationships.Adjust(friend.Id, -40f, Now);
                 Discover(affair, c, cheat, lover, friend != null && _rng.Chance(0.6f)
-                    ? Fresh("told on", $"{friend.Label} thought that {c.Label} ought to know about {cheat.Label} and {lover.Label}",
+                    ? Fresh("told on", $"{friend.Label} told {c.Label} that {cheat.Label}, their partner, was in love with {lover.Label}",
                         $"{friend.Label} had seen {cheat.Label} and {lover.Label} together, and told {c.Label}, who is married to {cheat.Name}",
-                        $"{friend.Label} asked {c.Label} whether they knew where {cheat.Label}, their partner, went every evening. It was to {lover.Label}",
+                        $"{friend.Label} told {c.Label} that {cheat.Label}, their partner, went to see {lover.Label} every evening",
                         $"{friend.Label} could not keep it to themselves any longer, and told {c.Label} that {cheat.Label}, their partner, was seeing {lover.Label}")
-                    : Fresh("found out", $"{c.Label} found a scarf of {lover.Label}'s in the bed they share with {cheat.Label}",
-                        $"{cheat.Label} said the name of {lover.Label} in their sleep, and {c.Label}, who is married to them, was awake",
+                    : Fresh("found out", $"{c.Label} found a scarf of {lover.Label}'s in the bed they share with {cheat.Label}, and understood that the two were lovers",
+                        $"{cheat.Label} said the name of {lover.Label} in their sleep, and {c.Label}, who is married to them, was awake. That is how they learned that the two were lovers",
                         $"{c.Label} followed {cheat.Label}, their partner, one evening, all the way to the house of {lover.Label}"));
             });
 
@@ -156,7 +156,7 @@ namespace FantasySim.Simulation.Lore
                 // Brothers and sisters do not have to find it out one by one.
                 _ends.RemoveAll(l => l.Kind == LooseEndKind.Parentage && l.Other == birth.Other && _sim.FindCreature(l.Who)?.MotherId == c.MotherId);
                 father.Relationships.Adjust(c.Id, 40f, Now);
-                string saw = $"{c.Label}, who is {Age(c)}, looked at {father.Label} across the fire and saw their own face";
+                string saw = $"{c.Label}, who is {Age(c)}, noticed how much they look like {father.Label}, and realised that {father.Name} is their real father";
                 if (raiser != null && c.Personality.Altruism > 0.5f)
                 {
                     raiser.Relationships.Adjust(c.Id, 30f, Now);
@@ -169,14 +169,14 @@ namespace FantasySim.Simulation.Lore
                     raiser.Relationships.Adjust(father.Id, birth.IsKnown ? 0f : -90f, Now);
                     c.Relationships.Adjust(mother.Id, -40f, Now);
                     Say("parentage", c, saw + $". They asked {mother.Label}, their mother, about it at supper, " + (birth.IsKnown
-                        ? $"and it was {raiser.Name} who answered: they had always known" : $"in front of {raiser.Label}, who had never thought to wonder"), 3);
+                        ? $"and it was {raiser.Name}, who had raised them, who answered: it was true, and they had always known" : $"in front of {raiser.Label}, who had raised them, and had never known"), 3);
                 }
                 else
                 {
                     c.Relationships.Adjust(father.Id, 60f, Now);
                     bool renamed = father.FamilyName != null && father.FamilyName != c.FamilyName;
                     c.FamilyName = father.FamilyName ?? c.FamilyName;
-                    Say("parentage", c, saw + $". There was nobody left to ask, so they asked {father.Name}" + (renamed ? $". They go by the name of {c.FullName} now" : ", who had been wondering for years when they would"), 3);
+                    Say("parentage", c, saw + $". There was nobody left to ask, so they asked {father.Name}" + (renamed ? $". They go by the name of {c.FullName} now" : ", who said that it was true, and that they had been waiting for years to be asked"), 3);
                 }
             });
         }
@@ -204,7 +204,7 @@ namespace FantasySim.Simulation.Lore
                 MakeUp(broken, c, parent, 80f);
                 string why = parent.HealthFraction < 0.5f ? $"heard that {parent.Label}, their {Kinship.WordFor(parent, c)}, was ill" : $"passed the house of {parent.Label}, their {Kinship.WordFor(parent, c)}";
                 Say("reconciled", c, $"{c.Label} {why}, and knocked, though they had not spoken for {Span(Now - broken.Since)}. " + Fresh("reconciled",
-                    $"{parent.Name} opened the door, went back in and set another place", $"They talked about the weather until it was dark, and that was enough", $"{parent.Name} said that the door had never been locked"));
+                    $"{parent.Name} asked them to stay for supper, and the two have made peace", $"They only talked about the weather, but they have made peace", $"{parent.Name} said that they could have come back at any time, and forgave them"));
             });
 
             var rival = _sim.Siblings(c).Where(s => s.IsAdult(_sim.Clock) && s.SettlementId == c.SettlementId).OrderBy(s => s.Relationships.Opinion(c.Id) + c.Relationships.Opinion(s.Id)).FirstOrDefault();
@@ -216,15 +216,15 @@ namespace FantasySim.Simulation.Lore
             {
                 rival.Relationships.Adjust(c.Id, -110f, Now);
                 c.Relationships.Adjust(rival.Id, -60f, Now);
-                Say("inheritance", c, $"When {heritage.Label} died, {c.Label} got the house. {rival.Label}, their {word}, got the kettle, and threw it through the window");
+                Say("inheritance", c, $"When {heritage.Label} died, {c.Label} got the house. {rival.Label}, their {word}, only got the kettle, and was so angry that they threw it through the window");
             });
             else if (rival.Relationships.Opinion(c.Id) < -20f && c.Relationships.Opinion(rival.Id) < 0f && c.Personality.Altruism > 0.4f) m.Add("made up", 3f, () =>
             {
                 c.Relationships.Adjust(rival.Id, 90f, Now);
                 rival.Relationships.Adjust(c.Id, 110f, Now);
                 Say("made up", c, _sim.LostKin(c).FirstOrDefault(p => p.Children.Contains(rival.Id)) is Creature grave
-                    ? $"{c.Label} and {rival.Label}, their {word}, came to the grave of {grave.Label} from opposite sides on the same morning. They walked home together, arguing"
-                    : $"{c.Label} and {rival.Label}, their {word}, had stopped speaking to each other. {c.Name} forgot about it, and asked them to pass the salt");
+                    ? $"{c.Label} and {rival.Label}, their {word}, came to the grave of {grave.Label} from opposite sides on the same morning. They have made up, and walked home together, arguing as they used to"
+                    : $"{c.Label} and {rival.Label}, their {word}, had stopped speaking to each other. Then {c.Name} forgot about it, and asked them to pass the salt. They have been talking again since");
             });
         }
 
@@ -239,10 +239,10 @@ namespace FantasySim.Simulation.Lore
                 _ends.Remove(end);
                 c.Relationships.Adjust(hope.Id, 45f, Now);
                 hope.Relationships.Adjust(c.Id, 20f, Now);
-                Say("letting go", c, Fresh("letting go", $"{c.Label} has sat by the grave of {dead.Label}, their {Kinship.WordFor(dead, c)}, on every feast day for {Span(Now - end.Since)}. This time they told {dead.Name} about {hope.Label}",
-                    $"{c.Label} has worn the ring of {dead.Label}, their {Kinship.WordFor(dead, c)}, for {Span(Now - end.Since)}. Today they put it in a box, and went to see {hope.Label}",
-                    $"{c.Label} has not danced since {dead.Label}, their {Kinship.WordFor(dead, c)}, died {Span(Now - end.Since)} ago. This time {hope.Label} asked, and they said yes",
-                    $"For {Span(Now - end.Since)}, {c.Label} has talked about nobody but {dead.Label}, their {Kinship.WordFor(dead, c)}. Lately they have begun to talk about {hope.Label}"));
+                Say("letting go", c, Fresh("letting go", $"{c.Label} has sat by the grave of {dead.Label}, their {Kinship.WordFor(dead, c)}, on every feast day for {Span(Now - end.Since)}. This time they told {dead.Name} that they have fallen in love with {hope.Label}",
+                    $"{c.Label} has worn the ring of {dead.Label}, their {Kinship.WordFor(dead, c)}, for {Span(Now - end.Since)}. Today they put it in a box, because they have fallen in love with {hope.Label}",
+                    $"{c.Label} has not danced since {dead.Label}, their {Kinship.WordFor(dead, c)}, died {Span(Now - end.Since)} ago. This time {hope.Label} asked, and they danced all evening. They have fallen in love",
+                    $"For {Span(Now - end.Since)}, {c.Label} has talked about nobody but {dead.Label}, their {Kinship.WordFor(dead, c)}. Lately they talk about {hope.Label}, and people say that they are in love again"));
                 _sim.Reproduction.ConsiderCourtship(c, hope);
             });
         }
@@ -266,12 +266,12 @@ namespace FantasySim.Simulation.Lore
                     {
                         c.Relationships.Adjust(partner.Id, 40f, Now);
                         partner.Relationships.Adjust(c.Id, 40f, Now);
-                        Say("until grown", c, promised + "The day came, and neither of them wanted to leave");
+                        Say("until grown", c, promised + "The day came, and neither of them wanted to leave. They are staying together");
                     }
                     else
                     {
                         Separate(c, partner);
-                        Say("until grown", c, promised + "The day came, and they shook hands at the gate");
+                        Say("until grown", c, promised + "The day came, they shook hands at the gate, and now they live apart");
                     }
                 });
                 return;
@@ -287,7 +287,7 @@ namespace FantasySim.Simulation.Lore
             {
                 Separate(c, partner);
                 Say("separated", c, $"{c.Label} moved out of the house they shared with {partner.Label}. " + Fresh("separated",
-                    "There was no quarrel. That, they said, was how they knew", $"{partner.Name} held the door", "The whole street watched them carry their things"));
+                    "They did not quarrel about it. They no longer loved each other", $"{partner.Name} did not try to stop them, and even held the door", "They do not love each other any more. The whole street watched them carry their things"));
             });
         }
 
@@ -310,7 +310,7 @@ namespace FantasySim.Simulation.Lore
                 var quarrel = _ends.Between(LooseEndKind.Estranged, c, ill);
                 if (quarrel != null) MakeUp(quarrel, c, ill, 80f);
                 string Silence() => quarrel == null ? "" : " and had not spoken to them for " + Span(Now - quarrel.Since);
-                Say("nursed", c, Fresh("nursing", $"Everyone told {c.Label} to keep away from {ill.Label}, their {Kinship.WordFor(ill, c)}, who had the plague{Silence()}. {c.Name} went in and shut the door. ",
+                Say("nursed", c, Fresh("nursing", $"Everyone told {c.Label} to keep away from {ill.Label}, their {Kinship.WordFor(ill, c)}, who had the plague{Silence()}. {c.Name} went in all the same, and stayed to look after them. ",
                         $"When {ill.Label}, their {Kinship.WordFor(ill, c)}, got the plague, {c.Label} moved in to look after them{(quarrel == null ? "" : $", although the two had not spoken for {Span(Now - quarrel.Since)}")}. ",
                         $"{c.Label} sat with {ill.Label}, their {Kinship.WordFor(ill, c)}, who had the plague{Silence()}, for three days and three nights. ") + (saved
                     ? caught ? $"{ill.Name} got better, and it is {c.Name} who is coughing now" : $"Now they are both well"
@@ -344,8 +344,8 @@ namespace FantasySim.Simulation.Lore
                 _sim.Settlements.Resettle(c, away);
                 here.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.4f);
                 Say("left home", c, $"{c.Label}, who is {Age(c)}, left {village.Name} before sunrise to live in {away.Name}. " + Fresh("left home",
-                    $"{here.Label}, their {Kinship.WordFor(here, c)}, had lain awake listening to them pack, and had put bread by the door",
-                    $"{here.Label}, their {Kinship.WordFor(here, c)}, tells everyone that it was their own idea", $"{here.Label}, their {Kinship.WordFor(here, c)}, ran after them with a pair of socks"));
+                    $"{here.Label}, their {Kinship.WordFor(here, c)}, had not wanted them to go. They had lain awake listening to them pack, and had put bread by the door for them",
+                    $"{here.Label}, their {Kinship.WordFor(here, c)}, is sad about it, and tells everyone that it was their own idea", $"{here.Label}, their {Kinship.WordFor(here, c)}, ran after them with a pair of socks"));
             });
 
             var old = parents.FirstOrDefault(p => p.SettlementId != village.Id && p.SettlementId != 0 && p.SettlementId == c.BirthVillageId && p.IsElder(_sim.Clock) && _ends.Find(LooseEndKind.Estranged, c, p) == null);
@@ -387,9 +387,9 @@ namespace FantasySim.Simulation.Lore
                 _ends.Remove(vow);
                 Set(c, enemy, 30f);
                 Say("forgave", c, $"{c.Label} stood by the bed of {enemy.Label}, who had raised them, and who had killed {dead.Label}, their {Kinship.WordFor(dead, c)}. " + Fresh("knife put down",
-                    $"{enemy.Name} was awake, saw the knife, and said that they had been waiting for this for {Span(Now - dead.DeathTick!.Value)}. {c.Name} put it down",
-                    $"They stood there with a knife until it began to get light. Then they put it back in the kitchen, and made breakfast for two",
-                    $"{enemy.Name} woke up, looked at the knife, and did not call for help. {c.Name} dropped it and went outside"), 3);
+                    $"{enemy.Name} was awake, saw the knife, and said that they had been waiting for this for {Span(Now - dead.DeathTick!.Value)}. {c.Name} could not do it, and put the knife down",
+                    $"They stood there with a knife until it began to get light. They could not do it. They put the knife back in the kitchen, and made breakfast for two",
+                    $"{enemy.Name} woke up, looked at the knife, and did not call for help. {c.Name} could not do it, dropped the knife and went outside"), 3);
                 _sim.Deeds.Forgave(c, enemy, dead);
                 return;
             }
@@ -405,12 +405,12 @@ namespace FantasySim.Simulation.Lore
                 enemy.Relationships.Adjust(c.Id, 40f, Now);
                 c.Renown += 3f;
                 Say("forgave", c, $"{c.Label} {where}{whom}. " + (young != null
-                    ? Fresh("a child at the door", $"It was {young.Name}, who is {Age(young)}, who opened the door. {c.Name} said that they had the wrong house",
-                        $"{young.Name}, who is {Age(young)}, was playing in front of the house. {c.Name} put the knife away and turned round",
-                        $"{young.Name}, who is {Age(young)}, asked what the knife was for. {c.Name} said that it was for cutting bread, and left")
-                    : Fresh("too old", $"They found someone of {Age(enemy)} who could not remember it, and walked home again",
-                        $"{enemy.Name} is {Age(enemy)} now, and could hardly get up to open the door. {c.Name} helped them back into their chair, and left",
-                        $"They had not expected to find someone of {Age(enemy)}, who took them for a neighbour and offered them soup. {c.Name} went home without having said why they had come")), 3);
+                    ? Fresh("a child at the door", $"{young.Name}, who is {Age(young)}, opened the door. {c.Name} could not do it in front of a child, and went home",
+                        $"{young.Name}, who is {Age(young)}, was playing in front of the house. {c.Name} could not do it in front of a child, put the knife away and turned round",
+                        $"{young.Name}, who is {Age(young)}, asked what the knife was for. {c.Name} could not do it in front of a child. They said that it was for cutting bread, and left")
+                    : Fresh("too old", $"They found someone of {Age(enemy)} who could not even remember it. They let them live, and walked home again",
+                        $"{enemy.Name} is {Age(enemy)} now, and could hardly get up to open the door. {c.Name} could not kill someone like that. They helped them back into their chair, and left",
+                        $"They had not expected to find someone of {Age(enemy)}, who took them for a neighbour and offered them soup. {c.Name} ate it, let them live, and never said why they had come")), 3);
                 _sim.Deeds.Forgave(c, enemy, dead);
             }
             else if (Checks.Opposed(_rng, c.AttackBonus + c.Level / 2 + 3, enemy.AttackBonus + enemy.Level / 2))
@@ -424,16 +424,16 @@ namespace FantasySim.Simulation.Lore
                     $"{enemy.Name} was the stronger of the two, but did not strike back. They sat down together, and {enemy.Name} told the true story from the beginning. Neither of them slept that night",
                     $"{enemy.Name} got hold of the knife, threw it out of the window, and said that {c.Name} should at least hear what had happened first. It was a long story, and {c.Name} heard all of it",
                     $"{enemy.Name} held them by the wrists until they stopped fighting, and then told them about the day when {dead.Name} died. {c.Name} asked questions all night, and walked home when it got light",
-                    $"There was a struggle, and {enemy.Name} won it. They gave the knife back, handle first, and said what they had wanted to say for years. When the fire went out, the two were still talking"), 3);
+                    $"There was a struggle, and {enemy.Name} won it. They gave the knife back, handle first, and said what they had wanted to say for years. {c.Name} believed them, and the two were still talking when the fire went out"), 3);
             }
             else
             {
                 _ends.Remove(vow);
                 c.Damage(c.HitPoints * 0.6f);
                 enemy.Relationships.Adjust(c.Id, -80f, Now);
-                Say("beaten", c, $"{c.Label} {where}{whom}. " + Fresh("beaten", $"They came back without the knife, and with a scar that everyone asks about",
+                Say("beaten", c, $"{c.Label} {where}{whom}. " + Fresh("beaten", $"They lost the fight, and came back without the knife and with a scar that everyone asks about",
                     $"{enemy.Name} was the better fighter, and threw them out into the street, bleeding",
-                    $"{enemy.Name} had been expecting them, and it was {c.Name} who had to be carried home",
+                    $"{enemy.Name} had been expecting them, won the fight, and {c.Name} had to be carried home",
                     $"{enemy.Name} took the knife from them, cut them with it, and kept it"), 3);
             }
         }

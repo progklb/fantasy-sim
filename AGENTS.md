@@ -49,6 +49,10 @@ front end.
    at the reader, and no moral at the end.
    - Good: "Samwen ran before the first blow fell at Ironbarrow, and was home by supper. The village has not forgiven them."
    - Bad: "It is still attached to the wool, and the wool is at home."
+   - Say the thing itself, and not a sign of it. "Oakreach refused to let Mirka live there, because ..." and not "Nobody opened their door."
+     A joke or a small detail may follow, but it never takes the place of what happened.
+   - Put in the detail that the line depends on, even if it has been told before. Readers skim, and don't know everyone: "Pip, who is six,
+     opened the door" is needed to understand why Mirka said that they had the wrong house.
 8. **Not every line needs a flourish.** Put an extra detail [in brackets], with its punctuation in front: `was home by supper[. The
    village has not forgiven them]`. About one telling in three includes it.
 9. **Keep it rare.** The same thing should not happen to the same person twice, and a wonder that comes every season is not one. Give a

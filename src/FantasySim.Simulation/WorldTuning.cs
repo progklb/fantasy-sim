@@ -265,6 +265,9 @@ namespace FantasySim.Simulation
         [Knob("The largest part of a village's grown-ups with an ambition at the same time.", 0, 1)]
         public float Share { get; set; } = 0.15f;
 
+        [Knob("The chance that somebody sets out at once when news comes in of a famine, a war or someone without a home.", 0, 1)]
+        public float Answer { get; set; } = 0.6f;
+
         [Knob("How fast people learn, compared to usual.", 0.1f, 20)]
         public float Learning { get; set; } = 1f;
 

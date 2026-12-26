@@ -69,15 +69,15 @@ namespace FantasySim.Simulation.Lore
                 rival.Needs.TryGet(StandardNeeds.Social)?.Satisfy(-0.3f);
                 if (!gracious) rival.Relationships.Adjust(a.Id, -80f, Now);
                 Say("passed over", b, gracious
-                    ? Fresh("passed over", $"{rival.Label} danced longer than anyone at the wedding of {a.Label} and {b.Label}, laughed at every joke, and walked home alone. They had meant to ask {b.Name} themselves",
-                        $"{rival.Label} lent {a.Label} a clean shirt for the wedding with {b.Label}. They had been keeping it for the day they would ask {b.Name} themselves",
-                        $"{b.Label} asked {rival.Label} what they thought of {a.Label}. {rival.Name}, who had come to ask something quite different, said that {a.Name} was a good choice. {b.Name} and {a.Name} were married today",
+                    ? Fresh("passed over", $"{rival.Label} danced longer than anyone at the wedding of {a.Label} and {b.Label}, laughed at every joke, and walked home alone. They were in love with {b.Name}, too, and had wanted to marry them",
+                        $"{rival.Label} lent {a.Label} a clean shirt for the wedding with {b.Label}. They had been keeping it for the day they would ask {b.Name} to marry them",
+                        $"{b.Label} asked {rival.Label} what they thought of {a.Label}. {rival.Name}, who had come to ask {b.Name} to marry them, only said that {a.Name} was a good choice. {b.Name} and {a.Name} were married today",
                         $"{rival.Label} has given {a.Label} and {b.Label} a carved bed for their wedding. They had been making it for themselves and {b.Name}",
-                        $"At the wedding of {a.Label} and {b.Label}, somebody asked {rival.Label} when it would be their turn. They had hoped to marry {b.Name} themselves")
-                    : Fresh("passed over badly", $"{rival.Label} had meant to ask {b.Label} themselves. They left the wedding of {b.Name} and {a.Label} before the food came",
-                        $"{rival.Label}, who had been about to ask {b.Label} for a year, gave a speech at the wedding of {b.Name} and {a.Label}. They had to stop halfway",
+                        $"At the wedding of {a.Label} and {b.Label}, somebody asked {rival.Label} when it would be their turn. They said nothing, but they had hoped to marry {b.Name} themselves")
+                    : Fresh("passed over badly", $"{rival.Label} was in love with {b.Label}, too, and had wanted to marry them. They were so unhappy at the wedding of {b.Name} and {a.Label} that they left before the food came",
+                        $"{rival.Label}, who had wanted to ask {b.Label} to marry them for a year, gave a speech at the wedding of {b.Name} and {a.Label}. They began to cry, and had to stop halfway",
                         $"{rival.Label} was not at the wedding of {a.Label} and {b.Label}. They had wanted to marry {b.Name} themselves, and spent the day moving the stones that mark where {a.Name}'s land ends",
-                        $"{rival.Label} counted how often {b.Label} looked at them during the wedding with {a.Label}, and has told {a.Name} the number"));
+                        $"{rival.Label} is jealous of {a.Label}, who married {b.Label} today. They told {a.Name} that {b.Name} had looked at them all through the wedding"));
             });
 
             var parent = _sim.LivingKin(a).FirstOrDefault(p => p.Children.Contains(a.Id) && p != b && (Loathes(p, b) || p.Relationships.Opinion(b.Id) <= -12f));
@@ -94,8 +94,8 @@ namespace FantasySim.Simulation.Lore
                     bool soon = Now - widowed.Since < Year / 4;
                     string story = $"{a.Label} married {b.Label}, {(soon ? Fresh("soon", $"before the flowers on the grave of {first.Label} had wilted", $"only days after burying {first.Label}", $"although {first.Label} had been dead for less than a season", $"so soon after the death of {first.Label} that some people stayed away") : $"{Span(Now - widowed.Since)} after burying {first.Label}")}. ";
                     Say("second marriage", a, story + (kind
-                        ? Fresh("kind successor", $"{first.Name}'s coat still hung by the door, and {b.Name} hung their own next to it", $"{b.Name} asked what {first.Name} had been like, and kept asking until it was light", $"On the first evening they took {first.Name} some of the wedding cake")
-                        : Fresh("jealous successor", $"{first.Name}'s coat was still hanging by the door in the morning. By evening it was gone", $"{b.Name} has asked, politely, that people stop telling them how well {first.Name} could cook", $"{b.Name} turned the bed around so that it faces away from the grave")));
+                        ? Fresh("kind successor", $"{first.Name}'s coat still hung by the door, and {b.Name} let it hang there, next to their own", $"{b.Name} asked what {first.Name} had been like, and kept asking until it was light", $"On the first evening they took some of the wedding cake to {first.Name}'s grave together")
+                        : Fresh("jealous successor", $"{b.Name} does not want to be reminded of {first.Name}. By evening they had thrown {first.Name}'s coat out", $"{b.Name} is jealous of the dead, and has asked people to stop telling them how well {first.Name} could cook", $"{b.Name} does not want to look at {first.Name}'s grave, and has turned the bed away from the window")));
                 });
                 var child = a.Children.Where(first.Children.Contains).Select(id => _sim.Creatures.Get(id)).FirstOrDefault(k => k != null && k.IsAlive && !k.IsAdult(_sim.Clock) && k.AgeYears(_sim.Clock) >= 3f);
                 if (child != null && b.Id != child.FatherId && b.Id != child.MotherId) m.Add("stepchild", 5f, () =>
@@ -103,7 +103,7 @@ namespace FantasySim.Simulation.Lore
                     _ends.Add(LooseEndKind.Stepchild, child, b, first, Now);
                     child.Relationships.Adjust(b.Id, -50f, Now);
                     Say("stepchild", a, $"{a.Label} married {b.Label}, {Span(Now - widowed.Since)} after burying {first.Label}. {child.Label}, who is {Age(child)}, " + Fresh("stepchild",
-                        $"has laid a place for {first.Name} at the table every evening since, and it is always where {b.Name} sits", $"calls {b.Name} \"the visitor\", and asks every morning how long they are staying", $"wore {first.Name}'s hat to the wedding, and has not taken it off since"));
+                        $"does not want a new parent, and lays a place for {first.Name} at the table every evening, always where {b.Name} sits", $"does not want a new parent. They call {b.Name} \"the visitor\", and ask every morning how long they are staying", $"misses {first.Name}, wore their hat to the wedding, and has not taken it off since"));
                 });
             }
 
@@ -188,8 +188,8 @@ namespace FantasySim.Simulation.Lore
             {
                 own.IsKnown = true;
                 Set(c, cheat, 10f);
-                Say("affair", c, how + Fresh("agreed", $". {first} was about to shout when {second} asked about {other.Label}. The two of them have agreed never to mention any of it again",
-                    $". But {second} knew about {first} and {other.Label}, and said so. They looked at each other for a while, and have not talked about it since",
+                Say("affair", c, how + Fresh("agreed", $". {first} was about to shout when {second} asked about {other.Label}, with whom {first} had been unfaithful, too. The two of them have agreed never to mention any of it again",
+                    $". But {second} knew about {first} and {other.Label}, and said so. They had both been unfaithful, so neither of them could complain, and they have not talked about it since",
                     $". It turned out that {second} had known about {first} and {other.Label} all along. Neither of them could be angry for long"));
             });
             if (lover.Position.StepsTo(c.Position) <= 14) m.Add("fists", 3f * p.Aggression, () =>
@@ -201,11 +201,11 @@ namespace FantasySim.Simulation.Lore
                 {
                     lover.Damage(lover.HitPoints * 0.4f);
                     lover.Relationships.Adjust(c.Id, -60f, Now);
-                    Say("affair", c, how + ". " + Fresh("fists", $"{first} knocked out most of {third}'s teeth", $"It took three people to get {first} off {third}", $"{first} beat {third} so badly that {third} walks with a stick now"));
+                    Say("affair", c, how + ". " + Fresh("fists", $"{first} knocked out most of {third}'s teeth", $"{first} attacked {third}, and it took three people to pull them apart", $"{first} beat {third} so badly that {third} walks with a stick now"));
                     return;
                 }
                 _told.Add(Once("axe", c));
-                Say("affair", c, how + ". " + Fresh("axe", $"{first} did not say a word, and went to fetch the axe", $"{first} asked {third} to step outside", $"{first} wished them both a good night, and came back later"), 3);
+                Say("affair", c, how + ". " + Fresh("axe", $"{first} did not say a word, and went to fetch an axe to kill {third} with", $"{first} asked {third} to step outside, and killed them there", $"{first} wished them both a good night, and came back later to kill {third}"), 3);
                 _sim.Kill(lover, "slain by " + c.Label, c);
             });
             m.Add("forgiven", 4f * p.Altruism * p.Altruism, () =>
@@ -214,8 +214,8 @@ namespace FantasySim.Simulation.Lore
                 Set(lover, cheat, -20f);
                 c.Relationships.Adjust(cheat.Id, 40f, Now);
                 cheat.Relationships.Adjust(c.Id, 50f, Now);
-                Say("affair", c, how + ". " + Fresh("forgiven", $"{first} put the kettle on and asked them both to sit down. It was a long night, and {second} came home at the end of it",
-                    $"{first} never said a word about it, but {second} saw that they knew, and has been home before dark ever since", $"{first} cried for a day, and forgave them {(Young(c, cheat).Count > 0 ? "for the sake of the children" : "because the house was too quiet")}[. It took a year before they meant it]"));
+                Say("affair", c, how + ". " + Fresh("forgiven", $"{first} put the kettle on and asked them both to sit down. They talked all night, {first} forgave {second}, and the two went home together",
+                    $"{first} never said a word about it, but {second} saw that they knew, and has been faithful and home before dark ever since", $"{first} cried for a day, and forgave them {(Young(c, cheat).Count > 0 ? "for the sake of the children" : "because the house was too quiet")}[. It took a year before they meant it]"));
             });
             if (refuge != null) m.Add("left", 1.5f * p.Bravery, () =>
             {
@@ -229,14 +229,14 @@ namespace FantasySim.Simulation.Lore
             {
                 Separate(c, cheat);
                 cheat.HomeId = EntityId.None;
-                Say("affair", c, how + ". " + Fresh("thrown out", $"In the morning everything {second} owned was in the street", $"{second} came home to a locked door, and to their boots in the well", $"{first} gave {third} the rest of {second}'s clothes, and wished them luck"));
+                Say("affair", c, how + ". " + Fresh("thrown out", $"{first} threw {second} out, and in the morning everything {second} owned was in the street", $"{first} locked {second} out of the house, and threw their boots into the well", $"{first} threw {second} out, gave {third} the rest of their clothes, and wished the two of them luck"));
                 Settle(cheat, lover);
             });
             if (village != null) m.Add("told everyone", 2f * p.Sociability, () =>
             {
                 foreach (var o in _sim.Artifacts.Residents(village)) if (o != c && o != cheat && o != lover && !Disposition.IsKin(o, lover)) o.Relationships.Adjust(lover.Id, -15f, Now);
                 lover.Renown = Math.Max(0f, lover.Renown - 4f);
-                Say("affair", c, how + ". " + Fresh("told everyone", $"{first} made sure that all of {village.Name} knew about it before noon", $"{first} told everyone at the well, and {third} fetches their water at night now, when nobody is about", $"{first} threw {second}'s clothes into the street, where everyone could see them"));
+                Say("affair", c, how + ". " + Fresh("told everyone", $"{first} made sure that all of {village.Name} knew about it before noon", $"{first} told everyone at the well, and {third} is so ashamed that they only fetch water at night now, when nobody is about", $"{first} threw {second}'s clothes into the street, where everyone could see them"));
             });
             var chosen = _rng.PickWeighted(m, x => x.Weight / (1f + TimesTold(x.Key)));
             Happen(c, chosen);

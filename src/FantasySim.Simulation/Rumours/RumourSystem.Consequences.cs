@@ -126,6 +126,7 @@ namespace FantasySim.Simulation.Rumours
                 RumourKind.Robbery => $"robbed a caravan from {place}",
                 RumourKind.Betrayal => $"{(simple ? "broke an oath and went" : "broken an oath and gone")} to war against {place}",
                 RumourKind.Beast => $"killed {victim?.Label ?? "a beast"}",
+                RumourKind.Peace => $"made peace between {place} and {_sim.Settlements.Find(r.OtherVillageId)?.Name ?? "another village"}",
                 _ => $"brought food to {place} when it was starving",
             };
         }

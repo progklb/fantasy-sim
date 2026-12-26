@@ -154,10 +154,11 @@ are. Some take revenge, and some find that they have the wrong house. Nobody wor
 18, whatever their people.
 
 **Ambitions.** A few people in every village want more from life than the next meal: to lead the village, to be the greatest wizard
-alive, to raise an army of the dead, to kill the beast that took their sister, or to find a treasure from an old song. Every ambition has
+alive, to raise an army of the dead, to kill the beast that took their sister, or to find a treasure from an old song. Kind people want something for others: food for a
+starving village, peace between two leaders, or a home for someone who has none. News from elsewhere often makes them set out. Every ambition has
 a cause that is really there, and starts a plan. The plan is not written beforehand. Whenever a step is over, they look at what still
 stands in their way and choose the next one: study, find a teacher, pay for a staff that makes them cleverer, win over the neighbours,
-gather companions, or take a village by force. Plans take years, and many fail. The six abilities grow with training, slowly and only so
+gather companions, ask a leader for food or for peace, steal what they were refused, or take a village by force. Plans take years, and many fail. The six abilities grow with training, slowly and only so
 far, and a treasure can lend more. The `AmbitionSystem` keeps the ambitions and does the steps, `PursueBehaviour` gives people the time
 to work on them, and the `AmbitionTeller` puts them into words: `sim.Ambitions.Of(person)`.
 

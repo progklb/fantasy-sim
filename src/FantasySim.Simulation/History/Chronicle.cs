@@ -265,7 +265,7 @@ namespace FantasySim.Simulation.History
             if (e.Battle != null)
                 who = who.Concat(Were(e.Battle.Raiders, $"was one of those who came from {e.Battle.AttackerName}"))
                     .Concat(Were(e.Battle.Defenders, $"was there, on the side of {e.Battle.DefenderName}"));
-            Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, who, e.Battle == null ? null : "Battle", e.Battle?.DefenderName);
+            Tell(e, Capitalise(e.Story) + ".", e.Importance, e.Location, who, e.Battle != null ? "Battle" : e.Key == "peace" ? "Peace" : null, e.Battle?.DefenderName);
         }
 
         private void OnBattle(BattleEvent e)
@@ -418,12 +418,20 @@ namespace FantasySim.Simulation.History
 
         /// <summary>Everybody who has something to do with an ambition: whom it is about, who leads the village, and who has helped, the last one first.</summary>
         private IEnumerable<EntityId> Behind(Ambition a)
-            => a.Steps.Reverse().Select(s => s.With).Prepend(_sim.Settlements.Find(a.VillageId)?.LeaderId ?? EntityId.None).Concat(new[] { a.AboutId, a.PreyId }).Where(id => !id.IsNone);
+            => a.Steps.Reverse().Select(s => s.With).Prepend(_sim.Settlements.Find(a.VillageId)?.LeaderId ?? EntityId.None).Concat(new[] { a.AboutId, a.PreyId, a.PersonId }).Where(id => !id.IsNone);
 
         private void OnAmbitionEnded(AmbitionEndedEvent e)
         {
-            if (_ambitions.Ended(e.Person, e.Ambition) is var (text, importance)) { Tell(e, text, importance, e.Person.Position, e.Person).AlsoAbout(_sim, Behind(e.Ambition)); return; }
-            var dead = e.Ambition.State == AmbitionState.Died ? e.Person : _sim.FindCreature(e.Ambition.PreyId);
+            if (_ambitions.Ended(e.Person, e.Ambition) is var (text, importance))
+            {
+                // The peace itself has just been told, and this is how it came about.
+                var peace = e.Ambition.Kind == AmbitionKind.MakePeace && e.Ambition.State == AmbitionState.Achieved ? JustTold(e.Tick, x => x.Topic == "Peace") : null;
+                if (peace == null) { Tell(e, text, importance, e.Person.Position, e.Person).AlsoAbout(_sim, Behind(e.Ambition)); return; }
+                Retell(peace, $"{peace.Text} {text}", 3);
+                peace.Cast(_sim, peace.People.Prepend(new ChronicleRole(e.Person.Id))); // nobody has more to do with it
+                return;
+            }
+            var dead = e.Ambition.State == AmbitionState.Died ? e.Person : _sim.FindCreature(e.Ambition.PersonId.IsNone ? e.Ambition.PreyId : e.Ambition.PersonId);
             if (dead == null) return;
             var death = JustTold(e.Tick, x => x.Topic == "CreatureDied" && x.People.Count > 0 && x.People[0].Who == dead.Id);
             if (death != null) Append(death, e.Person, e.Ambition);

@@ -69,6 +69,16 @@ namespace FantasySim.Simulation.Trade
             return null;
         }
 
+        /// <summary>Someone has had enough of robbing people.</summary>
+        internal void Leave(Creature c)
+        {
+            var gang = GangOf(c);
+            c.GangId = 0;
+            if (gang == null) return;
+            gang.MemberIds.Remove(c.Id);
+            Muster(gang);
+        }
+
         /// <summary>How much two people on opposite sides of a robbery want to fight.</summary>
         internal float FightHostility(Creature a, Creature b)
         {

@@ -23,6 +23,9 @@ namespace FantasySim.Simulation.Social
         public int Population { get; internal set; }
         public int PeakPopulation { get; internal set; }
         public float StoredFood { get; internal set; }
+        /// <summary>For how many days in a row there has been next to nothing in the larders, and when that was last so for more than a day.</summary>
+        public int HungryDays { get; internal set; }
+        public long LastHungryTick { get; internal set; } = -1;
         public bool IsAbandoned { get; internal set; }
 
         /// <summary>The traditions its people hold in common.</summary>

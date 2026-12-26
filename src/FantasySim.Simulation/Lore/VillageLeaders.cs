@@ -53,8 +53,8 @@ namespace FantasySim.Simulation.Lore
             if (isThere)
             {
                 string led = Now - since >= Day * 7 && !isBack ? $", who had led them for {Span(Now - since)}," : "";
-                if (isProud) story += ". " + Fresh("proud", $"{before.Label}{led} has not forgiven {now.Name} for it", $"{before.Label}{led} left before the end, and did not shake hands with anyone",
-                    $"{before.Label}{led} says that it was not a fair choice", $"{before.Label}{led} has not said a word to {now.Name} since", $"{before.Label}{led} took it badly, and wants the whole village to know");
+                if (isProud) story += ". " + Fresh("proud", $"{before.Label}{led} has not forgiven {now.Name} for it", $"{before.Label}{led} was so angry about losing that they left before the meeting was over",
+                    $"{before.Label}{led} says that it was not a fair choice", $"{before.Label}{led} is angry with {now.Name}, and has not said a word to them since", $"{before.Label}{led} is angry about losing the leadership, and tells everyone so");
                 else if (before.Personality.Altruism > 0.6f && !Disposition.IsKin(before, now))
                 {
                     before.Relationships.Adjust(now.Id, 25f, Now);
@@ -97,9 +97,9 @@ namespace FantasySim.Simulation.Lore
         /// <summary>What made someone's name, if it was fighting other villages, or else <paramref name="plain"/>.</summary>
         private string Known(Creature c, string plain) => _sim.Fights.DeedsOf(c) is string deeds ? $", because they had {deeds}" : plain;
 
-        /// <summary>The fight they are best known for, as it really happened, or null.</summary>
+        /// <summary>The deed they are best known for, as it really happened, but not why they did it. Null if there is none.</summary>
         private string? DeedOf(Creature c)
-            => _sim.Tales.Book.Tales.Where(t => t.HeroId == c.Id && t.TrueCount > 0).OrderByDescending(t => t.Fame).ThenBy(t => t.Id).FirstOrDefault()?.TruePhrase;
+            => _sim.Tales.Book.Tales.Where(t => t.HeroId == c.Id && t.TrueCount > 0).OrderByDescending(t => t.Fame).ThenBy(t => t.Id).FirstOrDefault()?.TruePhrase.Replace(" because ", "\n").Split('\n')[0];
 
         private void AboutTheLeader(Moments m, Creature c, Settlement village)
         {
@@ -119,7 +119,7 @@ namespace FantasySim.Simulation.Lore
                     $"Whatever goes wrong in {village.Name}, {c.Label}, {used}, says that it would not have happened before {leader.Label} took over. More and more people think so, too",
                     $"{c.Label}, {used}, laughed out loud while {leader.Label} was speaking to the village. A few others joined in",
                     $"{c.Label} still settles quarrels in {village.Name}, as if {leader.Label} had never taken their place. People have begun to go to {c.Name} first",
-                    $"At the well, {c.Label}, {used}, does a very good {leader.Label}, voice and all. People find it hard to take {leader.Name} seriously now"));
+                    $"{c.Label}, {used}, makes fun of {leader.Label} by copying their voice at the well. People find it hard to take {leader.Name} seriously now"));
             });
             if (Now - end.Since > Year / 2) m.Add("asked for advice", 5f * leader.Personality.Altruism, () =>
             {
@@ -129,10 +129,10 @@ namespace FantasySim.Simulation.Lore
                 string former = Now - end.Since < Year ? used : $"who had led {village.Name} before them";
                 Say("asked for advice", leader, Fresh("asked for advice", $"{leader.Label} went to {c.Label}, {former}, and asked for advice. The two are on good terms again",
                     $"{leader.Label} did not know what to do, and asked {c.Label}, {former}. It was good advice, and there is no more bad blood between them",
-                    $"{c.Label}, {former}, had not spoken to {leader.Label} for {Span(Now - end.Since)}. Then {leader.Name} came and asked how they would have done it, and {c.Name} asked them in"));
+                    $"{c.Label}, {former}, had not spoken to {leader.Label} for {Span(Now - end.Since)}. Then {leader.Name} came and asked for advice, and {c.Name} was glad to help. The two are on good terms again"));
             });
-            Leaving(m, "would not be led", 2f * p.Bravery, c, leader, village, $"they would not live under {leader.Label}, who had taken their place as leader", Fresh("had enough", $"{c.Label}, {lost}, has had enough of it",
-                    $"{c.Label}, {lost}, could not get used to it"));
+            Leaving(m, "would not be led", 2f * p.Bravery, c, leader, village, $"they would not live under {leader.Label}, who had taken their place as leader", Fresh("had enough", $"{c.Label}, {lost}, did not want to live under {leader.Name} any longer",
+                    $"{c.Label}, {lost}, could not get used to being led by them"));
             if (p.Aggression > 0.6f && p.Altruism < 0.45f && Now - end.Since > Year / 4 && leader.Position.StepsTo(c.Position) <= 20) m.Add("knife", 2.5f * p.Aggression, () =>
             {
                 if (Checks.Opposed(_rng, c.Skills.Bonus(Skill.Stealth, c.Abilities) + c.AttackBonus, leader.Abilities.Modifier(Ability.Wisdom) + leader.AttackBonus))

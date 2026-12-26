@@ -33,6 +33,8 @@ namespace FantasySim.Simulation.Rumours
         private readonly List<Silence> _silences = new List<Silence>();
         /// <summary>The village where everyone last arrived.</summary>
         private readonly OrderedMap<EntityId, int> _lives = new OrderedMap<EntityId, int>();
+        /// <summary>Everyone whose old village has noticed that they are gone.</summary>
+        private readonly HashSet<EntityId> _gone = new HashSet<EntityId>();
         /// <summary>Who struck first, by the two who are fighting.</summary>
         private readonly OrderedMap<(int, int), (EntityId By, long Last)> _fights = new OrderedMap<(int, int), (EntityId, long)>();
         private readonly HashSet<(int Village, EntityId Who)> _turnedAway = new HashSet<(int, EntityId)>();
@@ -48,9 +50,15 @@ namespace FantasySim.Simulation.Rumours
             Listen<AttackEvent>(OnAttack);
             Listen<CreatureDiedEvent>(OnDied);
             Listen<PlanStepEvent>(OnPlanStep);
+            Listen<AmbitionEndedEvent>(OnAmbitionEnded);
             Listen<ArtifactEvent>(OnArtifact);
             Listen<RobberyEvent>(OnRobbery);
-            Listen<WarDeclaredEvent>(e => { if (e.War.WasBetrayal) Begin(RumourKind.Betrayal, e.Leader, e.Defender.Id, new[] { e.Defender.Id, e.Attacker.Id }); });
+            Listen<WarDeclaredEvent>(e =>
+            {
+                var both = new[] { e.Defender.Id, e.Attacker.Id };
+                if (e.War.WasBetrayal) Begin(RumourKind.Betrayal, e.Leader, e.Defender.Id, both);
+                if (Begin(RumourKind.War, e.Leader, e.Defender.Id, both) is Rumour war) war.OtherVillageId = e.Attacker.Id;
+            });
             Listen<CaravanTradedEvent>(OnTraded);
             Listen<CaravanReturnedEvent>(e => ComeHome(e.Caravan, e.Home));
             Listen<CaravanLostEvent>(e => _onTheRoad.Remove(e.Caravan.Id));
@@ -86,11 +94,12 @@ namespace FantasySim.Simulation.Rumours
         internal float Weight(Hearsay h)
         {
             float years = (float)(Now - h.Rumour.Tick) / Year;
-            return Weight(h.Rumour) * Math.Max(0f, 1f - years / Tuning.Memory);
+            return h.IsForgiven ? 0f : Weight(h.Rumour) * Math.Max(0f, 1f - years / Tuning.Memory);
         }
 
-        private float Weight(Rumour r) => r.Kind switch
+        private float Weight(Rumour r) => !r.IsDeed ? 0f : r.Kind switch
         {
+            RumourKind.Peace => 0.5f,
             RumourKind.ArmyOfTheDead => -1.4f,
             RumourKind.Killing => -0.6f,
             RumourKind.Theft => -0.35f,
@@ -99,6 +108,29 @@ namespace FantasySim.Simulation.Rumours
             RumourKind.Relief => 0.3f,
             _ => _sim.FindCreature(r.Victim)?.Species.Is("dragon") == true ? 1f : 0.4f,
         };
+
+        /// <summary>True for as long as there is any point in passing it on.</summary>
+        internal bool IsNews(Hearsay h)
+        {
+            var r = h.Rumour;
+            switch (r.Kind)
+            {
+                case RumourKind.Famine: return Now - r.Tick < Year && _sim.Settlements.Get(r.VillageId) != null;
+                case RumourKind.War: return _sim.Diplomacy.Ledger.AtWar(r.VillageId, r.OtherVillageId);
+                case RumourKind.Homeless: return _sim.Creatures.Get(r.DoneBy) is Creature c && c.IsAlive && c.SettlementId == 0 && !_sim.Ambitions.LivesAlone(c);
+                default: return Weight(h) != 0f && _sim.Creatures.Get(h.Believed)?.IsAlive == true;
+            }
+        }
+
+        /// <summary>What a village knows of this kind that is still so, the latest first.</summary>
+        internal IEnumerable<Hearsay> NewsIn(int village, RumourKind kind) => KnownIn(village).Where(h => h.Rumour.Kind == kind && IsNews(h)).OrderByDescending(h => h.HeardTick).ThenByDescending(h => h.Rumour.Id);
+
+        /// <summary>From now on a village does not mind any more what it has heard about someone.</summary>
+        internal void Forgive(Creature c, Settlement village)
+        {
+            foreach (var h in KnownIn(village.Id).Where(h => h.Believed == c.Id && h.Rumour.IsBad).ToList()) h.IsForgiven = true;
+            _turnedAway.Remove((village.Id, c.Id));
+        }
 
         // ---------------- Something happens ----------------
 
@@ -139,6 +171,15 @@ namespace FantasySim.Simulation.Rumours
         private void OnPlanStep(PlanStepEvent e)
         {
             if (e.Step.Kind == Ambitions.PlanStepKind.March && e.Step.State == Ambitions.PlanStepState.Doing && e.Step.HasBegun) Begin(RumourKind.ArmyOfTheDead, e.Person, e.Ambition.VillageId, new[] { e.Ambition.VillageId });
+            // People remember who came with food, and not how often they had to go.
+            if (e.Step.Kind == Ambitions.PlanStepKind.CarryFood && e.Step.State == Ambitions.PlanStepState.Done && !_all.Any(r => r.Kind == RumourKind.Relief && r.DoneBy == e.Person.Id && r.VillageId == e.Ambition.VillageId && r.Tick >= e.Ambition.Since))
+                Begin(RumourKind.Relief, e.Person, e.Ambition.VillageId, new[] { e.Ambition.VillageId, e.Person.SettlementId }.Distinct());
+        }
+
+        private void OnAmbitionEnded(AmbitionEndedEvent e)
+        {
+            var a = e.Ambition;
+            if (a.Kind == Ambitions.AmbitionKind.MakePeace && a.State == Ambitions.AmbitionState.Achieved && Begin(RumourKind.Peace, e.Person, a.VillageId, new[] { a.VillageId, a.OtherVillageId, e.Person.SettlementId }.Distinct()) is Rumour peace) peace.OtherVillageId = a.OtherVillageId;
         }
 
         private void OnArtifact(ArtifactEvent e)
@@ -155,12 +196,12 @@ namespace FantasySim.Simulation.Rumours
             if (e.Caravan.Members.Any(id => _sim.Creatures.Get(id)?.IsAlive == true)) Begin(RumourKind.Robbery, leader, e.Home.Id, new[] { e.Home.Id });
         }
 
-        internal Rumour? Begin(RumourKind kind, Creature by, int village, IEnumerable<int> knownIn, Creature? victim = null, int artifact = 0)
+        internal Rumour? Begin(RumourKind kind, Creature? by, int village, IEnumerable<int> knownIn, Creature? victim = null, int artifact = 0)
         {
             if (_sim.Settlements.Get(village) == null) return null;
-            var r = new Rumour(_all.Count + 1, kind, by.Id, village, Now, victim?.Id ?? EntityId.None, artifact);
+            var r = new Rumour(_all.Count + 1, kind, by?.Id ?? EntityId.None, village, Now, victim?.Id ?? EntityId.None, artifact);
             _all.Add(r);
-            foreach (int id in knownIn) if (_sim.Settlements.Get(id) != null) Book(id).Add(new Hearsay(r, id, by.Id, Now));
+            foreach (int id in knownIn) if (_sim.Settlements.Get(id) != null) Book(id).Add(new Hearsay(r, id, r.DoneBy, Now));
             return r;
         }
 
@@ -203,12 +244,23 @@ namespace FantasySim.Simulation.Rumours
             {
                 if (!c.IsAlive || !c.Species.IsSapient || c.IsUndead || !c.IsAdult(_sim.Clock)) continue;
                 var here = _sim.Settlements.Get(c.SettlementId);
+                if (here == null) MissSomeone(c);
                 if (here == null || c.Position.StepsTo(here.Center) > SettlementSystem.Radius) continue; // not there yet
+                _gone.Remove(c.Id);
                 bool isKnown = _lives.TryGetValue(c.Id, out int before);
                 if (isKnown && before == here.Id) continue;
                 _lives[c.Id] = here.Id;
                 if (isKnown) Arrive(c, before, here);
             }
+            foreach (var s in _sim.Settlements.All)
+                if (s.HungryDays >= 2 && !_all.Any(r => r.Kind == RumourKind.Famine && r.VillageId == s.Id && Now - r.Tick < Year / 2)) Begin(RumourKind.Famine, null, s.Id, new[] { s.Id });
+        }
+
+        /// <summary>Someone has gone, and the village they lived in knows that they have no other home.</summary>
+        private void MissSomeone(Creature c)
+        {
+            if (!_lives.TryGetValue(c.Id, out int before) || _sim.Ambitions.LivesAlone(c) || !_gone.Add(c.Id)) return;
+            Begin(RumourKind.Homeless, c, before, new[] { before });
         }
 
         private void Arrive(Creature c, int before, Settlement here)
@@ -228,7 +280,13 @@ namespace FantasySim.Simulation.Rumours
             var heardNow = new List<(Hearsay Heard, Creature Teller)>();
             foreach (var h in news.ToList())
             {
-                if (to.IsAbandoned || Weight(h) == 0f || !_rng.Chance(Tuning.Talk)) continue;
+                if (to.IsAbandoned || !IsNews(h) || !_rng.Chance(Tuning.Talk)) continue;
+                if (!h.Rumour.IsDeed)
+                {
+                    // Nobody has any reason to keep this to themselves.
+                    if (KnownIn(to.Id).All(k => k.Rumour != h.Rumour) && group.FirstOrDefault(c => c.Id != h.Believed) is Creature messenger) Hear(h, messenger, to);
+                    continue;
+                }
                 var about = _sim.Creatures.Get(h.Believed);
                 if (about == null || !about.IsAlive) continue;
                 var known = KnownIn(to.Id).FirstOrDefault(k => k.Rumour == h.Rumour);

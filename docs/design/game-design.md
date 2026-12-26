@@ -2,7 +2,7 @@
 
 What the game is, how it is played, and what comes next. The lists of actions, ambitions, story moments, artefacts, player powers, modes and ideas are in [game-design-lists.xlsx](game-design-lists.xlsx).
 
-Checked against version 0.26.0. Anything marked **proposed** is not decided yet.
+Checked against version 0.27.0. Anything marked **proposed** is not decided yet.
 
 ## The game in short
 
@@ -58,9 +58,10 @@ flowchart LR
 - **There is more than one way.** A future leader can win people over, practise speeches, order a crown, or draw a knife. Character decides which.
 - **People see what they lack.** A wizard who isn't clever enough studies, looks for a teacher, or pays for a staff that lends them intelligence.
 - **Plans can fail,** and take from a season to eight years. A failure can be the reason for the next ambition.
+- **Heroes help others.** News of a famine, a war or someone without a home can make a kind person set out the same day. Leaders can refuse them, promises are lost when a village gets a new leader, and winter woods are empty.
 - **It stays rare.** At most about one adult in seven has an ambition at the same time.
 
-There are five so far: lead the village, be the greatest wizard alive, raise an army of the dead, kill a beast that kills people, and find a lost treasure.
+There are eight so far: lead the village, be the greatest wizard alive, raise an army of the dead, kill a beast that kills people, find a lost treasure, feed a starving village, make peace, and bring someone home.
 
 ### News
 
@@ -124,17 +125,17 @@ Mock-ups of the first two are in `docs/demos`. What each mode still needs is in 
 
 **Decided:** the core systems come first, so that several kinds of game can grow out of them. Ambitions and plans were the first step, in 0.21.0.
 
+**Done since:** news between villages (0.26.0), and heroes who feed the hungry, make peace and bring people home (0.27.0).
+
 **To do,** from reading sixty test worlds:
 
 - **Dragons are too quiet.** They killed people in only six worlds, and nobody ever killed a dragon.
-- **Heroes have one kind of plan.** They go after a beast or a killer. Nobody sets out to rescue someone, end a war or feed a starving village.
-- **Leading is the most common wish,** 13 of the 30 ambitions in a typical world. More kinds of ambition would add more variety than more wording.
 - **Systems could use each other more.** A villain who has to cross the map could travel with a caravan. More examples are on the Ideas sheet.
 
 **Proposed** order from here:
 
 1. **More steps for plans,** such as spreading a rumour, calling in a debt, blackmail, or hiring someone.
-2. **More ambitions,** such as rescuing people, adventure, revenge on one person, or a great work.
+2. **More ambitions,** such as adventure, revenge on one person, or a great work.
 3. **Nudges,** so that a player can start, help or spoil a plan.
 4. **One mode,** played from start to finish in the terminal version.
 

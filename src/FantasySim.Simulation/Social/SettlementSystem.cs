@@ -20,6 +20,8 @@ namespace FantasySim.Simulation.Social
     public sealed class SettlementSystem : WorldSystem
     {
         internal const int Radius = 8;
+        /// <summary>How much food a village has for each of its people when it is starving.</summary>
+        internal const float NextToNothing = 0.4f;
         private readonly NameBook _names = new NameBook();
 
         private readonly Dictionary<int, Settlement> _settlements = new Dictionary<int, Settlement>();
@@ -208,6 +210,8 @@ namespace FantasySim.Simulation.Social
             s.Population = pop;
             s.PeakPopulation = Math.Max(s.PeakPopulation, pop);
             s.StoredFood = food;
+            s.HungryDays = pop >= 8 && food < pop * NextToNothing ? s.HungryDays + 1 : 0;
+            if (s.HungryDays >= 2) s.LastHungryTick = _sim.Clock.Tick;
             if (species.Count > 0) s.SpeciesId = species.OrderByDescending(kv => kv.Value).First().Key;
             var structs = s.StructureIds.Select(id => _sim.World.Structures.Get(id)).Where(x => x != null).ToList();
             if (structs.Count > 0)

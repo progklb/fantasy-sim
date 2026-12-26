@@ -29,7 +29,7 @@ namespace FantasySim.Simulation.Ambitions
 
         /// <summary>True if this takes someone away from home for days, so that they don't stop for the evening.</summary>
         internal static bool IsJourney(PlanStepKind kind)
-            => kind == PlanStepKind.Hunt || kind == PlanStepKind.March || kind == PlanStepKind.Search || kind == PlanStepKind.Withdraw || kind == PlanStepKind.BindDead || kind == PlanStepKind.AskAround || kind == PlanStepKind.Duel;
+            => kind == PlanStepKind.Hunt || kind == PlanStepKind.March || kind == PlanStepKind.Search || kind == PlanStepKind.Withdraw || kind == PlanStepKind.BindDead || kind == PlanStepKind.AskAround || kind == PlanStepKind.Duel || kind >= PlanStepKind.AskForFood && kind != PlanStepKind.GatherFood;
 
         /// <summary>True if they have time for it today. Nobody lives for their ambition alone.</summary>
         internal bool HasTime(Ambition a, Creature c)
@@ -64,6 +64,16 @@ namespace FantasySim.Simulation.Ambitions
                 PlanStepKind.March => $"leading the dead to {_sim.Settlements.Find(_all.First(a => a.Step == step).VillageId)?.Name}",
                 PlanStepKind.Hunt => $"hunting {with?.Name}",
                 PlanStepKind.AskAround => $"asking {with?.Name} about old times",
+                PlanStepKind.AskForFood => $"asking {with?.Name} for food",
+                PlanStepKind.GatherFood => "gathering food for others",
+                PlanStepKind.StealFood => "waiting for everyone to fall asleep",
+                PlanStepKind.CarryFood => $"carrying food to {_sim.Settlements.Find(step.VillageId)?.Name}",
+                PlanStepKind.AskForPeace => $"talking to {with?.Name} about peace",
+                PlanStepKind.FindVoice => $"talking to {with?.Name}",
+                PlanStepKind.OfferTreasure => $"taking a treasure to {with?.Name}",
+                PlanStepKind.AskForHome => $"asking {with?.Name} for a home for someone",
+                PlanStepKind.Seek => $"looking for {with?.Name}",
+                PlanStepKind.LeadHome => $"bringing {with?.Name} home",
                 _ => "searching",
             };
         }
@@ -73,7 +83,8 @@ namespace FantasySim.Simulation.Ambitions
 
         /// <summary>Some things are only done at night.</summary>
         internal bool HasToWait(Creature c, PlanStep step)
-            => (step.Kind == PlanStepKind.March && !step.HasBegun || step.Kind == PlanStepKind.BindDead && !step.HasBegun) && !_sim.Clock.IsNight
+            => (step.Kind == PlanStepKind.March && !step.HasBegun || step.Kind == PlanStepKind.BindDead && !step.HasBegun || step.Kind == PlanStepKind.StealFood && !step.HasBegun) && !_sim.Clock.IsNight
+               || step.Kind == PlanStepKind.LeadHome && With(step) is Creature guest && step.Place is GridPoint home && guest.Position.StepsTo(home) > SettlementSystem.Radius
                || step.Kind == PlanStepKind.BindDead && !c.Mana.CanSpend(SpellCatalog.RaiseDead.ManaCost);
 
         /// <summary>Someone is where they have to be, and works on their plan for an hour. Returns false when there is nothing more to do here.</summary>
@@ -150,6 +161,7 @@ namespace FantasySim.Simulation.Ambitions
         /// <summary>Teachers, makers and companions can say no.</summary>
         private bool Agrees(Ambition a, Creature c, PlanStep step, Creature? with)
         {
+            if (with != null && Hears(a, c, step, with) is bool answer) return answer;
             if (with == null || step.Kind != PlanStepKind.Learn && step.Kind != PlanStepKind.Order && step.Kind != PlanStepKind.Rally) return true;
             float nature = step.Kind == PlanStepKind.Rally ? with.Personality.Bravery : with.Personality.Altruism;
             int kindness = (int)Math.Round(nature * 6f + with.Relationships.Opinion(c.Id) / 12f) + c.Abilities.Modifier(Ability.Charisma);
@@ -215,7 +227,7 @@ namespace FantasySim.Simulation.Ambitions
                     if (treasure == null || !_rng.Chance(0.6f)) return false;
                     _sim.Artifacts.Unearth(treasure, c);
                     return c.Treasure == treasure;
-                default: return true;
+                default: return Helps(a, c, step, with);
             }
         }
 
@@ -228,6 +240,10 @@ namespace FantasySim.Simulation.Ambitions
                 foreach (var survivor in _sim.Creatures.All.Where(o => o.SettlementId == a.VillageId && o.IsAlive && o.Species.IsSapient)) survivor.Relationships.Adjust(c.Id, -60f, Now, hurt: Hurt.Necromancy);
             Report(a, c, step, step.With.IsNone ? null : _sim.FindCreature(step.With));
             if (a.State == AmbitionState.Pursued && a.Kind == AmbitionKind.ArmyOfTheDead && step.Kind == PlanStepKind.March && isDone) Achieve(a, c);
+            // Those who only wanted to help know at once whether they have.
+            if (a.State != AmbitionState.Pursued || a.Kind < AmbitionKind.FeedVillage || !isDone) return;
+            if (a.Kind == AmbitionKind.MakePeace) Settle(a, c);
+            if (HasWon(a, c)) Achieve(a, c);
         }
 
         private void Report(Ambition a, Creature c, PlanStep step, Creature? with) => _sim.Events.Publish(new PlanStepEvent(Now, c, a, step, with));
